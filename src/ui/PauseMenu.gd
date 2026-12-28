@@ -203,9 +203,10 @@ func _build() -> void:
 	dim.color = Color(0.02, 0.04, 0.08, 0.72)
 	root.add_child(dim)
 	_panel = PanelContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_panel.custom_minimum_size = Vector2(860, 280)
-	_panel.position = Vector2(-430, -140)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	PirateTheme.apply(_panel)
 	root.add_child(_panel)
 	var margin := MarginContainer.new()

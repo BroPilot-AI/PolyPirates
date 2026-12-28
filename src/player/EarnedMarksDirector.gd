@@ -15,6 +15,7 @@ var dialogue_mode: StringName = &""
 var _pending_mark: StringName = &""
 var _last_ship_hp_frac: float = 1.0
 var _pending_respawn_trigger: StringName = &""
+var _after_talk_trigger: StringName = &""
 
 
 func setup(owner_world: WorldGame) -> void:
@@ -41,6 +42,10 @@ func is_active() -> bool:
 func _process(_delta: float) -> void:
 	if dialogue_open:
 		dialogue_panel.visible = not (_confrontation_open() or _death_screen_open())
+	elif _after_talk_trigger != &"" and not WorldMapUI.someone_talks(self):
+		var trigger := _after_talk_trigger
+		_after_talk_trigger = &""
+		_try_offer(trigger)
 	if not is_instance_valid(world) or not is_instance_valid(world.player_ship):
 		return
 	var ship: Ship = world.player_ship
@@ -125,6 +130,10 @@ func _classify_trigger(attacker: Node) -> StringName:
 
 func _try_offer(trigger: StringName) -> void:
 	if dialogue_open:
+		return
+	# Both would read [1] and [2].
+	if WorldMapUI.someone_talks(self):
+		_after_talk_trigger = trigger
 		return
 	var mark_id := Catalog.mark_for_trigger(trigger)
 	if mark_id == &"":

@@ -177,6 +177,8 @@ func setup(owner_world: WorldGame) -> void:
 
 
 func _process(_delta: float) -> void:
+	if WorldMapUI.someone_talks(self):
+		close_management()
 	if not is_instance_valid(world):
 		return
 	var signature := _build_crew_signature()
@@ -239,7 +241,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if not dialogue_open:
-		if InputBindings.pressed_once(event, &"toggle_crew"):
+		if InputBindings.pressed_once(event, &"toggle_crew") and not WorldMapUI.someone_talks(self):
 			open_management()
 			get_viewport().set_input_as_handled()
 		return
@@ -704,7 +706,7 @@ func close_management() -> void:
 	management_panel.visible = false
 	if is_instance_valid(management_layer):
 		management_layer.visible = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if WorldMapUI.someone_talks(self) else Input.MOUSE_MODE_CAPTURED
 
 
 func _build_management_ui() -> void:
@@ -713,6 +715,10 @@ func _build_management_ui() -> void:
 	management_layer.layer = 15
 	management_layer.visible = false
 	add_child(management_layer)
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.008, 0.02, 0.03, 0.62)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	management_layer.add_child(backdrop)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	management_layer.add_child(center)

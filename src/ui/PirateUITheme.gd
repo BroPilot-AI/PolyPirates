@@ -27,6 +27,7 @@ static func create_theme() -> Theme:
 	result.set_stylebox("hover", "Button", _button_style(Color(0.13, 0.18, 0.23, 0.9), Color(0.95, 0.78, 0.36, 0.8)))
 	result.set_stylebox("focus", "Button", _focus_style())
 	result.set_stylebox("pressed", "Button", _button_style(Color(0.83, 0.66, 0.3, 0.92), Color(0.95, 0.78, 0.36, 0.9)))
+	result.set_stylebox("hover_pressed", "Button", result.get_stylebox("pressed", "Button"))
 	result.set_stylebox("disabled", "Button", _button_style(Color(0.07, 0.1, 0.13, 0.6), Color(0.86, 0.7, 0.32, 0.18)))
 	result.set_stylebox("background", "ProgressBar", _texture_style(BAR_BACK_TEXTURE, 9.0, 5.0))
 	result.set_stylebox("fill", "ProgressBar", _texture_style(HEALTH_BAR_TEXTURE, 9.0, 5.0))
@@ -40,6 +41,7 @@ static func create_theme() -> Theme:
 	result.set_color("font_color", "Button", PARCHMENT)
 	result.set_color("font_hover_color", "Button", GOLD)
 	result.set_color("font_pressed_color", "Button", INK)
+	result.set_color("font_hover_pressed_color", "Button", INK)
 	result.set_color("font_disabled_color", "Button", Color(PARCHMENT, 0.45))
 	result.set_font_size("font_size", "Button", 17)
 	return result

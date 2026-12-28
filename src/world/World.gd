@@ -1328,12 +1328,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_resolve_prize_outcome(&"plank")
 			get_viewport().set_input_as_handled()
 		return
+	if is_instance_valid(player) and player.is_reading():
+		return
 	if InputBindings.pressed_once(event, &"sell_catch"):
 		var selling_spot := get_nearby_fishing_activity()
 		if selling_spot and selling_spot.try_sell_catches():
 			get_viewport().set_input_as_handled()
 		return
 	if not InputBindings.pressed_once(event, &"interact"):
+		return
+	# One talk at a time. Only a talk with Mara ends when the captain has walked off.
+	if WorldMapUI.someone_talks(player) and not (story_director and story_director.dialogue_open and not story_director.try_interact()):
 		return
 	if player_aboard and sandbox_toys_director and not DialoguePanel.is_any_open(get_tree()) \
 			and not can_land_at_port_royal() and not haven_launch_dock():
@@ -2207,6 +2212,7 @@ func _show_death_screen() -> void:
 	_death_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_death_panel.position = Vector2(-280, -120)
 	_death_panel.size = Vector2(560, 220)
+	_death_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	PirateTheme.apply(_death_panel)
 	layer.add_child(_death_panel)
 	var margin := MarginContainer.new()
@@ -2259,6 +2265,9 @@ func _continue_after_death() -> void:
 	var start_island := islands.get(starting_island) as Island
 	if not start_island or not is_instance_valid(player):
 		return
+	# An offer made before he fell is back on the screen, with buttons to click.
+	if WorldMapUI.someone_talks(player):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var shore_x := start_island.definition.island_size * 0.40
 	var y := 1.2
 	if start_island.builder and start_island.builder.terrain_generator:

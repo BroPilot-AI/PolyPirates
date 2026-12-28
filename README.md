@@ -5,6 +5,7 @@ An open-world pirate adventure in a low-poly Caribbean. You wash ashore with no 
 Built in **Godot 4.8** with **GDScript**. The whole story can be played from start to finish.
 
 [![Download for Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
+[![Download for Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
 [![Made with Godot](https://img.shields.io/badge/Made%20with-Godot%204.8-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
@@ -72,24 +73,30 @@ These are also in the game under **How to Play**, and you can change the keys an
 
 ## 🚀 Play it
 
-1. Grab **PolyPirates-Windows.zip** from the **[latest release](https://github.com/BroPilot-AI/PolyPirates/releases/latest)**.
-2. Unzip it anywhere and run **PolyPirates.exe**. Nothing to install. The first load builds the islands and takes a moment.
+Get it from the **[latest release](https://github.com/BroPilot-AI/PolyPirates/releases/latest)**. There's nothing to install. The first load builds the islands and takes a moment.
 
-Windows may show a SmartScreen warning because the exe isn't signed: click **More info**, then **Run anyway**. You need 64-bit Windows and a graphics card with Vulkan support.
+| | Download | Then |
+|---|---|---|
+| 🪟 **Windows** | **PolyPirates-Windows.zip** | Unzip it anywhere and run **PolyPirates.exe** |
+| 🐧 **Linux** | **PolyPirates-Linux.tar.gz** | Extract it anywhere, open a terminal in the folder and run `./PolyPirates.x86_64` |
+
+Windows may show a SmartScreen warning because the exe isn't signed: click **More info**, then **Run anyway**. You need a 64-bit PC and a graphics card with Vulkan support.
 
 ## 🛠️ Running from source
 
-**Just want to play?** Use the [Windows release](https://github.com/BroPilot-AI/PolyPirates/releases/latest): it has everything.
+**Just want to play?** Use the [Windows or Linux release](https://github.com/BroPilot-AI/PolyPirates/releases/latest): it has everything.
 
 This repository has all the code. The character and building models (`Assets/PolygonPirates/` and `Assets/animations/`) aren't included, and the game needs them to run. With those two folders in place:
 
 1. Install **[Godot 4.8](https://godotengine.org/download)** (the standard build, not .NET).
 2. Open `project.godot` in the Godot editor and press **F5**.
 
-To build the exe, use **Project → Export → Windows Desktop**, or:
+To build the game, use **Project → Export**, or:
 
 ```
+mkdir build
 godot --headless --path . --export-release "Windows Desktop" build/PolyPirates.exe
+godot --headless --path . --export-release "Linux" build/PolyPirates.x86_64
 ```
 
 The `.godot/` import cache is regenerated automatically on first open and is intentionally not tracked.

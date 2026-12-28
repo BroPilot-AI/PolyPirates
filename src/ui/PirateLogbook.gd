@@ -217,6 +217,12 @@ func _ready() -> void:
 	hide()
 
 
+## A talk can also start by itself, and must be seen.
+func _process(_delta: float) -> void:
+	if is_open and WorldMapUI.someone_talks(self):
+		close()
+
+
 func _input(event: InputEvent) -> void:
 	# Use _input (not _unhandled_input): when the logbook is open its Controls
 	# eat key events, so Esc/I never reach unhandled and the book could not close.
@@ -225,7 +231,7 @@ func _input(event: InputEvent) -> void:
 	# A ship is being named: its letters belong to the name.
 	if not is_open and get_viewport().gui_get_focus_owner() is LineEdit:
 		return
-	if InputBindings.pressed_once(event, &"toggle_inventory") and (is_open or not get_tree().paused):
+	if InputBindings.pressed_once(event, &"toggle_inventory") and (is_open or not (get_tree().paused or WorldMapUI.someone_talks(self))):
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif is_open and event.is_action_pressed("ui_cancel"):

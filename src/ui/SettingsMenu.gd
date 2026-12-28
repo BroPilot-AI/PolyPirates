@@ -145,7 +145,7 @@ func _refresh_audio_page() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		var label := Label.new()
-		label.text = String(bus_name)
+		label.text = "Night Music" if bus_name == AudioBusSetup.NIGHT_BUS else String(bus_name)
 		label.custom_minimum_size = Vector2(120, 0)
 		row.add_child(label)
 		var slider := HSlider.new()

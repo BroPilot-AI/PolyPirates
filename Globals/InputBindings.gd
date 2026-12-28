@@ -60,8 +60,27 @@ const JOY_BUTTON_BINDINGS: Dictionary = {
 }
 
 
+## The frame each key that is down was pressed in.
+var _pressed_in: Dictionary[Key, int] = {}
+
+
 func _enter_tree() -> void:
 	apply_default_bindings()
+	get_window().window_input.connect(_mark_repeats)
+
+
+## On Linux a long frame brings a press and its repeats together, all looking like new
+## presses, so a held key would open and close a screen several times.
+func _mark_repeats(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or key.physical_keycode == KEY_NONE:
+		return
+	if not key.pressed:
+		_pressed_in.erase(key.physical_keycode)
+	elif _pressed_in.get(key.physical_keycode) == Engine.get_process_frames():
+		key.echo = true
+	else:
+		_pressed_in[key.physical_keycode] = Engine.get_process_frames()
 
 
 ## A trigger sends more motion events as it travels past the deadzone.

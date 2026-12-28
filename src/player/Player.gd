@@ -28,6 +28,17 @@ const STEP_UP := Grounding.WALK_STEP + 0.05
 const STEP_REACH := 0.2
 ## Metres per second at which the body and the camera catch up after a step.
 const STEP_EASE := 2.5
+## A push this long that does not get him this far leads nowhere.
+const WEDGED_SECONDS := 0.6
+const WEDGED_RANGE := 0.3
+## Places he stood lately, a step apart, are the way back out. Far from the last one, he was moved.
+const TRAIL_STEP := 1.0
+const TRAIL_LENGTH := 10
+const TRAIL_BREAK := 8.0
+## The way out of a tight spot he did not walk into: how far, over what, and how deep the ground may lie.
+const WAY_OUT := 1.2
+const WAY_OUT_OVER := 1.0
+const WAY_OUT_DROP := 3.0
 const CaptainProgress := preload("res://src/player/CaptainProgress.gd")
 
 @export var walk_speed: float = 4.0
@@ -73,6 +84,11 @@ var _footstep_timer: float = 0.0
 var _is_dead: bool = false
 ## How far the body on screen still trails behind the captain after a step up.
 var step_lag := Vector3.ZERO
+var _trail: Array[Vector3] = []
+var _still_at := Vector3.INF
+var _push := Vector3.ZERO
+var _push_time: float = 0.0
+var _blocked_ways: Array[Vector3] = []
 var _block_press_age: float = PARRY_REARM_SECONDS
 var _parry_armed: bool = false
 
@@ -93,6 +109,60 @@ func _physics_process(delta: float) -> void:
 		_process_swimming(delta)
 	else:
 		_process_land_movement(delta)
+	_free_if_wedged(delta)
+
+
+## Puts a captain who is jammed between rocks or walls back where he last stood.
+func _free_if_wedged(delta: float) -> void:
+	var footing := is_on_floor() or is_swimming
+	if _trail and Vector2(global_position.x - _trail.back().x, global_position.z - _trail.back().z).length() > TRAIL_BREAK:
+		_trail.clear()
+	if footing and (_trail.is_empty() or global_position.distance_to(_trail.back()) > TRAIL_STEP):
+		_trail.append(global_position)
+		if _trail.size() > TRAIL_LENGTH:
+			_trail.pop_front()
+	if global_position.distance_to(_still_at) > WEDGED_RANGE:
+		_still_at = global_position
+		_push = Vector3.ZERO
+		_blocked_ways.clear()
+	var push := _get_camera_relative_direction() if footing else Vector3.DOWN
+	if push.dot(_push) < 0.9:
+		_push = push
+		_push_time = 0.0
+	_push_time += delta
+	if push == Vector3.ZERO or _push_time < WEDGED_SECONDS:
+		return
+	_push_time = 0.0
+	# Beside a plain wall the way back is open. Nobody hangs in the air.
+	if not footing or _blocked_ways.any(func(way: Vector3) -> bool: return way.dot(push) < -0.7):
+		while _trail.size() > 1 and global_position.distance_to(_trail.back()) < TRAIL_STEP:
+			_trail.pop_back()
+		# A saved game can start him in a tight spot, with no way in to follow back.
+		var lost := _trail.is_empty() or global_position.distance_to(_trail.back()) < TRAIL_STEP
+		var back: Vector3 = global_position if _trail.is_empty() else _trail.pop_back()
+		global_position = _open_ground_near(back) if lost else back
+		velocity = Vector3.ZERO
+	else:
+		_blocked_ways.append(push)
+
+
+## Ground beside a spot with room for him and no wall in between, or else the spot itself.
+func _open_ground_near(spot: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var over := spot + Vector3.UP * WAY_OUT_OVER
+	var hit := KinematicCollision3D.new()
+	for turn in 8:
+		var ahead := Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 8.0) * WAY_OUT
+		# Walls stop a ray from their front only, so look both ways.
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + ahead, collision_mask, [get_rid()])) \
+				or space.intersect_ray(PhysicsRayQueryParameters3D.create(over + ahead, over, collision_mask, [get_rid()])):
+			continue
+		var there := Transform3D(global_basis, spot + ahead + Vector3.UP * STEP_UP)
+		if not test_move(there, Vector3.ZERO, null, safe_margin, true) \
+				and test_move(there, Vector3.DOWN * WAY_OUT_DROP, hit) \
+				and hit.get_normal().angle_to(Vector3.UP) <= floor_max_angle:
+			return there.origin + hit.get_travel()
+	return spot
 
 
 func _process_land_movement(delta: float) -> void:

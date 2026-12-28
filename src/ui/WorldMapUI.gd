@@ -6,6 +6,7 @@ const GarrisonLoadout := preload("res://src/story/GarrisonLoadout.gd")
 const Discovery := preload("res://src/world/IslandDiscoveryDirector.gd")
 const Grounding := preload("res://src/world/Grounding.gd")
 const MAP_MARGIN := Vector2(150.0, 85.0)
+const HINT_SIZE := 15
 
 var is_open: bool = false
 var legend_visible: bool = true
@@ -21,10 +22,18 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	PirateTheme.apply(self)
+	# Drawn above the on-screen info, like the logbook.
+	var sheet := CanvasLayer.new()
+	sheet.layer = 12
+	add_child(sheet)
+	RenderingServer.canvas_item_set_parent(get_canvas_item(), sheet.get_canvas())
 	hide()
 
 
 func _process(_delta: float) -> void:
+	# A talk can also start by itself, and must be seen.
+	if is_open and someone_talks(self):
+		close()
 	if is_open:
 		queue_redraw()
 
@@ -37,7 +46,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if InputBindings.pressed_once(event, &"toggle_map"):
+	if InputBindings.pressed_once(event, &"toggle_map") and (is_open or not someone_talks(self)):
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif is_open and event is InputEventKey and event.is_pressed() and not event.is_echo() and event.keycode == KEY_L:
@@ -66,8 +75,13 @@ func close() -> void:
 
 
 ## A talk can begin or end behind an open screen, and it needs the cursor.
+## No screen opens over a talk: its number keys would still pick answers.
+## The death screen counts as one.
 static func someone_talks(screen: Node) -> bool:
-	return screen.get_parent().get_children().any(func(other: Node) -> bool: return other.get("dialogue_open") == true)
+	var death_panel := screen.get_parent().get("_death_panel") as Control
+	if death_panel != null and death_panel.visible:
+		return true
+	return screen.get_parent().get("prize_confrontation_open") == true or screen.get_parent().get_children().any(func(other: Node) -> bool: return other.get("dialogue_open") == true)
 
 
 func toggle() -> void:
@@ -120,7 +134,7 @@ func _draw() -> void:
 	draw_rect(_map_rect, Color(0.86, 0.7, 0.32, 0.9), false, 2.0)
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(_map_rect.position.x + 8.0, _map_rect.position.y + 28.0), "ARCHIPELAGO CHART", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Color(1.0, 0.79, 0.3))
-	draw_string(font, Vector2(_map_rect.position.x + 8.0, size.y - 28.0), "M / ESC close  •  L legend%s" % ("  •  you  •  ⚓ fish  •  ◦ minor  •  ▣ fort  •  colored rings = owner  •  X treasure  •  gold diamond = your goal" if legend_visible else ""), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 15, Color(0.78, 0.86, 0.88))
+	draw_multiline_string(font, Vector2(_map_rect.position.x, _map_rect.end.y + 24.0), hint(), HORIZONTAL_ALIGNMENT_LEFT, side, HINT_SIZE, -1, Color(0.78, 0.86, 0.88))
 
 	# Discovered minor sites only — never show fog-hidden texture.
 	if world.minor_site_director and world.minor_site_director.has_method("get_discovered_ids"):
@@ -213,6 +227,10 @@ func _draw() -> void:
 			if legend_visible:
 				draw_string(font, fort_marker + Vector2(9.0, 3.0), "fort", HORIZONTAL_ALIGNMENT_LEFT, 60.0, 12, Color(0.55, 0.9, 0.6))
 	_draw_compass_rose(font)
+
+
+func hint() -> String:
+	return "M / ESC close  •  L legend%s" % ("  •  you  •  ⚓ fish  •  ◦ minor  •  ▣ fort  •  colored rings = owner  •  X treasure  •  gold diamond = your goal" if legend_visible else "")
 
 
 func _draw_land() -> void:
