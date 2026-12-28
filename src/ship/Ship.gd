@@ -138,7 +138,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if is_player_controlled:
+	var crew := get_node_or_null("../CrewDutySystem") as CrewDutySystem if is_player_controlled else null
+	if is_player_controlled and not (crew and crew.is_management_open()):
 		current_sail = clampf(current_sail + Input.get_axis("move_back", "move_forward") * delta * sail_adjust_rate, 0.0, 1.0)
 		helm_input = Input.get_axis("move_right", "move_left")
 		if Input.is_action_just_pressed("switch_weapon"):
@@ -712,9 +713,9 @@ func _setup_wake_and_audio() -> void:
 	_creak_player.name = "HullCreak"
 	_creak_player.max_distance = 55.0
 	_creak_player.unit_size = 8.0
-	_creak_player.volume_db = -18.0
+	_creak_player.volume_db = -10.0
 	_creak_player.bus = &"SFX"
-	_creak_player.stream = _build_creak_stream()
+	_creak_player.stream = PolishAudio.get_sound(&"creak")
 	add_child(_creak_player)
 
 
@@ -752,24 +753,6 @@ func _emit_sail_band_if_changed() -> void:
 		return
 	_last_sail_band = band
 	Events.ship_sail_changed.emit(current_sail, self)
-
-
-func _build_creak_stream() -> AudioStreamWAV:
-	# Short procedural wood creak so sailing has audible feedback without assets.
-	var stream := AudioStreamWAV.new()
-	stream.mix_rate = 22050
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.stereo = false
-	var sample_count := 9000
-	var data := PackedByteArray()
-	data.resize(sample_count * 2)
-	for i in sample_count:
-		var t := float(i) / 22050.0
-		var envelope := exp(-t * 6.0) * (0.55 + 0.45 * sin(t * 38.0))
-		var sample := int(clampf(sin(t * 190.0 + sin(t * 47.0) * 2.5) * envelope * 12000.0, -32767.0, 32767.0))
-		data.encode_s16(i * 2, sample)
-	stream.data = data
-	return stream
 
 
 func _disable_module_collisions(node: Node) -> void:

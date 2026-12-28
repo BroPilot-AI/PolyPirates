@@ -37,7 +37,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_map"):
+	if InputBindings.pressed_once(event, &"toggle_map"):
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif is_open and event is InputEventKey and event.is_pressed() and not event.is_echo() and event.keycode == KEY_L:
@@ -46,6 +46,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func open() -> void:
+	var crew := get_node_or_null("../CrewDutySystem") as CrewDutySystem
+	if crew:
+		crew.close_management()
 	var book := get_node_or_null("../PirateLogbook") as PirateLogbook
 	if book != null and book.is_open:
 		book.close()

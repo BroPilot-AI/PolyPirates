@@ -158,12 +158,19 @@ func _tick_shake(delta: float) -> Vector3:
 
 
 func _apply_joy_look(delta: float) -> void:
-	if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
-		return
 	var look_x := Input.get_axis("look_left", "look_right")
 	var look_y := Input.get_axis("look_up", "look_down")
 	if absf(look_x) < 0.08 and absf(look_y) < 0.08:
 		return
+	# A controller can aim without a captured mouse. Menus and conversations
+	# still own the controls while the cursor is up.
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		var player := owner as Player
+		if not player or player._is_dead or player.is_reading() or DialoguePanel.is_any_open(get_tree()):
+			return
+		var world := player.get_parent() as WorldGame
+		if world and world.prize_confrontation_open:
+			return
 	var sens := joy_look_speed * GameSettings.look_sensitivity
 	var invert := -1.0 if GameSettings.invert_y else 1.0
 	_orbit_yaw -= look_x * sens * delta

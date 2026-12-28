@@ -351,8 +351,11 @@ func can_climb_out_nearby() -> bool:
 	return false
 
 
-## The logbook or the chart is open, so its keys and clicks are not the captain's.
+## Screen controls should not move the captain or use his weapons.
 func is_reading() -> bool:
+	var crew := get_node_or_null("../CrewDutySystem") as CrewDutySystem
+	if crew and crew.is_management_open():
+		return true
 	var book := get_node_or_null("../PirateLogbook") as PirateLogbook
 	var chart := get_node_or_null("../WorldMap") as WorldMapUI
 	var director := get_node_or_null("../CampaignDirector") as CampaignDirector

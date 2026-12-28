@@ -225,7 +225,7 @@ func _input(event: InputEvent) -> void:
 	# A ship is being named: its letters belong to the name.
 	if not is_open and get_viewport().gui_get_focus_owner() is LineEdit:
 		return
-	if event.is_action_pressed("toggle_inventory") and (is_open or not get_tree().paused):
+	if InputBindings.pressed_once(event, &"toggle_inventory") and (is_open or not get_tree().paused):
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif is_open and event.is_action_pressed("ui_cancel"):
@@ -235,6 +235,9 @@ func _input(event: InputEvent) -> void:
 
 func open() -> void:
 	PolishAudio.play_ui_click()
+	var crew := get_node_or_null("../CrewDutySystem") as CrewDutySystem
+	if crew:
+		crew.close_management()
 	var chart := get_node_or_null("../WorldMap") as WorldMapUI
 	if chart != null and chart.is_open:
 		chart.close()

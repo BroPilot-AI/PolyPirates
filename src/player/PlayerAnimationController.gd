@@ -576,19 +576,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if player and not player.is_physics_processing() and not event.is_action_pressed("melee_attack"):
 		return
-	if event.is_action_pressed("switch_weapon"):
+	if InputBindings.pressed_once(event, &"switch_weapon"):
 		_cycle_weapon()
-	elif event.is_action_pressed("shoot"):
+	elif InputBindings.pressed_once(event, &"shoot"):
 		if rifle_equipped:
 			play_rifle_fire()
 		else:
 			play_pistol_fire()
-	elif event.is_action_pressed("reload"):
+	elif InputBindings.pressed_once(event, &"reload"):
 		if rifle_equipped:
 			reload_rifle()
 		else:
 			reload_pistol()
-	elif event.is_action_pressed("melee_attack"):
+	elif InputBindings.pressed_once(event, &"melee_attack"):
 		if player and player.equipped_weapon_id == &"bomb_01":
 			# Off while he sails, rows or lies dead.
 			if player.is_physics_processing():

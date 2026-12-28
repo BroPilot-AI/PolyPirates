@@ -64,6 +64,7 @@ var management_panel: PanelContainer
 var management_layer: CanvasLayer
 var management_list: VBoxContainer
 var management_footer: Label
+var _management_close: Button
 var duty_actors: Dictionary = {}
 var _duty_plan_signature := ""
 
@@ -223,20 +224,28 @@ func try_interact() -> bool:
 	return true
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.is_pressed() or event.is_echo():
+## Handle cancel before the pause menu. Keep the D-pad free to navigate rows.
+func _input(event: InputEvent) -> void:
+	if not is_management_open():
 		return
-	var key: Key = event.keycode if event.keycode != 0 else event.physical_keycode
-	if is_instance_valid(management_panel) and management_panel.visible:
-		if key in [KEY_K, KEY_ESCAPE]:
-			close_management()
+	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.is_action_pressed("toggle_crew")):
+		close_management()
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_management_open():
+		if not event.is_action_pressed("toggle_map"):
 			get_viewport().set_input_as_handled()
 		return
 	if not dialogue_open:
-		if key == KEY_K:
+		if InputBindings.pressed_once(event, &"toggle_crew"):
 			open_management()
 			get_viewport().set_input_as_handled()
 		return
+	if not event is InputEventKey or not event.is_pressed() or event.is_echo():
+		return
+	var key: Key = event.keycode if event.keycode != 0 else event.physical_keycode
 	if key in [KEY_1, KEY_2] and dialogue_panel.choices.visible:
 		resolve_loyalty_event(0 if key == KEY_1 else 1)
 		get_viewport().set_input_as_handled()
@@ -670,18 +679,29 @@ func _cycle_assignment(recruit_id: StringName) -> void:
 	assign_duty(recruit_id, DUTY_ORDER[(current_index + 1) % DUTY_ORDER.size()])
 
 
+func is_management_open() -> bool:
+	return is_instance_valid(management_panel) and management_panel.visible
+
+
 func open_management() -> void:
 	if not is_instance_valid(management_panel):
 		return
-	_refresh_management_ui()
+	var book := get_node_or_null("../PirateLogbook") as PirateLogbook
+	if book and book.is_open:
+		book.close()
+	var chart := get_node_or_null("../WorldMap") as WorldMapUI
+	if chart and chart.is_open:
+		chart.close()
 	management_layer.visible = true
 	management_panel.visible = true
+	_refresh_management_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func close_management() -> void:
-	if is_instance_valid(management_panel):
-		management_panel.visible = false
+	if not is_management_open():
+		return
+	management_panel.visible = false
 	if is_instance_valid(management_layer):
 		management_layer.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -716,7 +736,7 @@ func _build_management_ui() -> void:
 	title.add_theme_font_size_override("font_size", 28)
 	column.add_child(title)
 	var hint := Label.new()
-	hint.text = "Assign duties by aptitude, treat injuries, and keep faith with wages.  K / Esc closes."
+	hint.text = "Assign duties by aptitude, treat injuries, and keep faith with wages."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
 	management_list = VBoxContainer.new()
@@ -725,10 +745,10 @@ func _build_management_ui() -> void:
 	management_footer = Label.new()
 	management_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(management_footer)
-	var close := Button.new()
-	close.text = "RETURN TO DECK  [K / Esc]"
-	close.pressed.connect(close_management)
-	column.add_child(close)
+	_management_close = Button.new()
+	_management_close.text = "RETURN TO DECK  [B / Esc]"
+	_management_close.pressed.connect(close_management)
+	column.add_child(_management_close)
 	_refresh_management_ui()
 
 
@@ -736,7 +756,9 @@ func _refresh_management_ui() -> void:
 	if not is_instance_valid(management_list) or not is_instance_valid(management_footer):
 		return
 	for child in management_list.get_children():
+		child.hide()
 		child.queue_free()
+	var focus := _management_close
 	var recruited := _get_recruited_ids()
 	var arrears := int(GameState.story_state.get_flag(&"crew_wage_arrears", 0))
 	if recruited.is_empty():
@@ -759,6 +781,8 @@ func _refresh_management_ui() -> void:
 		assign.text = "CHANGE DUTY"
 		assign.pressed.connect(_cycle_assignment.bind(recruit_id))
 		row.add_child(assign)
+		if focus == _management_close:
+			focus = assign
 		var treat := Button.new()
 		treat.custom_minimum_size = Vector2(115.0, 48.0)
 		treat.text = "TREAT 45G"
@@ -776,6 +800,10 @@ func _refresh_management_ui() -> void:
 			_refresh_management_ui()
 		)
 		management_list.add_child(pay)
+		if focus == _management_close and not pay.disabled:
+			focus = pay
+	if management_panel.visible:
+		focus.grab_focus()
 
 
 func _build_dialogue() -> void:

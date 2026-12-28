@@ -1328,12 +1328,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_resolve_prize_outcome(&"plank")
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("sell_catch"):
+	if InputBindings.pressed_once(event, &"sell_catch"):
 		var selling_spot := get_nearby_fishing_activity()
 		if selling_spot and selling_spot.try_sell_catches():
 			get_viewport().set_input_as_handled()
 		return
-	if not event.is_action_pressed("interact"):
+	if not InputBindings.pressed_once(event, &"interact"):
 		return
 	if player_aboard and sandbox_toys_director and not DialoguePanel.is_any_open(get_tree()) \
 			and not can_land_at_port_royal() and not haven_launch_dock():
@@ -1710,6 +1710,7 @@ func _start_prize_captain_duel() -> bool:
 	var definition := LegendaryCatalog.get_ship(prize.prize_id)
 	StoryCharacterFactory.dress_combat_body(captain_opponent, String(definition.get("captain_character", "")))
 	add_child(captain_opponent)
+	captain_opponent.add_to_group("bosses")
 	captain_opponent.collision_mask = 1 | PrizeShip.DUEL_DECK_LAYER
 	var deck_y: float = _prize_deck_local_y(prize)
 	var beam: Vector3 = prize.global_transform.basis.x.normalized()

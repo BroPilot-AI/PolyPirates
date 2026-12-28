@@ -248,6 +248,7 @@ func _start_nyx_duel() -> void:
 	var definition := LegendaryCatalog.get_ship(&"mourning_star")
 	StoryCharacterFactory.dress_combat_body(nyx_opponent, String(definition.get("captain_character", "")))
 	world.add_child(nyx_opponent)
+	nyx_opponent.add_to_group("bosses")
 	nyx_opponent.collision_mask = 1 | PrizeShip.DUEL_DECK_LAYER
 	nyx_opponent.global_position = mourning_star.global_position - mourning_star.global_basis.x.normalized() * 1.1 \
 		+ Vector3.UP * world._prize_deck_local_y(mourning_star)

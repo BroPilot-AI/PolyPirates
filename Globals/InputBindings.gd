@@ -14,6 +14,7 @@ const KEY_BINDINGS: Dictionary = {
 	&"switch_weapon": [KEY_Q],
 	&"toggle_inventory": [KEY_I],
 	&"toggle_map": [KEY_M],
+	&"toggle_crew": [KEY_K],
 	&"toggle_pause": [KEY_ESCAPE],
 	&"cannon_fire": [KEY_SPACE],
 }
@@ -51,6 +52,7 @@ const JOY_BUTTON_BINDINGS: Dictionary = {
 	&"sell_catch": JOY_BUTTON_DPAD_DOWN,
 	&"swim_down": JOY_BUTTON_DPAD_DOWN,
 	&"toggle_map": JOY_BUTTON_DPAD_UP,
+	&"toggle_crew": JOY_BUTTON_DPAD_LEFT,
 	&"cannon_fire": JOY_BUTTON_RIGHT_SHOULDER,
 	&"anchor_toggle": JOY_BUTTON_LEFT_SHOULDER,
 	&"repair_ship": JOY_BUTTON_RIGHT_STICK,
@@ -60,6 +62,14 @@ const JOY_BUTTON_BINDINGS: Dictionary = {
 
 func _enter_tree() -> void:
 	apply_default_bindings()
+
+
+## A trigger sends more motion events as it travels past the deadzone.
+## Only the first one should toggle a screen, switch weapons or interact.
+func pressed_once(event: InputEvent, action: StringName) -> bool:
+	if event is InputEventJoypadMotion:
+		return Input.is_action_just_pressed_by_event(action, event)
+	return event.is_action_pressed(action)
 
 
 ## Rebuilds the InputMap from the consts above. Idempotent: safe to call more
@@ -80,7 +90,7 @@ func apply_default_bindings() -> void:
 	for action: StringName in JOY_AXIS_BINDINGS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.25)
-		_erase_joypad_events(action)
+		erase_joypad_events(action)
 		var axis_event := InputEventJoypadMotion.new()
 		var binding: Dictionary = JOY_AXIS_BINDINGS[action]
 		axis_event.axis = int(binding.axis)
@@ -89,13 +99,13 @@ func apply_default_bindings() -> void:
 	for action: StringName in JOY_BUTTON_BINDINGS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action, 0.5)
-		_erase_joypad_events(action)
+		erase_joypad_events(action)
 		var button_event := InputEventJoypadButton.new()
 		button_event.button_index = int(JOY_BUTTON_BINDINGS[action])
 		InputMap.action_add_event(action, button_event)
 
 
-func _erase_joypad_events(action: StringName) -> void:
+func erase_joypad_events(action: StringName) -> void:
 	for event in InputMap.action_get_events(action):
 		if event is InputEventJoypadMotion or event is InputEventJoypadButton:
 			InputMap.action_erase_event(action, event)

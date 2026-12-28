@@ -39,7 +39,7 @@ func request_quit() -> void:
 	tree.quit()
 
 
-func play_music(stream: AudioStream, fade_time: float = 1.0) -> void:
+func play_music(stream: AudioStream, fade_time: float = 1.0, speed: float = 1.0, bus: String = music_bus) -> void:
 	if _current_music:
 		var old: AudioStreamPlayer = _current_music
 		var tween := create_tween()
@@ -47,7 +47,8 @@ func play_music(stream: AudioStream, fade_time: float = 1.0) -> void:
 		tween.tween_callback(old.queue_free)
 
 	_current_music = AudioStreamPlayer.new()
-	_current_music.bus = music_bus
+	_current_music.bus = bus
+	_current_music.pitch_scale = speed
 	_current_music.stream = stream
 	_current_music.volume_db = -80.0
 	add_child(_current_music)
@@ -57,11 +58,11 @@ func play_music(stream: AudioStream, fade_time: float = 1.0) -> void:
 	tween.tween_property(_current_music, "volume_db", 0.0, fade_time)
 
 
-func play_context_music(context: StringName, stream: AudioStream, fade_time: float = 1.0) -> void:
+func play_context_music(context: StringName, stream: AudioStream, fade_time: float = 1.0, speed: float = 1.0, bus: String = music_bus) -> void:
 	if context == _music_context and is_instance_valid(_current_music) and _current_music.playing:
 		return
 	_music_context = context
-	play_music(stream, fade_time)
+	play_music(stream, fade_time, speed, bus)
 
 
 func get_music_context() -> StringName:

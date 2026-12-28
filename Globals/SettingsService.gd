@@ -28,6 +28,7 @@ var _vsync: bool = true
 var _fps_cap: int = 0
 var _bus_volumes: Dictionary = {"Master": 1.0}
 var _overrides: Dictionary = {}   # StringName -> {"kind": "key"|"mouse"|"none", "code": int}
+var _pad_overrides: Dictionary = {}   # Separate so legacy [input] keeps its meaning.
 
 signal fullscreen_changed(on: bool)
 
@@ -79,9 +80,13 @@ func load_settings() -> void:
 		for key in config.get_section_keys("audio"):
 			_bus_volumes[key] = float(config.get_value("audio", key))
 	_overrides.clear()
+	_pad_overrides.clear()
 	if config.has_section("input"):
 		for key in config.get_section_keys("input"):
 			_overrides[StringName(key)] = config.get_value("input", key)
+	if config.has_section("gamepad"):
+		for key in config.get_section_keys("gamepad"):
+			_pad_overrides[StringName(key)] = config.get_value("gamepad", key)
 
 
 func save_settings() -> void:
@@ -95,6 +100,8 @@ func save_settings() -> void:
 		config.set_value("audio", String(bus_name), _bus_volumes[bus_name])
 	for action in _overrides:
 		config.set_value("input", String(action), _overrides[action])
+	for action in _pad_overrides:
+		config.set_value("gamepad", String(action), _pad_overrides[action])
 	config.save(config_path)
 
 
@@ -272,6 +279,19 @@ func get_binding_text(action: StringName) -> String:
 
 
 func rebind_action(action: StringName, event: InputEvent) -> bool:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		var binding: Dictionary
+		if event is InputEventJoypadButton:
+			binding = {"kind": "button", "code": event.button_index}
+		elif event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and event.axis_value >= 0.5:
+			binding = {"kind": "trigger", "code": event.axis}
+		else:
+			return false
+		if not _apply_pad_binding(action, binding):
+			return false
+		_pad_overrides[action] = binding
+		save_settings()
+		return true
 	if not (event is InputEventKey or event is InputEventMouseButton):
 		return false
 	var new_event := _normalize_event(event)
@@ -298,6 +318,7 @@ func rebind_action(action: StringName, event: InputEvent) -> bool:
 
 func reset_bindings_to_defaults() -> void:
 	_overrides.clear()
+	_pad_overrides.clear()
 	InputMap.load_from_project_settings()
 	InputBindings.apply_default_bindings()
 	save_settings()
@@ -320,6 +341,28 @@ func _apply_input_overrides() -> void:
 				InputMap.action_add_event(action, mouse_event)
 			_:
 				pass   # "none" — leave the action with its key/mouse events erased.
+	for action in _pad_overrides:
+		if InputMap.has_action(action):
+			_apply_pad_binding(action, _pad_overrides[action])
+
+
+func _apply_pad_binding(action: StringName, binding: Dictionary) -> bool:
+	var event: InputEvent
+	var code := int(binding.get("code", -1))
+	if binding.get("kind") == "button" and code >= 0 and code < JOY_BUTTON_MAX:
+		var button := InputEventJoypadButton.new()
+		button.button_index = code
+		event = button
+	elif binding.get("kind") == "trigger" and code in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+		var trigger := InputEventJoypadMotion.new()
+		trigger.axis = code
+		trigger.axis_value = 1.0
+		event = trigger
+	else:
+		return false
+	InputBindings.erase_joypad_events(action)
+	InputMap.action_add_event(action, event)
+	return true
 
 
 func _record_override_after_steal(action: StringName) -> void:

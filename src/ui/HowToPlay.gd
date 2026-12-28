@@ -36,7 +36,7 @@ const CONTROLS := {
 	"SCREENS": [
 		["Logbook, inventory", [&"toggle_inventory"]],
 		["Chart", [&"toggle_map"]],
-		["Crew", ["K"]],
+		["Crew", [&"toggle_crew"]],
 		["Pause, settings", [&"toggle_pause"]],
 		["Full screen", ["F11"]],
 	],
@@ -54,6 +54,15 @@ const PAD_NAMES := {
 	JOY_BUTTON_RIGHT_SHOULDER: "RB",
 	JOY_BUTTON_DPAD_UP: "D-pad up",
 	JOY_BUTTON_DPAD_DOWN: "D-pad down",
+	JOY_BUTTON_DPAD_LEFT: "D-pad left",
+	JOY_BUTTON_DPAD_RIGHT: "D-pad right",
+	JOY_BUTTON_GUIDE: "Guide",
+	JOY_BUTTON_MISC1: "Share",
+	JOY_BUTTON_TOUCHPAD: "Touchpad",
+	JOY_BUTTON_PADDLE1: "Paddle 1",
+	JOY_BUTTON_PADDLE2: "Paddle 2",
+	JOY_BUTTON_PADDLE3: "Paddle 3",
+	JOY_BUTTON_PADDLE4: "Paddle 4",
 }
 
 
@@ -92,7 +101,11 @@ static func pad_text(actions: Array) -> String:
 		return ""
 	for event in InputMap.action_get_events(actions[0]):
 		if event is InputEventJoypadMotion:
+			if event.axis == JOY_AXIS_TRIGGER_LEFT:
+				return "LT"
+			if event.axis == JOY_AXIS_TRIGGER_RIGHT:
+				return "RT"
 			return "Left stick"
 		if event is InputEventJoypadButton:
-			return PAD_NAMES[event.button_index]
+			return PAD_NAMES.get(event.button_index, "Button %d" % event.button_index)
 	return ""

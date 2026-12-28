@@ -2,17 +2,32 @@ class_name AmbientMusicDirector
 extends Node
 
 ## Fills MusicPlayer silence when ShantyDirector is not owning the mix.
-## Yields automatically to tortuga/deck shanties via MusicPlayer context.
+## Yields automatically to tortuga/deck shanties via MusicPlayer context,
+## except in a fight.
 
-const Composer := preload("res://src/audio/ProceduralAmbient.gd")
-const TuneCache := preload("res://src/audio/TuneCache.gd")
+const TUNES := {
+	&"combat": "res://Assets/music/blackmoor_tides.ogg",
+	&"combat_high": "res://Assets/music/blackmoor_tides_chants.ogg",
+	&"boss": "res://Assets/music/blackmoor_tides_chants.ogg",
+	&"wanted": "res://Assets/music/rage_of_cornwallis.ogg",
+	&"open_sea": "res://Assets/music/woffelsbacher_pirates.ogg",
+	&"explore": "res://Assets/music/treasure_hunter.ogg",
+	&"night": "res://Assets/music/tavern.ogg",
+	&"harbor": "res://Assets/music/market_day.ogg",
+	&"pirate_harbor": "res://Assets/music/kings_feast.ogg",
+	&"crown_harbor": "res://Assets/music/lowlands_away.ogg",
+}
+## After dark these play slower and lower, through the night bus.
+const NIGHT_MOODS: Array[StringName] = [&"open_sea", &"night", &"harbor", &"pirate_harbor", &"crown_harbor"]
+const NIGHT_SPEED := 0.82
+const BOSS_SPEED := 1.15
+const BOSS_RANGE := 45.0
 const EVAL_INTERVAL := 0.9
 const COMBAT_MEMORY_SEC := 10.0
 const COMBAT_HIGH_THRESHOLD := 0.55
 const HARBOR_RANGE := 90.0
 
 var world: WorldGame
-var _tunes := TuneCache.new()
 var _eval_timer: float = 0.0
 var _combat_timer: float = 0.0
 var _combat_intensity: float = 0.0
@@ -35,10 +50,6 @@ func setup(owner_world: WorldGame) -> void:
 		Events.player_melee_swung.connect(_on_player_melee_swung)
 	if not Events.ship_damaged.is_connected(_on_ship_damaged):
 		Events.ship_damaged.connect(_on_ship_damaged)
-
-
-func _exit_tree() -> void:
-	_tunes.finish()
 
 
 func _process(delta: float) -> void:
@@ -103,7 +114,7 @@ func _evaluate() -> void:
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
 	var owned := MusicPlayer.get_music_context()
-	if _shanty_owns(owned):
+	if _shanty_owns(owned) and not is_fighting():
 		_active_ambient = &""
 		return
 	var mood := _desired_mood()
@@ -112,14 +123,15 @@ func _evaluate() -> void:
 			MusicPlayer.stop_music(2.0)
 		_active_ambient = &""
 		return
-	var context := StringName("ambient_%s" % mood)
+	var dark := is_night() and mood in NIGHT_MOODS
+	var context := StringName("ambient_%s%s" % [mood, "_after_dark" if dark else ""])
 	if context == owned:
 		_active_ambient = mood
 		return
-	var tune := _tunes.fetch(mood, Composer.build_stream.bind(mood))
-	if tune == null:
-		return
-	MusicPlayer.play_context_music(context, tune, 2.4)
+	if dark:
+		MusicPlayer.play_context_music(context, load(TUNES[mood]), 2.4, NIGHT_SPEED, AudioBusSetup.NIGHT_BUS)
+	else:
+		MusicPlayer.play_context_music(context, load(TUNES[mood]), 2.4, BOSS_SPEED if mood == &"boss" else 1.0)
 	_active_ambient = mood
 
 
@@ -128,7 +140,22 @@ func _shanty_owns(context: StringName) -> bool:
 	return key.begins_with("tortuga_") or key.begins_with("deck_shanty")
 
 
+func is_fighting() -> bool:
+	return _combat_timer > 0.0 or _boss_fight()
+
+
+func _boss_fight() -> bool:
+	if is_instance_valid(world.kraken_sight_director) and world.kraken_sight_director.is_active():
+		return true
+	for boss: Node3D in get_tree().get_nodes_in_group("bosses"):
+		if not boss.is_defeated and boss.global_position.distance_to(world.player.global_position) <= BOSS_RANGE:
+			return true
+	return false
+
+
 func _desired_mood() -> StringName:
+	if _boss_fight():
+		return &"boss"
 	if _combat_timer > 0.0:
 		return &"combat_high" if _combat_intensity >= COMBAT_HIGH_THRESHOLD else &"combat"
 	# Wanted heat thickens the bed the way SA's stars thicken the chase music.
@@ -140,7 +167,7 @@ func _desired_mood() -> StringName:
 		return &"open_sea"
 	if _near_settlement():
 		return _harbor_mood_for_location()
-	if _is_night():
+	if is_night():
 		return &"night"
 	return &"explore"
 
@@ -201,7 +228,7 @@ func _near_settlement() -> bool:
 	return false
 
 
-func _is_night() -> bool:
+func is_night() -> bool:
 	var day_night = world.day_night if is_instance_valid(world) else null
 	if day_night == null:
 		return false

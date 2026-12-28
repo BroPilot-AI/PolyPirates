@@ -2,15 +2,18 @@ class_name ShantyDirector
 extends Node
 
 ## Tortuga tavern shanty (truth/myth bard choice) plus under-sail deck shanty
-## that gains hum/clap energy when crew loyalty is high and drops when mutiny
+## that the crew sings along to when loyalty is high and that stops when mutiny
 ## is pending.
 
-const Composer := preload("res://src/audio/ProceduralShanty.gd")
-const TuneCache := preload("res://src/audio/TuneCache.gd")
+const TUNES := {
+	&"tortuga_shanty_truth": "res://Assets/music/old_tower_inn.ogg",
+	&"tortuga_shanty_myth": "res://Assets/music/minstrel_dance.ogg",
+	&"deck_shanty_normal": "res://Assets/music/pirate_game_tune.ogg",
+	&"deck_shanty_high_loyalty": "res://Assets/music/blow_the_man_down.ogg",
+}
 const AUDIBLE_RANGE := 72.0
 
 var world: WorldGame
-var _tunes := TuneCache.new()
 var _active_version: StringName = &""
 var _active_context: StringName = &"" ## tortuga | deck | none
 
@@ -19,14 +22,19 @@ func setup(owner_world: WorldGame) -> void:
 	world = owner_world
 
 
-func _exit_tree() -> void:
-	_tunes.finish()
-
-
 func _process(_delta: float) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
+	var ambient := world.get_node_or_null("AmbientMusicDirector") as AmbientMusicDirector
+	if ambient and ambient.is_fighting():
+		# The battle music takes over; the shanty starts again afterwards.
+		_active_version = &""
+		_active_context = &""
+		return
 	if _try_tortuga():
+		return
+	if ambient and ambient.is_night():
+		_clear_if_deck()
 		return
 	_try_deck_shanty()
 
@@ -56,7 +64,7 @@ func _try_tortuga() -> bool:
 	var context := StringName("tortuga_shanty_%s" % version)
 	if context == _active_context and version == _active_version:
 		return true
-	_play(version, &"normal", context)
+	_play(version, context)
 	return true
 
 
@@ -80,7 +88,7 @@ func _try_deck_shanty() -> void:
 	var context := StringName("deck_shanty_%s" % energy)
 	if context == _active_context:
 		return
-	_play(&"deck", energy, context)
+	_play(&"deck", context)
 
 
 func _compute_deck_energy() -> StringName:
@@ -93,14 +101,19 @@ func _compute_deck_energy() -> StringName:
 		total += int(GameState.story_state.get_flag(StringName("crew_%s_loyalty" % String(recruit_id)), 50))
 	var average := 50 if recruited.is_empty() else int(round(float(total) / float(recruited.size())))
 	var mutiny := bool(GameState.story_state.get_flag(&"crew_mutiny_pending", false))
-	return Composer.resolve_energy(average, mutiny, recruited.size())
+	return resolve_energy(average, mutiny, recruited.size())
 
 
-func _play(version: StringName, energy: StringName, context: StringName) -> void:
-	var tune := _tunes.fetch(context, Composer.build_stream.bind(version, energy))
-	if tune == null:
-		return
-	MusicPlayer.play_context_music(context, tune, 2.0)
+static func resolve_energy(average_loyalty: int, mutiny_pending: bool, crew_count: int) -> StringName:
+	if mutiny_pending or crew_count <= 0:
+		return &"muted"
+	if average_loyalty >= 55 and crew_count >= 2:
+		return &"high_loyalty"
+	return &"normal"
+
+
+func _play(version: StringName, context: StringName) -> void:
+	MusicPlayer.play_context_music(context, load(TUNES[context]), 2.0)
 	_active_version = version
 	_active_context = context
 

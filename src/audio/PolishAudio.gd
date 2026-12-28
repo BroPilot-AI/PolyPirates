@@ -1,7 +1,7 @@
 extends Node
 
-## Procedural layered sound pass. Each important action uses complementary
-## transient layers (body + crack + tail) instead of a single placeholder beep.
+## Plays the recorded effects in Assets/sfx. Big moments layer several of them
+## (body + crack + debris).
 ## Transients route to SFX, ambient beds to Ambient, menu ticks to UI so the
 ## settings sliders control each family independently.
 
@@ -10,6 +10,22 @@ const AudioBuses := preload("res://src/audio/AudioBusSetup.gd")
 const TRANSIENT_BUS := &"SFX"
 const AMBIENT_BUS := &"Ambient"
 const UI_BUS := &"UI"
+const SFX_PATH := "res://Assets/sfx/%s.%s"
+## How many takes each sound has: Assets/sfx/<name>_1.wav and so on.
+const TAKES := {
+	&"boom": 4, &"crack": 4, &"impact": 1, &"debris": 5, &"wood": 4, &"creak": 4,
+	&"step_sand": 5, &"step_wood": 5, &"step_stone": 5, &"splash": 4, &"swim_stroke": 4,
+	&"swing": 3, &"slash": 2, &"hit": 4, &"clang": 5, &"hurt": 5, &"death": 3, &"heal": 1,
+	&"gunshot": 3, &"load_powder": 1, &"load_rod": 2, &"load_belt": 2,
+	&"board": 2, &"anchor": 1, &"chain": 3, &"sail": 3, &"plank": 3, &"hammer": 4, &"bail": 3,
+	&"coin": 3, &"pickup": 2, &"dialogue": 2, &"ui_click": 4, &"ui_confirm": 1,
+}
+## Guns, blasts and breaking hulls carry across the water; the rest stays close.
+const CARRIES: Array[StringName] = [&"boom", &"crack", &"impact", &"debris", &"wood", &"gunshot"]
+const NEAR_REACH := 10.0
+const NEAR_LIMIT := 95.0
+const FAR_REACH := 28.0
+const FAR_LIMIT := 220.0
 
 var enabled: bool = true
 var _streams: Dictionary = {}
@@ -24,46 +40,11 @@ func _ready() -> void:
 	AudioBuses.ensure_buses()
 	get_tree().node_added.connect(_on_node_added)
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# Per-layer attack ramps kill onset clicks; differentiated low-pass cutoffs
-	# separate the layers spectrally instead of stacking identical noise.
-	_streams = {
-		&"boom": _build_stream(72.0, 0.52, 8.0, 0.9, 0.008, 1200.0),
-		&"crack": _build_stream(620.0, 0.16, 22.0, 0.48, 0.001, 0.0),
-		&"impact": _build_stream(118.0, 0.28, 14.0, 0.65, 0.004, 2600.0),
-		&"debris": _build_noise_stream(0.34, 19.0, 0.32, 0.002, 3400.0),
-		&"fire": _build_noise_stream(0.65, 8.0, 0.18, 0.003, 1800.0),
-		&"wood": _build_stream(185.0, 0.38, 7.0, 0.42, 0.006, 2200.0),
-		&"step_sand": _build_noise_stream(0.11, 30.0, 0.22, 0.002, 1600.0),
-		&"step_wood": _build_stream(145.0, 0.09, 35.0, 0.25, 0.001, 2400.0),
-		&"step_stone": _build_noise_stream(0.08, 45.0, 0.15, 0.001, 4200.0),
-		&"swing": _build_noise_stream(0.12, 28.0, 0.2, 0.001, 2800.0),
-		&"slash": _build_stream(380.0, 0.14, 26.0, 0.36, 0.001, 4200.0),
-		&"clang": _build_stream(1150.0, 0.32, 11.0, 0.4, 0.001, 0.0),
-		&"hurt": _build_stream(96.0, 0.22, 12.0, 0.38, 0.003, 1800.0),
-		&"splash": _build_noise_stream(0.28, 11.0, 0.28, 0.004, 1400.0),
-		&"swim_stroke": _build_noise_stream(0.16, 16.0, 0.18, 0.003, 1200.0),
-		&"board": _build_stream(165.0, 0.22, 14.0, 0.4, 0.004, 2100.0),
-		&"gunshot": _build_noise_stream(0.18, 18.0, 0.55, 0.001, 5200.0),
-		&"gun_body": _build_stream(95.0, 0.22, 10.0, 0.5, 0.002, 900.0),
-		&"death": _build_stream(70.0, 0.55, 5.0, 0.45, 0.01, 1400.0),
-		&"heal": _build_stream(740.0, 0.28, 9.0, 0.22, 0.006, 3600.0),
-		&"anchor": _build_stream(55.0, 0.42, 7.0, 0.48, 0.008, 900.0),
-		&"chain": _build_noise_stream(0.35, 14.0, 0.28, 0.003, 2400.0),
-		&"sail": _build_noise_stream(0.32, 9.0, 0.22, 0.01, 1100.0),
-		&"plank": _build_stream(210.0, 0.2, 16.0, 0.4, 0.002, 2800.0),
-		&"hammer": _build_stream(140.0, 0.12, 28.0, 0.35, 0.001, 1800.0),
-		&"bail": _build_noise_stream(0.22, 12.0, 0.26, 0.004, 1600.0),
-		&"coin": _build_stream(1480.0, 0.1, 28.0, 0.26, 0.002, 0.0),
-		&"pickup": _build_stream(880.0, 0.12, 18.0, 0.28, 0.003, 3600.0),
-		&"dialogue": _build_stream(420.0, 0.07, 40.0, 0.18, 0.002, 2400.0),
-		&"ui_click": _build_stream(1250.0, 0.05, 60.0, 0.28, 0.002, 0.0),
-		&"ui_confirm": _build_stream(660.0, 0.14, 16.0, 0.3, 0.004, 3200.0),
-	}
-	# Loops: zero decay + zero attack so the buffer is seamless at its loop
-	# point (the builder's 0.5 ms floor still removes the hard start click).
-	_sea_loop = _make_loop_player(_build_noise_stream(1.8, 0.0, 0.12, 0.0, 900.0), "SeaWash", -23.0)
-	_wind_loop = _make_loop_player(_build_noise_stream(1.35, 0.0, 0.1, 0.0, 1600.0), "WindLayer", -34.0)
-	_rain_loop = _make_loop_player(_build_noise_stream(0.9, 0.0, 0.14, 0.0, 5000.0), "RainLayer", -60.0)
+	for id: StringName in TAKES:
+		_streams[id] = _load_takes(id)
+	_sea_loop = _make_loop_player("SeaWash", "loop_sea", -17.0)
+	_wind_loop = _make_loop_player("WindLayer", "loop_wind", -30.0)
+	_rain_loop = _make_loop_player("RainLayer", "loop_rain", -60.0)
 	if not Events.cannon_fired.is_connected(_on_cannon_fired):
 		Events.cannon_fired.connect(_on_cannon_fired)
 	if not Events.projectiles_impacted.is_connected(_on_projectile_impact):
@@ -147,16 +128,16 @@ func _process(delta: float) -> void:
 			rain_strength = 0.65
 		elif weather.current_weather == Weather.WeatherType.STORM:
 			rain_strength = 1.0
-	var wind_target := lerpf(-38.0, -16.0, clampf(wind_strength / 1.8, 0.0, 1.0))
-	var rain_target := lerpf(-60.0, -13.0, rain_strength)
+	var wind_target := lerpf(-34.0, -12.0, clampf(wind_strength / 1.8, 0.0, 1.0))
+	var rain_target := lerpf(-60.0, -8.0, rain_strength)
 	_wind_loop.volume_db = move_toward(_wind_loop.volume_db, wind_target, delta * 8.0)
 	_rain_loop.volume_db = move_toward(_rain_loop.volume_db, rain_target, delta * 12.0)
-	_sea_loop.volume_db = move_toward(_sea_loop.volume_db, -20.0 if is_instance_valid(GameState.ship_ref) else -25.0, delta * 5.0)
+	_sea_loop.volume_db = move_toward(_sea_loop.volume_db, -11.0 if is_instance_valid(GameState.ship_ref) else -17.0, delta * 5.0)
 
 
 func play_explosion(position: Vector3, strength: float = 1.0) -> void:
 	_play_layer(position, &"boom", -2.0 + linear_to_db(clampf(strength, 0.25, 1.5)), randf_range(0.86, 0.98))
-	_play_layer(position, &"crack", -5.0, randf_range(0.82, 1.12))
+	_play_layer(position, &"crack", -3.0, randf_range(0.82, 1.12))
 	_play_layer(position, &"debris", -8.0, randf_range(0.9, 1.08))
 
 
@@ -165,8 +146,8 @@ func play_rig_break(position: Vector3, stage: int = 2) -> void:
 	_play_layer(position, &"debris", -11.0, randf_range(0.72, 0.9))
 
 
-func play_fire_burst(position: Vector3) -> void:
-	_play_layer(position, &"fire", -13.0, randf_range(0.88, 1.12))
+func get_sound(id: StringName) -> AudioStream:
+	return _streams[id] as AudioStream
 
 
 func play_ui_click() -> void:
@@ -194,7 +175,7 @@ func _play_ui(stream_id: StringName) -> void:
 	var player := AudioStreamPlayer.new()
 	player.stream = _streams[stream_id] as AudioStream
 	player.bus = UI_BUS
-	player.volume_db = -8.0
+	player.volume_db = -11.0
 	add_child(player)
 	player.finished.connect(player.queue_free)
 	player.play()
@@ -204,8 +185,8 @@ func _on_cannon_fired(ship: Node, _index: int) -> void:
 	# Gains carry the weight of a single emission per shot — cannon_fired must
 	# never be re-emitted per gun elsewhere.
 	if ship is Node3D:
-		_play_layer((ship as Node3D).global_position, &"boom", -4.0, randf_range(0.92, 1.04))
-		_play_layer((ship as Node3D).global_position, &"crack", -8.0, randf_range(0.96, 1.08))
+		_play_layer((ship as Node3D).global_position, &"boom", -1.0, randf_range(0.92, 1.04))
+		_play_layer((ship as Node3D).global_position, &"crack", -2.0, randf_range(0.96, 1.08))
 
 
 func _on_projectile_impact(position: Vector3, damage: int) -> void:
@@ -218,39 +199,39 @@ func _on_ship_damaged(amount: int, _attacker: Node, ship: Node) -> void:
 	# keeps distant battles quiet.
 	if amount < 18 or not is_instance_valid(ship) or not ship is Node3D:
 		return
-	_play_layer((ship as Node3D).global_position, &"wood", -12.0, randf_range(0.8, 1.08))
+	_play_layer((ship as Node3D).global_position, &"wood", -6.0, randf_range(0.8, 1.08))
 
 
 func _on_player_footstep(position: Vector3, surface: StringName, intensity: float) -> void:
 	var stream_id := &"step_sand"
-	var base_volume := -18.0
+	var base_volume := -16.0
 	match surface:
 		&"wood":
 			stream_id = &"step_wood"
-			base_volume = -16.5
+			base_volume = -14.5
 		&"stone":
 			stream_id = &"step_stone"
-			base_volume = -18.5
+			base_volume = -9.5
 	var gain := linear_to_db(clampf(intensity, 0.35, 1.0))
 	_play_layer(position, stream_id, base_volume + gain, randf_range(0.92, 1.08))
 
 
 func _on_player_melee_swung(connected: bool, heavy: bool) -> void:
 	var origin := _listener_position()
-	_play_layer(origin, &"swing", -14.0 if heavy else -16.5, randf_range(0.88, 1.12))
+	_play_layer(origin, &"swing", -11.0 if heavy else -13.5, randf_range(0.88, 1.12))
 	if connected:
 		_play_layer(origin, &"slash", -9.0 if heavy else -11.5, randf_range(0.9, 1.08))
-		_play_layer(origin, &"impact", -13.0, randf_range(0.92, 1.06))
+		_play_layer(origin, &"hit", -11.0, randf_range(0.92, 1.06))
 
 
 func _on_player_blocked(parried: bool) -> void:
-	_play_layer(_listener_position(), &"clang", -7.0 if parried else -11.0, 1.35 if parried else randf_range(0.8, 0.95))
+	_play_layer(_listener_position(), &"clang", -2.0 if parried else -6.0, 1.35 if parried else randf_range(0.8, 0.95))
 
 
 func _on_player_damaged(amount: int, _attacker: Node) -> void:
 	if amount <= 0:
 		return
-	_play_layer(_listener_position(), &"hurt", -10.0 + minf(float(amount) * 0.05, 3.0), randf_range(0.86, 1.05))
+	_play_layer(_listener_position(), &"hurt", -11.0 + minf(float(amount) * 0.05, 3.0), randf_range(0.86, 1.05))
 
 
 func _on_item_collected(_item_id: String, quantity: int) -> void:
@@ -309,7 +290,7 @@ func _on_player_board_changed(aboard: bool, mode: StringName) -> void:
 	var origin := _listener_position()
 	if aboard:
 		_play_layer(origin, &"board", -9.0, randf_range(0.92, 1.05))
-		_play_layer(origin, &"wood", -12.0, randf_range(0.85, 1.05))
+		_play_layer(origin, &"creak", -14.0, randf_range(0.85, 1.05))
 		_play_ui(&"ui_confirm")
 		return
 	match mode:
@@ -332,34 +313,26 @@ func _on_enemy_gun_fired(position: Vector3, family: StringName) -> void:
 func _on_gun_loading_heard(position: Vector3, step: StringName) -> void:
 	match step:
 		&"powder":
-			_play_layer(position, &"step_sand", -17.0, randf_range(1.5, 1.7))
+			_play_layer(position, &"load_powder", -8.0, randf_range(0.95, 1.05))
 		&"rod":
-			_play_layer(position, &"step_wood", -12.0, randf_range(1.6, 1.8))
-			_play_layer(position, &"coin", -26.0, randf_range(0.6, 0.7))
+			_play_layer(position, &"load_rod", -9.0, randf_range(0.95, 1.05))
 		&"belt":
-			_play_layer(position, &"step_sand", -15.0, randf_range(0.9, 1.05))
-			_play_layer(position, &"step_wood", -18.0, randf_range(1.9, 2.1))
+			_play_layer(position, &"load_belt", -6.0, randf_range(0.95, 1.05))
 
 
 func _play_gunshot(position: Vector3, family: StringName) -> void:
-	var body_vol := -7.0
-	var crack_vol := -5.5
+	var volume := -10.5
 	var pitch := randf_range(0.94, 1.06)
 	if family == &"rifle" or family == &"musket":
-		body_vol = -5.0
-		crack_vol = -3.5
+		volume = -8.5
 		pitch = randf_range(0.82, 0.95)
 	elif family == &"double":
-		body_vol = -6.0
-		crack_vol = -4.5
-	_play_layer(position, &"gun_body", body_vol, pitch)
-	_play_layer(position, &"gunshot", crack_vol, pitch * 1.05)
-	_play_layer(position, &"crack", crack_vol - 4.0, pitch)
+		volume = -9.5
+	_play_layer(position, &"gunshot", volume, pitch)
 
 
 func _on_player_died() -> void:
-	_play_layer(_listener_position(), &"death", -6.0, randf_range(0.85, 0.98))
-	_play_layer(_listener_position(), &"hurt", -8.0, 0.8)
+	_play_layer(_listener_position(), &"death", -6.0, randf_range(0.9, 1.0))
 
 
 func _on_player_healed(amount: int) -> void:
@@ -389,7 +362,7 @@ func _on_ship_anchor_changed(anchored: bool, ship: Node) -> void:
 		_play_layer(origin, &"splash", -12.0, randf_range(0.85, 1.0))
 	else:
 		_play_layer(origin, &"chain", -11.5, randf_range(1.05, 1.2))
-		_play_layer(origin, &"wood", -13.0, randf_range(0.95, 1.1))
+		_play_layer(origin, &"creak", -13.0, randf_range(0.95, 1.1))
 
 
 func _on_ship_sail_changed(sail: float, ship: Node) -> void:
@@ -397,7 +370,7 @@ func _on_ship_sail_changed(sail: float, ship: Node) -> void:
 	var volume := -14.0 + sail * 4.0
 	_play_layer(origin, &"sail", volume, randf_range(0.9, 1.12))
 	if sail >= 0.7:
-		_play_layer(origin, &"wood", -15.0, randf_range(1.05, 1.2))
+		_play_layer(origin, &"creak", -15.0, randf_range(1.0, 1.1))
 
 
 func _on_quest_accepted(_quest_id: String) -> void:
@@ -406,7 +379,7 @@ func _on_quest_accepted(_quest_id: String) -> void:
 
 
 func _on_memory_unlocked(_memory_id: StringName) -> void:
-	_play_ui(&"heal")
+	_play_ui(&"dialogue")
 	_play_ui(&"ui_confirm")
 
 
@@ -416,14 +389,13 @@ func _on_toast_requested(_title: String, _body: String) -> void:
 
 func _on_ship_repaired(_amount: int) -> void:
 	# Full shipyard repairs; planked breaches use ship_breach_planked instead.
-	_play_layer(_listener_position(), &"wood", -11.0, randf_range(0.9, 1.05))
+	_play_layer(_listener_position(), &"hammer", -5.0, randf_range(0.9, 1.05))
 	_play_ui(&"ui_confirm")
 
 
 func _on_ship_breach_opened(new_breaches: int, _total: int, ship: Node) -> void:
 	var origin := (ship as Node3D).global_position if ship is Node3D else _listener_position()
 	_play_layer(origin, &"wood", -6.0, randf_range(0.75, 0.92))
-	_play_layer(origin, &"crack", -8.0, randf_range(0.85, 1.05))
 	_play_layer(origin, &"debris", -10.0, randf_range(0.9, 1.1))
 	if new_breaches >= 2:
 		_play_layer(origin, &"impact", -9.0, 0.9)
@@ -431,9 +403,8 @@ func _on_ship_breach_opened(new_breaches: int, _total: int, ship: Node) -> void:
 
 func _on_ship_breach_planked(_remaining: int, ship: Node) -> void:
 	var origin := (ship as Node3D).global_position if ship is Node3D else _listener_position()
-	_play_layer(origin, &"hammer", -9.0, randf_range(0.9, 1.1))
-	_play_layer(origin, &"plank", -10.0, randf_range(0.92, 1.08))
-	_play_layer(origin, &"wood", -13.0, randf_range(0.95, 1.05))
+	_play_layer(origin, &"hammer", -4.0, randf_range(0.9, 1.1))
+	_play_layer(origin, &"plank", -5.0, randf_range(0.92, 1.08))
 
 
 func _on_ship_bailed(flood_level: float, ship: Node) -> void:
@@ -464,61 +435,28 @@ func _play_layer(position: Vector3, stream_id: StringName, volume_db: float, pit
 	player.bus = TRANSIENT_BUS
 	player.volume_db = volume_db
 	player.pitch_scale = pitch
-	player.max_distance = 95.0
-	player.unit_size = 10.0
+	var carries := stream_id in CARRIES
+	player.max_distance = FAR_LIMIT if carries else NEAR_LIMIT
+	player.unit_size = FAR_REACH if carries else NEAR_REACH
 	get_tree().current_scene.add_child(player)
 	player.global_position = position
 	player.finished.connect(player.queue_free)
 	player.play()
 
 
-func _build_stream(frequency: float, duration: float, decay: float, amplitude: float, attack: float = 0.004, lowpass_hz: float = 0.0) -> AudioStreamWAV:
-	var stream := AudioStreamWAV.new()
-	stream.mix_rate = 22050
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	var count := maxi(int(duration * float(stream.mix_rate)), 1)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var alpha := 1.0 - exp(-TAU * lowpass_hz / float(stream.mix_rate)) if lowpass_hz > 0.0 else 1.0
-	var filtered := 0.0
-	for index in count:
-		var t := float(index) / float(stream.mix_rate)
-		var envelope := exp(-t * decay) * minf(t / maxf(attack, 0.0005), 1.0)
-		var raw := sin(t * TAU * frequency + sin(t * 31.0) * 1.8) * envelope * amplitude
-		filtered += alpha * (raw - filtered)
-		data.encode_s16(index * 2, int(clampf(filtered * 26000.0, -32767.0, 32767.0)))
-	stream.data = data
-	return stream
+func _load_takes(id: StringName) -> AudioStream:
+	if TAKES[id] == 1:
+		return load(SFX_PATH % ["%s_1" % id, "wav"])
+	var takes := AudioStreamRandomizer.new()
+	for take in TAKES[id]:
+		takes.add_stream(take, load(SFX_PATH % ["%s_%d" % [id, take + 1], "wav"]))
+	return takes
 
 
-func _build_noise_stream(duration: float, decay: float, amplitude: float, attack: float = 0.002, lowpass_hz: float = 0.0) -> AudioStreamWAV:
-	var stream := AudioStreamWAV.new()
-	stream.mix_rate = 22050
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	var count := maxi(int(duration * float(stream.mix_rate)), 1)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 90421 + int(duration * 1000.0)
-	var alpha := 1.0 - exp(-TAU * lowpass_hz / float(stream.mix_rate)) if lowpass_hz > 0.0 else 1.0
-	var filtered := 0.0
-	for index in count:
-		var t := float(index) / float(stream.mix_rate)
-		var envelope := exp(-t * decay) * minf(t / maxf(attack, 0.0005), 1.0)
-		var raw := rng.randf_range(-1.0, 1.0) * envelope * amplitude
-		filtered += alpha * (raw - filtered)
-		data.encode_s16(index * 2, int(clampf(filtered * 26000.0, -32767.0, 32767.0)))
-	stream.data = data
-	return stream
-
-
-func _make_loop_player(stream: AudioStreamWAV, node_name: String, volume: float) -> AudioStreamPlayer:
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_begin = 0
-	stream.loop_end = stream.data.size() / 2
+func _make_loop_player(node_name: String, file: String, volume: float) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.name = node_name
-	player.stream = stream
+	player.stream = load(SFX_PATH % [file, "ogg"])
 	player.bus = AMBIENT_BUS
 	player.volume_db = volume
 	add_child(player)

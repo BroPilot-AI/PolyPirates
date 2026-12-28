@@ -1,6 +1,7 @@
 class_name MainMenu extends Control
 
 const PirateTheme := preload("res://src/ui/PirateUITheme.gd")
+const MENU_TUNE := preload("res://Assets/music/sailors_chant.ogg")
 
 @onready var buttons: VBoxContainer = $VBox
 @onready var new_game_button: Button = $VBox/NewGame
@@ -19,7 +20,7 @@ var _credits_menu: CreditsMenu
 
 func _ready() -> void:
 	PirateTheme.apply(buttons)
-	$Version.text = "Alpha %s" % ProjectSettings.get_setting("application/config/version")
+	$Version.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 	new_game_button.connect("pressed", Callable(self, "_on_new_game"))
 	continue_button.connect("pressed", Callable(self, "_on_continue"))
 	load_button.connect("pressed", Callable(self, "_on_load"))
@@ -32,18 +33,9 @@ func _ready() -> void:
 	load_button.disabled = not manager.slot_exists(0)
 	manager.free()
 	(new_game_button if continue_button.disabled else continue_button).grab_focus()
-	_play_menu_bed()
+	MusicPlayer.play_context_music(&"ambient_menu", MENU_TUNE, 1.5)
 	if not SplashScreen.seen:
 		add_child(SplashScreen.new())
-
-
-func _play_menu_bed() -> void:
-	var Ambient := load("res://src/audio/ProceduralAmbient.gd")
-	if Ambient == null:
-		return
-	var stream: AudioStream = Ambient.build_stream(&"menu")
-	if stream != null:
-		MusicPlayer.play_context_music(&"ambient_menu", stream, 1.5)
 
 
 func _on_new_game() -> void:

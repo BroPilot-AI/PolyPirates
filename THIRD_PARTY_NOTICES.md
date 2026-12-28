@@ -45,6 +45,48 @@ The interface art in `Assets/kenney/ui_rpg_expansion/` is Kenney's **UI Pack: RP
 
 - https://kenney.nl/assets/ui-pack-rpg-expansion
 
+## Music
+
+The recordings in Assets/music/ were trimmed, levelled and made to loop. Some play slower or faster in the game.
+
+| File | Title | Creator | License | Source |
+| :--- | :--- | :--- | :--- | :--- |
+| `blackmoor_tides.ogg`, `blackmoor_tides_chants.ogg` | Blackmoor Tides | Matthew Pablo (http://www.matthewpablo.com) | CC-BY 3.0 | https://opengameart.org/content/blackmoor-tides-epic-pirate-battle-theme |
+| `sailors_chant.ogg` | A Sailor's Chant | Thimras | CC0 1.0 | https://opengameart.org/content/a-sailors-chant |
+| `woffelsbacher_pirates.ogg` | Woffelsbacher Pirates | Spring Spring | CC0 1.0 | https://opengameart.org/content/woffelsbacher-pirates |
+| `treasure_hunter.ogg` | Treasure Hunter | TAD | CC0 1.0 | https://opengameart.org/content/treasure-hunter |
+| `tavern.ogg` | Tavern | yd | CC0 1.0 | https://opengameart.org/content/tavern-0 |
+| `pirate_game_tune.ogg` | Pirate Game Tune | Tozan | CC0 1.0 | https://opengameart.org/content/pirate-game-tune |
+| `market_day.ogg` | Medieval: Market Day | RandomMind | CC0 1.0 | https://opengameart.org/content/medieval-market-day |
+| `kings_feast.ogg` | Medieval: King's Feast | RandomMind | CC0 1.0 | https://opengameart.org/content/medieval-kings-feast |
+| `old_tower_inn.ogg` | Medieval: The Old Tower Inn | RandomMind | CC0 1.0 | https://opengameart.org/content/medieval-the-old-tower-inn |
+| `minstrel_dance.ogg` | Medieval: Minstrel Dance | RandomMind | CC0 1.0 | https://opengameart.org/content/medieval-minstrel-dance |
+| `lowlands_away.ogg`, `rage_of_cornwallis.ogg` | Lowlands Away, The Rage of Cornwallis | Old Guard Fife and Drum Corps, U.S. Army | CC0 1.0 | https://commons.wikimedia.org/wiki/File:The_United_States_Army_Old_Guard_Fife_and_Drum_Corps_-_04_-_Fife_Feature_Lowlands_AwayTrenton_from_the_George_Washington_Show.ogg and https://commons.wikimedia.org/wiki/File:The_United_States_Army_Old_Guard_Fife_and_Drum_Corps_-_06_-_Drum_Feature_The_Rage_of_Cornwallis_from_the_George_Washington_Show.ogg |
+| `blow_the_man_down.ogg` | Blow the Man Down | U.S. Naval Academy Glee Club | Public domain | https://commons.wikimedia.org/wiki/File:%22Blow_The_Man_Down%22_sung_by_the_U.S._Naval_Academy%27s_Midshipmen_Glee_Club.mp3 |
+
+## Sound effects
+
+The recordings in Assets/sfx/ were cut, mixed to mono and levelled from these packs.
+
+| Pack | Creator | License | Source |
+| :--- | :--- | :--- | :--- |
+| Pirate Pack Vol 1 | JC Sounds | CC-BY 4.0 | https://opengameart.org/content/jc-sounds-pirate-pack-vol-1 |
+| RPG Audio | Kenney | CC0 1.0 | https://kenney.nl/assets/rpg-audio |
+| 100 CC0 metal and wood SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| 40 CC0 water / splash / slime SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
+| 80 CC0 RPG SFX | rubberduck | CC0 1.0 | https://opengameart.org/content/80-cc0-rpg-sfx |
+| 150 Combat Sound Effects | untamedpixels | CC0 1.0 | https://opengameart.org/content/150-combat-sound-effects |
+| 20 Sword Sound Effects | StarNinjas | CC0 1.0 | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes |
+| 15 vocal male strain/hurt/pain/jump sounds | qubodup | CC0 1.0 | https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds |
+| grunts of male death and pain | thebardofblasphemy | CC0 1.0 | https://opengameart.org/content/grunts-male-death-and-pain |
+| Cannon fire, Cannon hit cannon | Thimras | CC0 1.0 | https://opengameart.org/content/cannon-fire |
+| Chain winch sounds | bart | CC0 1.0 | https://opengameart.org/content/chain-winch-sounds |
+| Nature, Rain & Water Ambiences | yorgen | CC0 1.0 | https://opengameart.org/content/cc0-nature-rain-water-ambiences-11-long-field-recordings-%C2%B7-52-min |
+| Mild Wind Background Noise | Bashar3A | CC0 1.0 | https://opengameart.org/content/mild-wind-background-noise |
+| Gunshots | kurt | CC0 1.0 | https://opengameart.org/content/gunshots |
+
+License texts: https://creativecommons.org/licenses/by/3.0/ , https://creativecommons.org/licenses/by/4.0/ and https://creativecommons.org/publicdomain/zero/1.0/ .
+
 ## Synty POLYGON Pirates
 
 The buildings, ships, characters, weapons and most props are from Synty Studios' **POLYGON Pirates** pack, used under a purchased Synty license. The game ships with them. The model source files are not part of the public repository, so please don't extract them from the game to pass them on.

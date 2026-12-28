@@ -96,14 +96,13 @@ func _input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	var cancelled := event.is_action_pressed("ui_cancel")
-	if cancelled or event is InputEventKey or event is InputEventMouseButton:
-		var action := _capturing_action
-		_capturing_action = &""
-		if not cancelled:
-			SettingsService.rebind_action(action, event)
-		_refresh_controls_page()
-		(_binding_buttons[action] as Button).grab_focus()
-		get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
+	var action := _capturing_action
+	if not cancelled and not SettingsService.rebind_action(action, event):
+		return
+	_capturing_action = &""
+	_refresh_controls_page()
+	(_binding_buttons[action] as Button).grab_focus()
 
 
 func _select_tab(tab_id: StringName) -> void:
@@ -169,10 +168,13 @@ func _refresh_controls_page() -> void:
 	_sensitivity_value_label.text = "%.0f%%" % (SettingsService.get_look_sensitivity() * 100.0)
 	_invert_check.set_pressed_no_signal(SettingsService.get_invert_y())
 	var bindings_box := _controls_page.get_node("BindingsBox") as VBoxContainer
-	for child in bindings_box.get_children():
-		child.queue_free()
-	_binding_buttons.clear()
 	for action in SettingsService.get_rebindable_actions():
+		var pad := HowToPlay.pad_text([action])
+		var binding := "%s  /  %s" % [SettingsService.get_binding_text(action), pad if pad != "" else "—"]
+		# Replacing a focused row loses the scroll position after capture.
+		if _binding_buttons.has(action):
+			(_binding_buttons[action] as Button).text = binding
+			continue
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		var label := Label.new()
@@ -180,8 +182,8 @@ func _refresh_controls_page() -> void:
 		label.custom_minimum_size = Vector2(200, 0)
 		row.add_child(label)
 		var bind_button := Button.new()
-		bind_button.custom_minimum_size = Vector2(120, 0)
-		bind_button.text = "..." if _capturing_action == action else SettingsService.get_binding_text(action)
+		bind_button.custom_minimum_size = Vector2(220, 0)
+		bind_button.text = binding
 		bind_button.pressed.connect(_on_bind_pressed.bind(action))
 		row.add_child(bind_button)
 		bindings_box.add_child(row)
@@ -225,7 +227,7 @@ func _on_invert_toggled(pressed: bool) -> void:
 func _on_bind_pressed(action: StringName) -> void:
 	_capturing_action = action
 	if _binding_buttons.has(action):
-		(_binding_buttons[action] as Button).text = "..."
+		(_binding_buttons[action] as Button).text = "Press input • B / Esc cancels"
 
 
 func _on_reset_bindings() -> void:
@@ -297,9 +299,11 @@ func _build() -> void:
 	content.add_child(_display_page)
 	content.add_child(_audio_page)
 	content.add_child(_controls_page)
+	var controls_tab := _tab_buttons[&"controls"] as Button
+	controls_tab.focus_neighbor_bottom = controls_tab.get_path_to(_sensitivity_slider)
 
 	var hint := Label.new()
-	hint.text = "[1] Display   [2] Audio   [3] Controls   •   Esc Back"
+	hint.text = "[1] Display   [2] Audio   [3] Controls   •   B / Esc Back"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 15)
 	hint.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
@@ -384,7 +388,7 @@ func _build_controls_page() -> VBoxContainer:
 	page.add_child(_invert_check)
 
 	var bindings_label := Label.new()
-	bindings_label.text = "Key Bindings"
+	bindings_label.text = "Key or mouse / Gamepad    •    Select, then press a key, button or trigger"
 	bindings_label.add_theme_color_override("font_color", PirateTheme.GOLD)
 	page.add_child(bindings_label)
 

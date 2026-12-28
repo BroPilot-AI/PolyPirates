@@ -24,6 +24,10 @@ const HEEL_REACH := 0.056
 const MAX_STEP_DROP := 0.07
 const MIN_TREAD := 0.025
 const STEP_SPEED := 1.7
+## The knees can take up a quick change of tread while the pelvis catches up.
+## On a slope the hips may not trail: the lower leg can't reach that far.
+const HIP_SPEED := 0.55
+const HIP_LAG := 0.05
 ## However late the lift starts, no more of the sole than this stays in a step.
 const MAX_SINK := 0.02
 const MAX_RIM_SINK := 0.035
@@ -43,6 +47,7 @@ var _boot := BOOT
 var _shoe_on_step := false
 var _easing := false
 var _least := -INF
+var _last_hip := 0.0
 var _last_floor := Vector2.ZERO
 var _last_origin := Vector3.INF
 var _last_toe := {}
@@ -90,6 +95,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		stride = (origin - _last_origin).slide(Vector3.UP)
 	else:
 		delta = 0.0
+	var rise := origin.y - _last_origin.y if delta > 0.0 else 0.0
 	_last_origin = origin
 	var left := _rise(rig, _left, origin.y, stride, delta)
 	var left_step := _shoe_on_step
@@ -100,8 +106,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var stepping := (on_step or _easing) and delta > 0.0
 	_easing = stepping and on_step
 	if not stepping and maxf(absf(left), absf(right)) < MIN_ADJUST:
-		_last_floor = Vector2.ONE * origin.y
-		return
+		left = 0.0
+		right = 0.0
 	# Ease in world space as the body changes level. Don't pull the hips
 	# all the way down to the next tread while a foot is still on the lip.
 	if stepping:
@@ -112,14 +118,21 @@ func _process_modification_with_delta(delta: float) -> void:
 		right = maxf(move_toward(_last_floor.y - origin.y, goal.y, limit), _least)
 		_easing = _easing or not goal.is_equal_approx(Vector2(left, right))
 	_last_floor = Vector2(left, right) + Vector2.ONE * origin.y
-	# Lower the hips to the downhill leg and bend the uphill knee. Offsets
-	# relative to the actor preserve the lift of the swinging foot.
-	var up := rig.global_basis.inverse() * Vector3.UP
+	# Follow half the body's rise directly and ease the rest. Either knee
+	# can bend to keep its boot on the tread, even as the lower foot changes.
 	var lower := minf(left, right)
+	if delta > 0.0:
+		var previous := _last_hip - hip.y + rise * 0.5
+		lower = clampf(move_toward(previous, lower, HIP_SPEED * delta), lower - MAX_DROP, lower + (HIP_LAG if stepping else 0.0))
+	_last_hip = hip.y + lower
+	if lower == 0.0 and left == 0.0 and right == 0.0:
+		return
+	var up := rig.global_basis.inverse() * Vector3.UP
 	rig.set_bone_pose_position(_pelvis, rig.get_bone_pose_position(_pelvis) + up * lower)
-	if absf(right - left) > 0.002:
-		var higher := _left if left > right else _right
-		_bend(rig, rig.get_bone_parent(higher), up * absf(right - left))
+	if absf(left - lower) > 0.002:
+		_bend(rig, rig.get_bone_parent(_left), up * (left - lower))
+	if absf(right - lower) > 0.002:
+		_bend(rig, rig.get_bone_parent(_right), up * (right - lower))
 
 
 func _rise(rig: Skeleton3D, ball: int, base: float, stride := Vector3.ZERO, delta := 0.0) -> float:
@@ -138,8 +151,9 @@ func _rise(rig: Skeleton3D, ball: int, base: float, stride := Vector3.ZERO, delt
 	# Check the edges of the sole, including the trailing heel on descent.
 	var edge := _sole(toe, heel, forward, base).max(Vector2(front, back))
 	# Look where the foot is going, so that a swinging foot clears the
-	# lip of a step. A planted foot has no speed and stays down.
-	var glide := (toe - last_toe).slide(Vector3.UP) / delta * LOOK_AHEAD if delta > 0.0 else Vector3.ZERO
+	# lip of a step. Even a planted foot can slide a little in the walk pose.
+	var travel := (toe - last_toe).slide(Vector3.UP)
+	var glide := travel / delta * LOOK_AHEAD if delta > 0.0 else Vector3.ZERO
 	var tip := toe + forward * _boot.x + glide
 	# The far end can lie past the next tread, or on one too high to count.
 	var next := Vector2(maxf(_support(tip, base), _support(tip - glide * 0.5, base)), _support(heel + glide, base))
@@ -147,7 +161,7 @@ func _rise(rig: Skeleton3D, ball: int, base: float, stride := Vector3.ZERO, delt
 		next.x = maxf(next.x, _support(toe + forward * _boot.x * TOE_CORNER + Vector3.UP.cross(forward) * side + glide, base))
 	if _shoe_on_step:
 		# Only lift what the stride hasn't already cleared.
-		var gap := Vector2(maxf(BALL_CLEARANCE, -boot.y) - (toe.y - base), HEEL_CLEARANCE - (heel.y - base)) - Vector2.ONE * SOLE_PAD
+		var gap := _sole_gap(toe, heel, boot, base)
 		# The rim of the sole may brush a step. What lies further in may not sink.
 		var core := Vector2(front, back)
 		for side: float in [-_boot.y, _boot.y]:
@@ -155,6 +169,10 @@ func _rise(rig: Skeleton3D, ball: int, base: float, stride := Vector3.ZERO, delt
 			core.x = maxf(core.x, maxf(_support(toe + forward * (_boot.x - SOLE_RIM) + out * 0.5, base), _support(toe + out * 0.8, base)))
 			core.y = maxf(core.y, _support(heel - forward * (HEEL_REACH - SOLE_RIM) + out * 0.5, base))
 		_least = maxf(_highest(core + gap) - MAX_SINK, _highest(edge + gap) - MAX_RIM_SINK)
+		# A foot travelling slower than the body bears weight. Settle the
+		# toe cap 1 cm closer, but keep looking ahead for a trailing heel.
+		if delta > 0.0 and travel.length() < stride.length() * 0.9 and front <= back + MIN_TREAD:
+			return maxf(edge.x + gap.x - 0.01, edge.y + gap.y)
 		return maxf(maxf(_highest(edge + gap), minf(front, back)), _highest(next + gap))
 	var rise := front - back
 	# A shoe straddling a raised threshold rests on its higher side. On
@@ -165,13 +183,18 @@ func _rise(rig: Skeleton3D, ball: int, base: float, stride := Vector3.ZERO, delt
 	elif absf(rise) > 0.005:
 		var local := rig.global_basis.inverse()
 		_turn(rig, ankle, local * along, local * (along + Vector3.UP * rise))
-		if front > 0.08:
-			toe = rig.global_transform * rig.get_bone_global_pose(ball).origin
-	# The walk animation can put the ball below the actor origin. On a
-	# raised tread, lifting by the step height alone then clips the toe.
-	if front > 0.08:
-		lift = maxf(lift, front + BALL_CLEARANCE - (toe.y - base))
-	return lift
+		toe = rig.global_transform * rig.get_bone_global_pose(ball).origin
+		boot = _toe_tip(rig, ball, ankle)
+	# Check the pitched sole too: the ball, the heel and the tip, each against
+	# the ground right below it.
+	var gap := maxf(front + BALL_CLEARANCE - toe.y, back + HEEL_CLEARANCE - heel.y)
+	gap = maxf(gap, _support(toe + boot, base) - toe.y - boot.y)
+	_least = gap + base - SOLE_PAD - MAX_SINK
+	return maxf(lift, _least)
+
+
+func _sole_gap(toe: Vector3, heel: Vector3, boot: Vector3, base: float) -> Vector2:
+	return Vector2(maxf(BALL_CLEARANCE, -boot.y) - (toe.y - base), HEEL_CLEARANCE - (heel.y - base)) - Vector2.ONE * SOLE_PAD
 
 
 func _highest(heights: Vector2) -> float:
@@ -222,27 +245,33 @@ func _support(point: Vector3, base: float) -> float:
 		# On a deck, ease back to the original pose over a deep drop. A
 		# planted foot just beyond reach must not jerk the pelvis up a step.
 		return -MAX_DROP * (1.0 - smoothstep(MAX_DROP, MAX_DROP + DROP_FADE, -rise))
-	return rise if step <= reach else 0.0
+	# The deck ray already limits steps. A continuous slope can rise higher
+	# under the leading foot, especially at full stride.
+	return minf(rise, MAX_DROP + DROP_FADE)
 
 
 ## Solve the hip-knee-ankle triangle in skeleton space. Keep the shoe's
 ## original orientation and the knee bending forward, even from a straight leg.
 func _bend(rig: Skeleton3D, ankle: int, lift: Vector3) -> void:
 	var knee := rig.get_bone_parent(ankle)
-	var thigh := rig.get_bone_parent(knee)
+	var thigh := rig.get_bone_parent(knee) if knee >= 0 else -1
+	if thigh < 0:
+		return
 	var hip := rig.get_bone_global_pose(thigh).origin
 	var joint := rig.get_bone_global_pose(knee).origin
 	var shoe := rig.get_bone_global_pose(ankle)
 	var target := shoe.origin + lift
 	var a := hip.distance_to(joint)
 	var b := joint.distance_to(shoe.origin)
-	var distance := clampf(hip.distance_to(target), absf(a - b) + 0.01, a + b - 0.01)
+	# Keep a slight bend at full reach so the knee doesn't snap straight.
+	var distance := clampf(hip.distance_to(target), absf(a - b) + 0.01, (a + b) * 0.997)
 	var axis := hip.direction_to(target)
 	var along := (a * a + distance * distance - b * b) / (2.0 * distance)
 	var forward := (rig.global_basis.inverse() * -actor.global_basis.z).slide(axis).normalized()
-	var side := (joint - hip).slide(axis)
-	if side.dot(forward) < a * 0.05:
-		side = forward
+	# Carry the animated bend into the new leg plane. Add forward support
+	# continuously as the original leg straightens.
+	var side := (joint - hip).slide(hip.direction_to(shoe.origin)).slide(axis)
+	side += forward * maxf(0.0, a * 0.15 - side.dot(forward))
 	var bent := axis * along + side.normalized() * sqrt(maxf(0.0, a * a - along * along))
 	_turn(rig, thigh, joint - hip, bent)
 	joint = rig.get_bone_global_pose(knee).origin
