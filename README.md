@@ -4,7 +4,7 @@ An open-world pirate adventure in a low-poly Caribbean. You wash ashore with no 
 
 Built in **Godot 4.8** with **GDScript**. The whole story can be played from start to finish.
 
-[![Download for Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC41djEwLjVIMXpNMTIuNSAxSDIzdjEwLjVIMTIuNXpNMSAxMi41aDEwLjVWMjNIMXpNMTIuNSAxMi41SDIzVjIzSDEyLjV6Ii8%2BPC9zdmc%2B)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
 [![Download for Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
 [![Made with Godot](https://img.shields.io/badge/Made%20with-Godot%204.8-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)](https://godotengine.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
