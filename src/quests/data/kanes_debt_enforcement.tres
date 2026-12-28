@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="briefing"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "kane_debt_briefing"
+description = "Hear Kane's debt-collection brief at Mansion Isle."
+
+[sub_resource type="Resource" id="debtor"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "port_royal_debtor"
+description = "Find the adult debtor on Port Royal's outer dock and hear their case."
+
+[sub_resource type="Resource" id="verdict"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "debt_verdict"
+description = "Enforce the Compact debt, forgive it, or pay it yourself."
+
+[resource]
+script = ExtResource("1")
+quest_id = "kanes_debt_enforcement"
+title = "What the Ledger Owes"
+description = "Kane sends you to enforce a legal Compact debt against a struggling Port Royal family. The books are clean. Whether the captain should still collect is not."
+objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("debtor"), SubResource("verdict")])
+reward_xp = 150
+required_quests = Array[String](["the_drowned_manifest"])
+faction_id = "merchants"

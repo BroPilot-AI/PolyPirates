@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="wreck"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "return_to_wreck"
+description = "Return to the wreck where Mara found you."
+[sub_resource type="Resource" id="identity"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "choose_identity"
+description = "Let the old captain rest, or carry the name back to sea."
+
+[resource]
+script = ExtResource("1")
+quest_id = "captains_return"
+title = "Captain's Return"
+description = "With every memory restored, choose what your old name means now."
+objectives = Array[ExtResource("2")]([SubResource("wreck"), SubResource("identity")])
+reward_gold = 500
+required_quests = Array[String](["the_mourning_star"])

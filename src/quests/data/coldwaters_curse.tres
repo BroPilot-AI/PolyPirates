@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="rumor"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "coldwater_rumor"
+description = "Follow the rumor of lantern-light in Coldwater Cove."
+[sub_resource type="Resource" id="log"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "kades_log"
+description = "Board the beached Sable Requiem by day and read Kade's log."
+[sub_resource type="Resource" id="parley"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "wick_parley"
+description = "Return after nightfall and hear Wick and Captain Kade."
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "shrine_hoard_choice"
+description = "Return the Shrine-Hoard through Ilo, or keep the cursed fortune."
+
+[resource]
+script = ExtResource("1")
+quest_id = "coldwaters_curse"
+title = "Coldwater's Curse"
+description = "A two-century-old crime relives itself each night aboard the Sable Requiem."
+objectives = Array[ExtResource("2")]([SubResource("rumor"), SubResource("log"), SubResource("parley"), SubResource("choice")])
+reward_gold = 0
+required_quests = Array[String](["ashes_of_the_brig"])
+

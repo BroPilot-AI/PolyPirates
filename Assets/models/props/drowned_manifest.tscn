@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_Chest_02.tscn" id="1_hull"]
+[ext_resource type="PackedScene" path="res://Assets/models/props/sealed_papers.glb" id="2_writ"]
+
+[node name="DrownedManifest" instance=ExtResource("1_hull")]
+mesh = null
+
+[node name="SM_Prop_Chest_Lid_02" parent="." index="1"]
+visible = false
+
+[node name="SM_Prop_Chest_Treasure_02" parent="." index="2"]
+visible = false
+
+[node name="SealedManifest" parent="." instance=ExtResource("2_writ")]
+scale = Vector3(1.2, 1.1, 1.05)

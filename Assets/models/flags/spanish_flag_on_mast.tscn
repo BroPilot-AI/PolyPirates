@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://Assets/models/flags/flag_mast.tscn" id="1_mast"]
+[ext_resource type="PackedScene" path="res://Assets/PolygonPirates/Prefabs/Vehicles/SM_Flag_Spanish_01.tscn" id="2_flag"]
+
+[node name="spanish_flag_on_mast" type="Node3D"]
+
+[node name="flag_mast" parent="." instance=ExtResource("1_mast")]
+
+[node name="SM_Flag_Spanish_01" parent="." instance=ExtResource("2_flag")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 0, 4.6, 0)

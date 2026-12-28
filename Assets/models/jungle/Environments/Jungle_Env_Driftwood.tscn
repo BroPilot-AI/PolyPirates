@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" uid="uid://cch1mccudyked" path="res://Assets/models/jungle/rocks_water/driftwood.glb" id="1_glb"]
+
+[node name="Jungle_Env_Driftwood" type="Node3D"]
+metadata/foot_spread = 1.394
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]

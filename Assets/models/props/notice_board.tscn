@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" uid="uid://dsisk7vi6j2ba" path="res://Assets/models/props/notice_board.glb" id="1_glb"]
+
+[ext_resource type="Script" path="res://Assets/models/solid_when_visible.gd" id="2_solid"]
+
+[sub_resource type="BoxShape3D" id="Shape_0"]
+size = Vector3(2.3, 2.3, 0.35)
+
+[node name="notice_board" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+script = ExtResource("2_solid")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+shape = SubResource("Shape_0")

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="lead"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "keel_plate"
+target_count = 1
+description = "Find the green lantern south of Widow's Cave. Read the builder's plate."
+
+[sub_resource type="Resource" id="dive"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "keel_wreck"
+target_count = 1
+description = "Dive under the green lights and recover the keel clamps from the wreck."
+
+[resource]
+script = ExtResource("1")
+quest_id = "the_widows_keel"
+title = "The Widow's Keel"
+description = "Find the green lantern south of Widow's Cave. Read the builder's plate. Dive under the green lights and recover the keel clamps from the wreck."
+objectives = Array[ExtResource("2")]([SubResource("lead"), SubResource("dive")])
+reward_gold = 125

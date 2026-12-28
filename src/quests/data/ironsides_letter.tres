@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="accept"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "ironsides_letter_accept"
+description = "Hear Ironsides ask for a sealed letter to reach Mara."
+
+[sub_resource type="Resource" id="deliver"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "mara_letter_delivery"
+description = "Deliver the sealed letter to Mara Vane on Port Royal's shore."
+
+[sub_resource type="Resource" id="resolve"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "letter_reveal_choice"
+description = "Choose whether to name the sender or keep his secret."
+
+[resource]
+script = ExtResource("1")
+quest_id = "ironsides_letter"
+title = "A Letter Without a Name"
+description = "Sgt. Ironsides Vane wants a sealed letter placed in Mara's hands. The payoff is their estrangement, not the player's reputation."
+objectives = Array[ExtResource("2")]([SubResource("accept"), SubResource("deliver"), SubResource("resolve")])
+reward_gold = 50
+reward_xp = 40

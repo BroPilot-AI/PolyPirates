@@ -1,0 +1,109 @@
+extends Node
+
+const KEY_BINDINGS: Dictionary = {
+	&"move_forward": [KEY_W, KEY_UP],
+	&"move_back": [KEY_S, KEY_DOWN],
+	&"move_left": [KEY_A, KEY_LEFT],
+	&"move_right": [KEY_D, KEY_RIGHT],
+	&"jump": [KEY_SPACE],
+	&"swim_down": [KEY_C],
+	&"sprint": [KEY_SHIFT],
+	&"interact": [KEY_E],
+	&"sell_catch": [KEY_F],
+	&"reload": [KEY_R],
+	&"switch_weapon": [KEY_Q],
+	&"toggle_inventory": [KEY_I],
+	&"toggle_map": [KEY_M],
+	&"toggle_pause": [KEY_ESCAPE],
+	&"cannon_fire": [KEY_SPACE],
+}
+
+const MOUSE_BINDINGS: Dictionary = {
+	&"shoot": MOUSE_BUTTON_LEFT,
+	&"melee_attack": MOUSE_BUTTON_RIGHT,
+	&"block": MOUSE_BUTTON_LEFT,
+}
+
+const JOY_AXIS_BINDINGS: Dictionary = {
+	&"move_left": {"axis": JOY_AXIS_LEFT_X, "value": -1.0},
+	&"move_right": {"axis": JOY_AXIS_LEFT_X, "value": 1.0},
+	&"move_forward": {"axis": JOY_AXIS_LEFT_Y, "value": -1.0},
+	&"move_back": {"axis": JOY_AXIS_LEFT_Y, "value": 1.0},
+	&"look_left": {"axis": JOY_AXIS_RIGHT_X, "value": -1.0},
+	&"look_right": {"axis": JOY_AXIS_RIGHT_X, "value": 1.0},
+	&"look_up": {"axis": JOY_AXIS_RIGHT_Y, "value": -1.0},
+	&"look_down": {"axis": JOY_AXIS_RIGHT_Y, "value": 1.0},
+}
+
+const JOY_BUTTON_BINDINGS: Dictionary = {
+	&"ui_accept": JOY_BUTTON_A,
+	&"ui_cancel": JOY_BUTTON_B,
+	&"jump": JOY_BUTTON_A,
+	&"interact": JOY_BUTTON_X,
+	&"sprint": JOY_BUTTON_LEFT_STICK,
+	&"reload": JOY_BUTTON_RIGHT_STICK,
+	&"switch_weapon": JOY_BUTTON_Y,
+	&"melee_attack": JOY_BUTTON_B,
+	&"shoot": JOY_BUTTON_RIGHT_SHOULDER,
+	&"block": JOY_BUTTON_LEFT_SHOULDER,
+	&"toggle_pause": JOY_BUTTON_START,
+	&"toggle_inventory": JOY_BUTTON_BACK,
+	&"sell_catch": JOY_BUTTON_DPAD_DOWN,
+	&"swim_down": JOY_BUTTON_DPAD_DOWN,
+	&"toggle_map": JOY_BUTTON_DPAD_UP,
+	&"cannon_fire": JOY_BUTTON_RIGHT_SHOULDER,
+	&"anchor_toggle": JOY_BUTTON_LEFT_SHOULDER,
+	&"repair_ship": JOY_BUTTON_RIGHT_STICK,
+	&"bail_water": JOY_BUTTON_LEFT_STICK,
+}
+
+
+func _enter_tree() -> void:
+	apply_default_bindings()
+
+
+## Rebuilds the InputMap from the consts above. Idempotent: safe to call more
+## than once per process (e.g. a "Reset to Defaults" settings action, or a
+## test simulating a reboot) without accumulating duplicate joypad events.
+func apply_default_bindings() -> void:
+	for action: StringName in KEY_BINDINGS:
+		_reset_action(action)
+		for key: Key in KEY_BINDINGS[action]:
+			var event := InputEventKey.new()
+			event.physical_keycode = key
+			InputMap.action_add_event(action, event)
+	for action: StringName in MOUSE_BINDINGS:
+		_reset_action(action)
+		var mouse_event := InputEventMouseButton.new()
+		mouse_event.button_index = MOUSE_BINDINGS[action]
+		InputMap.action_add_event(action, mouse_event)
+	for action: StringName in JOY_AXIS_BINDINGS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.25)
+		_erase_joypad_events(action)
+		var axis_event := InputEventJoypadMotion.new()
+		var binding: Dictionary = JOY_AXIS_BINDINGS[action]
+		axis_event.axis = int(binding.axis)
+		axis_event.axis_value = float(binding.value)
+		InputMap.action_add_event(action, axis_event)
+	for action: StringName in JOY_BUTTON_BINDINGS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.5)
+		_erase_joypad_events(action)
+		var button_event := InputEventJoypadButton.new()
+		button_event.button_index = int(JOY_BUTTON_BINDINGS[action])
+		InputMap.action_add_event(action, button_event)
+
+
+func _erase_joypad_events(action: StringName) -> void:
+	for event in InputMap.action_get_events(action):
+		if event is InputEventJoypadMotion or event is InputEventJoypadButton:
+			InputMap.action_erase_event(action, event)
+
+
+func _reset_action(action: StringName) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action, 0.5)
+	else:
+		InputMap.action_erase_events(action)
+		InputMap.action_set_deadzone(action, 0.5)

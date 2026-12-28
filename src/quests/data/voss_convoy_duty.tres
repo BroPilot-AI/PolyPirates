@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="briefing"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "voss_briefing"
+description = "Hear Governor-General Voss's terms for protecting the Crown levy ship."
+
+[sub_resource type="Resource" id="muster"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "convoy_muster"
+description = "Meet the levy ship Resolute Ledger outside Fortaleza harbor."
+
+[sub_resource type="Resource" id="arrival"]
+script = ExtResource("2")
+objective_type = "escort"
+target_id = "convoy_arrival"
+description = "Keep the levy ship afloat and stay with it through Port Royal arrival."
+
+[resource]
+script = ExtResource("1")
+quest_id = "voss_convoy_duty"
+title = "The Crown's Due"
+description = "Voss tests loyalty by placing a Crown tax convoy—and civilian crews—under the captain's protection."
+objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("muster"), SubResource("arrival")])
+reward_gold = 250
+reward_xp = 100
+required_quests = Array[String](["the_kings_seal"])
+faction_id = "navy"
+faction_rep_reward = 20
+

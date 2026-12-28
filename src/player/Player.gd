@@ -1,0 +1,747 @@
+class_name Player extends CharacterBody3D
+
+signal weapon_swung
+signal weapon_hit(target: Node, damage: int)
+signal shot_fired(projectile_scene: PackedScene, origin: Vector3, direction: Vector3)
+signal died()
+
+const PISTOL_PROJECTILE_SCENE := preload("res://src/combat/PistolProjectile.tscn")
+const MUZZLE_FLASH_SCENE := preload("res://src/combat/MuzzleFlash.tscn")
+const ARMOURY_CATALOG := preload("res://src/weapons/ArmouryCatalog.gd")
+const SHOT_EFFECTS := preload("res://src/combat/ShotEffects.gd")
+const BLOCK_WALK_SPEED := 1.8
+const BLOCK_STAMINA_COST := 15.0
+## Share of a blocked blade hit that still gets through.
+const BLOCK_DAMAGE_SHARE := 0.25
+## Smallest facing-to-attacker dot product the guard covers: about 70 degrees each side.
+const BLOCK_FRONT_DOT := 0.35
+const PARRY_WINDOW := 0.2
+## A press this soon after the last one only blocks, so mashing never parries.
+const PARRY_REARM_SECONDS := 0.5
+const PARRY_STUN_SECONDS := 1.2
+## Where the guarding blade sits from the player's feet, for the sparks.
+const GUARD_REACH := 0.5
+const GUARD_HEIGHT := 1.5
+## The captain climbs whatever the townsfolk can walk onto, and a little to spare.
+const STEP_UP := Grounding.WALK_STEP + 0.05
+## How far ahead a step is felt for.
+const STEP_REACH := 0.2
+## Metres per second at which the body and the camera catch up after a step.
+const STEP_EASE := 2.5
+const CaptainProgress := preload("res://src/player/CaptainProgress.gd")
+
+@export var walk_speed: float = 4.0
+@export var sprint_speed: float = 7.0
+@export var walk_footstep_interval: float = 0.44
+@export var sprint_footstep_interval: float = 0.29
+@export var jump_velocity: float = 6.0
+@export var acceleration: float = 10.0
+@export var turn_speed: float = 14.0
+## Quick enough that he faces his target before the ball leaves.
+@export var aim_turn_speed: float = 30.0
+@export var gravity: float = 24.0
+@export var swim_speed: float = 3.0
+@export var swim_vertical_speed: float = 2.8
+@export var water_surface_height: float = 0.0
+@export var swim_surface_height: float = -0.65
+@export var swim_entry_height: float = -0.35
+@export var max_breath: float = 20.0
+@export var breath_recovery_rate: float = 5.0
+@export var drowning_damage: int = 8
+@export var drowning_interval: float = 1.0
+
+@onready var camera_pivot: Node3D = get_node_or_null("CameraPivot")
+@onready var anim_tree: AnimationTree = get_node_or_null("AnimationTree")
+@onready var state_machine: StateMachine = get_node_or_null("StateMachine")
+@onready var stats: PlayerStats = $PlayerStats
+@onready var inventory: PlayerInventory = $PlayerInventory
+@onready var animation_controller: PlayerAnimationController = $PlayerAnimationController
+var last_shot_origin: Vector3
+var last_shot_direction: Vector3
+var last_projectile: Node
+var last_projectile_hit_name: String = ""
+var last_projectile_hit_position: Vector3
+var last_muzzle_flash: Node3D
+var muzzle_flashes_spawned: int = 0
+var is_swimming: bool = false
+var current_breath: float = 20.0
+var _drowning_timer: float = 0.0
+var equipped_weapon_id: StringName = &""
+var equipped_weapon_damage: int = 0
+var footsteps_emitted: int = 0
+var _footstep_timer: float = 0.0
+var _is_dead: bool = false
+## How far the body on screen still trails behind the captain after a step up.
+var step_lag := Vector3.ZERO
+var _block_press_age: float = PARRY_REARM_SECONDS
+var _parry_armed: bool = false
+
+
+func _ready() -> void:
+	current_breath = max_breath
+	animation_controller.sword_hit_requested.connect(_resolve_cutlass_hit)
+	animation_controller.gun_bash_hit_requested.connect(_resolve_gun_bash)
+	animation_controller.pistol_fire_requested.connect(_spawn_pistol_projectile)
+	animation_controller.rifle_fire_requested.connect(_spawn_pistol_projectile)
+
+
+func _physics_process(delta: float) -> void:
+	_track_block_press(delta)
+	_update_swimming_state()
+	advance_breath(delta, is_swimming and global_position.y < -1.45)
+	if is_swimming:
+		_process_swimming(delta)
+	else:
+		_process_land_movement(delta)
+
+
+func _process_land_movement(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	var direction := _get_camera_relative_direction()
+	var moving := direction.length_squared() > 0.01
+	var blocking := is_blocking()
+	var wants_sprint := Input.is_action_pressed("sprint") and moving and not blocking and stats.can_sprint()
+	var speed := sprint_speed if wants_sprint else walk_speed
+	if blocking:
+		speed = BLOCK_WALK_SPEED
+	var target_velocity := direction * speed
+	velocity.x = lerpf(velocity.x, target_velocity.x, acceleration * delta)
+	velocity.z = lerpf(velocity.z, target_velocity.z, acceleration * delta)
+	# On guard, face where the camera looks so backing away keeps the blade in front.
+	# Shooting, face it too: that is where the ball goes.
+	var shooting := animation_controller != null and animation_controller.is_shooting()
+	_face_movement(-camera_pivot.global_basis.z if (blocking or shooting) and camera_pivot else direction,
+			delta, aim_turn_speed if shooting else turn_speed)
+	stats.advance_stamina(delta, wants_sprint, moving)
+
+	if Input.is_action_just_pressed("jump") and is_on_floor() and not is_reading():
+		var menu := get_node_or_null("../PauseMenu") as PauseMenu
+		if not menu or not menu.used_jump_for_dialogue():
+			# Always allow the jump; tax stamina when any remains.
+			if stats.current_stamina > 0:
+				stats.try_spend_stamina(10.0)
+			velocity.y = jump_velocity
+
+	if moving and is_on_floor() and velocity.y <= 0.0:
+		_step_up(direction)
+	move_and_slide()
+	_update_footsteps(delta, moving, wants_sprint)
+
+
+## Climbs a step in the way, such as a shop's sill: up, forward and down onto it.
+func _step_up(direction: Vector3) -> void:
+	var ahead := direction * STEP_REACH
+	var lift := Vector3.UP * STEP_UP
+	var hit := KinematicCollision3D.new()
+	if not test_move(global_transform, ahead, hit) or hit.get_normal().angle_to(Vector3.UP) <= floor_max_angle:
+		return
+	var raised := global_transform.translated(lift)
+	if test_move(global_transform, lift) or test_move(raised, ahead) \
+			or not test_move(raised.translated(ahead), -lift, hit) \
+			or hit.get_normal().angle_to(Vector3.UP) > floor_max_angle:
+		return
+	var climb := ahead + lift + hit.get_travel()
+	global_position += climb
+	step_lag -= climb
+
+
+## Runs at the helm and at the oars too, where the captain's physics rest.
+func _process(delta: float) -> void:
+	if step_lag == Vector3.ZERO:
+		return
+	step_lag = step_lag.move_toward(Vector3.ZERO, STEP_EASE * delta)
+	($Model as Node3D).position = step_lag
+
+
+func _update_footsteps(delta: float, moving: bool, sprinting: bool) -> void:
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	if not moving or not is_on_floor() or horizontal_speed < 0.6:
+		# Retain a short lead-in so starting to move feels responsive without
+		# producing a footfall every time the player feathers a movement key.
+		_footstep_timer = minf(_footstep_timer, 0.08)
+		return
+	_footstep_timer -= delta
+	if _footstep_timer > 0.0:
+		return
+	var surface := _detect_footstep_surface()
+	var intensity := 1.0 if sprinting else 0.68
+	Events.player_footstep.emit(global_position, surface, intensity)
+	footsteps_emitted += 1
+	_spawn_footstep_dust(surface, intensity)
+	_footstep_timer = sprint_footstep_interval if sprinting else walk_footstep_interval
+
+
+func _detect_footstep_surface() -> StringName:
+	if not is_inside_tree():
+		return &"sand"
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.35, global_position + Vector3.DOWN * 1.15, collision_mask)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return &"sand"
+	var collider := hit.get("collider") as Node
+	if collider == null:
+		return &"sand"
+	var surface_hint := collider.name.to_lower()
+	if collider.get_parent() != null:
+		surface_hint += " " + collider.get_parent().name.to_lower()
+	if "dock" in surface_hint or "pier" in surface_hint or "plank" in surface_hint or "ship" in surface_hint or "deck" in surface_hint:
+		return &"wood"
+	if "stone" in surface_hint or "fort" in surface_hint or "road" in surface_hint or "brick" in surface_hint:
+		return &"stone"
+	return &"sand"
+
+
+func _spawn_footstep_dust(surface: StringName, intensity: float) -> void:
+	if not is_inside_tree():
+		return
+	var particles := GPUParticles3D.new()
+	particles.name = "FootstepDust"
+	particles.one_shot = true
+	particles.amount = 7 if intensity > 0.8 else 4
+	particles.lifetime = 0.34
+	particles.explosiveness = 1.0
+	particles.visibility_aabb = AABB(Vector3(-0.65, -0.1, -0.65), Vector3(1.3, 1.0, 1.3))
+	var material := ParticleProcessMaterial.new()
+	material.direction = Vector3.UP
+	material.spread = 52.0
+	material.initial_velocity_min = 0.35
+	material.initial_velocity_max = 0.8 * intensity
+	material.gravity = Vector3(0.0, -1.6, 0.0)
+	material.scale_min = 0.035
+	material.scale_max = 0.09
+	match surface:
+		&"wood":
+			material.color = Color(0.48, 0.34, 0.2, 0.42)
+		&"stone":
+			material.color = Color(0.55, 0.56, 0.55, 0.38)
+		_:
+			material.color = Color(0.78, 0.66, 0.43, 0.5)
+	particles.process_material = material
+	var mote := QuadMesh.new()
+	mote.size = Vector2(0.08, 0.08)
+	particles.draw_pass_1 = mote
+	var root_node: Node = get_tree().current_scene
+	if root_node == null:
+		root_node = get_tree().root
+	root_node.add_child(particles)
+	particles.global_position = global_position + Vector3.UP * 0.05
+	particles.emitting = true
+	get_tree().create_timer(0.7).timeout.connect(particles.queue_free)
+
+
+func _process_swimming(delta: float) -> void:
+	var direction := _get_camera_relative_direction()
+	var target_velocity := direction * swim_speed
+	velocity.x = lerpf(velocity.x, target_velocity.x, minf(acceleration * 0.65 * delta, 1.0))
+	velocity.z = lerpf(velocity.z, target_velocity.z, minf(acceleration * 0.65 * delta, 1.0))
+	_face_movement(direction, delta)
+	if Input.is_action_just_pressed("jump") and try_exit_water(direction):
+		return
+	if Input.is_action_pressed("jump"):
+		velocity.y = lerpf(velocity.y, swim_vertical_speed, minf(5.0 * delta, 1.0))
+	elif Input.is_action_pressed("swim_down"):
+		velocity.y = lerpf(velocity.y, -swim_vertical_speed, minf(5.0 * delta, 1.0))
+	else:
+		var buoyancy_target := clampf((swim_surface_height - global_position.y) * 2.0, -1.25, 1.75)
+		velocity.y = lerpf(velocity.y, buoyancy_target, minf(3.0 * delta, 1.0))
+	move_and_slide()
+	# Let the capsule ride a walkable beach up through the waterline.
+	# Clamping first pushes it back inside the slope every physics tick.
+	if is_on_floor() and global_position.y >= swim_surface_height - 0.35:
+		velocity.y = 0.0
+		_leave_water()
+	elif global_position.y > swim_surface_height:
+		global_position.y = swim_surface_height
+		velocity.y = minf(velocity.y, 0.0)
+
+
+func try_exit_water(preferred_direction: Vector3 = Vector3.ZERO) -> bool:
+	if not is_swimming or global_position.y < swim_surface_height - 0.55:
+		return false
+	# Prefer authored climb surfaces (piers/docks) before generic shoreline rays.
+	if _try_climb_nearby_dock():
+		return true
+	var directions: Array[Vector3] = []
+	if preferred_direction.length_squared() > 0.01:
+		directions.append(preferred_direction.normalized())
+	var camera_forward := Vector3.ZERO
+	if camera_pivot:
+		camera_forward = -camera_pivot.global_basis.z
+		camera_forward.y = 0.0
+		if camera_forward.length_squared() > 0.01:
+			directions.append(camera_forward.normalized())
+	for direction in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		directions.append(direction)
+	var space_state := get_world_3d().direct_space_state
+	for reach in [1.45, 2.4, 3.4]:
+		for direction in directions:
+			var sample_xz: Vector3 = global_position + direction * reach
+			var ray_start := Vector3(sample_xz.x, water_surface_height + 3.2, sample_xz.z)
+			var ray_end := Vector3(sample_xz.x, water_surface_height - 1.2, sample_xz.z)
+			var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end, 1)
+			query.exclude = [get_rid()]
+			var hit := space_state.intersect_ray(query)
+			if hit.is_empty():
+				continue
+			var landing: Vector3 = hit.position
+			# Allow pier decks (~1.25) and beaches up to a few metres above water.
+			if landing.y <= water_surface_height + 0.05 or landing.y > water_surface_height + 3.5:
+				continue
+			global_position = landing + Vector3.UP * 0.1
+			_leave_water()
+			velocity = direction * minf(swim_speed, 2.2) + Vector3.UP * 1.8
+			if animation_controller and animation_controller.has_method("play_swim_to_edge"):
+				animation_controller.play_swim_to_edge()
+			return true
+	return false
+
+
+func _try_climb_nearby_dock() -> bool:
+	if not is_inside_tree():
+		return false
+	var best_point := Vector3.ZERO
+	var best_distance := 4.5
+	var found := false
+	for node in get_tree().get_nodes_in_group("climb_surface"):
+		if not (node is Node3D):
+			continue
+		var surface := node as Node3D
+		var point := surface.global_position
+		# Prefer standing near the edge of the pier closest to the swimmer.
+		if surface.has_method("get_climb_point"):
+			point = surface.get_climb_point(global_position)
+		else:
+			var toward := global_position - point
+			toward.y = 0.0
+			if toward.length_squared() > 0.01:
+				point += toward.normalized() * minf(toward.length(), 2.8)
+			point.y = surface.global_position.y
+		var flat := Vector3(point.x, global_position.y, point.z)
+		var distance := global_position.distance_to(flat)
+		if distance < best_distance and point.y > water_surface_height + 0.35:
+			best_distance = distance
+			best_point = point
+			found = true
+	if not found:
+		return false
+	global_position = best_point + Vector3.UP * 0.12
+	_leave_water()
+	velocity = Vector3.ZERO
+	if animation_controller and animation_controller.has_method("play_swim_to_edge"):
+		animation_controller.play_swim_to_edge()
+	return true
+
+
+func can_climb_out_nearby() -> bool:
+	if not is_swimming:
+		return false
+	if not is_inside_tree():
+		return false
+	for node in get_tree().get_nodes_in_group("climb_surface"):
+		if not (node is Node3D):
+			continue
+		var surface := node as Node3D
+		var point := surface.global_position
+		if surface.has_method("get_climb_point"):
+			point = surface.get_climb_point(global_position)
+		if global_position.distance_to(Vector3(point.x, global_position.y, point.z)) <= 4.5:
+			return true
+	return false
+
+
+## The logbook or the chart is open, so its keys and clicks are not the captain's.
+func is_reading() -> bool:
+	var book := get_node_or_null("../PirateLogbook") as PirateLogbook
+	var chart := get_node_or_null("../WorldMap") as WorldMapUI
+	var director := get_node_or_null("../CampaignDirector") as CampaignDirector
+	if director and director.dialogue_open and director.dialogue_mode == &"shop":
+		return true
+	return (book != null and book.is_open) or (chart != null and chart.is_open) or get_viewport().gui_get_focus_owner() is LineEdit
+
+
+func _get_camera_relative_direction() -> Vector3:
+	if is_reading():
+		return Vector3.ZERO
+	var input_dir := Vector3(
+		Input.get_axis("move_left", "move_right"),
+		0.0,
+		Input.get_axis("move_forward", "move_back")
+	)
+	if not camera_pivot:
+		return Vector3.ZERO
+	# Camera looks along -Z; use that as movement "forward" so W matches view.
+	var forward := -camera_pivot.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length_squared() < 0.0001:
+		return Vector3.ZERO
+	forward = forward.normalized()
+	var right := camera_pivot.global_transform.basis.x
+	right.y = 0.0
+	right = right.normalized()
+	# get_axis(forward, back): W is negative. Negate so W moves along camera forward.
+	var direction := forward * (-input_dir.z) + right * input_dir.x
+	return direction.normalized() if direction.length_squared() > 0.0 else Vector3.ZERO
+
+
+func _face_movement(direction: Vector3, delta: float, speed := turn_speed) -> void:
+	if direction.length_squared() < 0.0001:
+		return
+	# Yaw the visual mesh only. CameraPivot is independent (see PlayerCamera),
+	# so orbiting the camera must not spin the walk cycle.
+	var model := get_node_or_null("Model") as Node3D
+	if model == null:
+		return
+	# looking_at aligns -Z with direction; imported Mixamo mesh faces +Z so
+	# add PI so the nose matches movement (matches Player.tscn Model yaw).
+	var target_yaw := Basis.looking_at(direction.normalized(), Vector3.UP).get_euler().y + PI
+	model.rotation.y = lerp_angle(model.rotation.y, target_yaw, minf(speed * delta, 1.0))
+
+
+func _update_swimming_state() -> void:
+	# Floor snap can follow the bottom all the way out. Use a deeper
+	# re-entry threshold than the exit depth to avoid oscillating.
+	if not is_swimming and global_position.y <= swim_entry_height and (not is_on_floor() or global_position.y < swim_surface_height - 0.45) and _ocean_available():
+		is_swimming = true
+		velocity.y = maxf(velocity.y, -1.0)
+		Events.player_swim_changed.emit(true, global_position)
+	elif is_swimming and (not _ocean_available() or global_position.y > water_surface_height + 0.25):
+		_leave_water()
+
+
+func _leave_water() -> void:
+	is_swimming = false
+	Events.player_swim_changed.emit(false, global_position)
+
+
+func _ocean_available() -> bool:
+	var world := get_parent()
+	return world != null and world.get_node_or_null("Ocean") != null
+
+
+func is_in_water() -> bool:
+	return is_swimming
+
+
+## On solid ground, not on a ship or a boat. Looks below the feet: is_on_floor() keeps its
+## last answer while the captain rows.
+func is_on_land() -> bool:
+	if is_swimming or not is_on_floor():
+		return false
+	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.35, global_position + Vector3.DOWN * 0.35, 1, [get_rid()])
+	var ground := get_world_3d().direct_space_state.intersect_ray(query).get("collider") as Node
+	return ground != null and not ground is Ship and not ground.is_in_group(Cannonball.SMALL_BOATS)
+
+
+func advance_breath(delta: float, submerged: bool) -> void:
+	if submerged:
+		current_breath = maxf(current_breath - delta, 0.0)
+		if current_breath <= 0.0:
+			_drowning_timer += delta
+			while _drowning_timer >= drowning_interval:
+				_drowning_timer -= drowning_interval
+				take_damage(drowning_damage, null)
+		else:
+			_drowning_timer = 0.0
+	else:
+		current_breath = minf(current_breath + breath_recovery_rate * delta, max_breath)
+		_drowning_timer = 0.0
+
+
+func get_breath_fraction() -> float:
+	return current_breath / maxf(max_breath, 0.001)
+
+
+func take_damage(amount: int, attacker: Node) -> void:
+	# HP clamps at 0, so without this latch every later hit on the corpse would
+	# re-fire death: stacking the death sting and re-arming the earned-mark offer.
+	if _is_dead:
+		return
+	stats.take_damage(amount)
+	Events.player_damaged.emit(amount, attacker)
+	if stats.current_hp <= 0:
+		_is_dead = true
+		Events.player_died.emit()
+		died.emit()
+
+
+func is_blocking() -> bool:
+	return (
+		Input.is_action_pressed("block")
+		and animation_controller.sword_equipped
+		and equipped_weapon_id != &"bomb_01"
+		and not animation_controller.is_sword_hit_pending()
+		and not is_swimming
+		and not _is_dead
+		# Sailing, rowing and boarding switch the player's physics off.
+		and is_physics_processing()
+		and not _is_in_dialogue()
+		and not is_reading()
+	)
+
+
+## Blade hits come through here so the guard can answer them. Shots, blasts, bites
+## and falls call take_damage directly and cannot be blocked.
+func take_melee_hit(amount: int, attacker: Node3D) -> void:
+	if not is_blocking() or not _is_in_guard_arc(attacker):
+		take_damage(amount, attacker)
+		return
+	var parried := _parry_armed and _block_press_age <= PARRY_WINDOW
+	if not parried and not stats.try_spend_stamina(BLOCK_STAMINA_COST):
+		take_damage(amount, attacker)
+		return
+	var blade := global_position + get_facing() * GUARD_REACH + Vector3.UP * GUARD_HEIGHT
+	SHOT_EFFECTS.sparks(get_tree().root, blade, get_facing())
+	Events.player_blocked.emit(parried)
+	if not parried:
+		take_damage(ceili(amount * BLOCK_DAMAGE_SHARE), attacker)
+		return
+	FeelPass.pulse_parry()
+	if attacker.has_method("apply_stun"):
+		attacker.apply_stun(PARRY_STUN_SECONDS, self)
+
+
+func _track_block_press(delta: float) -> void:
+	_block_press_age += delta
+	if Input.is_action_just_pressed("block"):
+		_parry_armed = _block_press_age >= PARRY_REARM_SECONDS
+		_block_press_age = 0.0
+
+
+func _is_in_guard_arc(attacker: Node3D) -> bool:
+	var to_attacker := attacker.global_position - global_position
+	to_attacker.y = 0.0
+	return get_facing().normalized().dot(to_attacker.normalized()) >= BLOCK_FRONT_DOT
+
+
+func _is_in_dialogue() -> bool:
+	var world := get_parent()
+	return world.has_method("get_open_dialogue_directors") and not world.get_open_dialogue_directors().is_empty()
+
+
+func revive() -> void:
+	## Clears the death latch and restores vitals. Must be called by any path that
+	## puts the player back in play, or take_damage stays latched shut forever.
+	_is_dead = false
+	stats.current_hp = stats.max_hp
+	current_breath = max_breath
+
+
+func heal(amount: int) -> void:
+	stats.heal(amount)
+	Events.player_healed.emit(amount)
+
+
+func equip_weapon(requested_id: String) -> bool:
+	var weapon_id := requested_id
+	if weapon_id == "sword":
+		weapon_id = "cutlass_01"
+	elif weapon_id == "pistol":
+		weapon_id = "pistol_01"
+	if weapon_id.begins_with("rifle") or weapon_id.begins_with("blunderbuss"):
+		return false
+	var item := ItemDatabase.get_item(weapon_id)
+	if String(item.get("type", "")) != "weapon":
+		return false
+	var catalog_entry := ARMOURY_CATALOG.get_entry(StringName(weapon_id))
+	var family: StringName = StringName(catalog_entry.get("animation_family", &"pistol" if String(item.get("category", "")) == "ranged" else &"sword"))
+	if family == &"throw":
+		# Bombs use item scene as held prop; fire via throw_bomb().
+		if not catalog_entry.is_empty():
+			animation_controller.set_weapon_visual(String(catalog_entry.get("scene", "")), &"sword")
+		animation_controller.set_sword_equipped(true)
+		equipped_weapon_id = StringName(weapon_id)
+		equipped_weapon_damage = int(item.get("damage", 45))
+		return true
+	# Blades the armouries don't stock are held as the plain cutlass.
+	var plain_blade: String = animation_controller.SWORD_SCENE.resource_path
+	animation_controller.set_weapon_visual(String(catalog_entry.get("scene", plain_blade)), family)
+	if family == &"dual_pistol":
+		var capacity := int(catalog_entry.get("ammo_capacity", 2))
+		animation_controller.set_dual_pistol_equipped(true, capacity)
+	elif family == &"pistol":
+		animation_controller.set_pistol_equipped(true)
+	elif family == &"rifle":
+		animation_controller.rifle_reload_seconds = float(item.get("reload_time", 3.5))
+		animation_controller.set_rifle_equipped(true)
+	else:
+		animation_controller.set_sword_equipped(true)
+	equipped_weapon_id = StringName(weapon_id)
+	equipped_weapon_damage = int(item.get("damage", 0))
+	if family == &"sword":
+		stats.base_melee_damage = equipped_weapon_damage
+	inventory.equip("weapon" if family == &"sword" else "off_hand", weapon_id)
+	return true
+
+
+## The blade the weapon key draws: the one he held last, or else the best he owns.
+func get_carried_blade() -> String:
+	var held := String(inventory.equipment.get("weapon", ""))
+	if GameState.has_item(held) and ItemDatabase.get_item(held).get("category", "") == "melee":
+		return held
+	var best := "cutlass_01"
+	for stack in GameState.get_inventory().items:
+		var item := ItemDatabase.get_item(stack.item_id)
+		if item.get("category", "") == "melee" and int(item.get("damage", 0)) > int(ItemDatabase.get_item(best).get("damage", 0)):
+			best = stack.item_id
+	return best
+
+
+const BOMB_COOLDOWN_MSEC := 2000
+var _next_bomb_msec := 0
+
+
+func throw_bomb() -> bool:
+	if equipped_weapon_id != &"bomb_01":
+		return false
+	if Time.get_ticks_msec() < _next_bomb_msec:
+		return false
+	var BombScript := load("res://src/combat/BombProjectile.gd")
+	if BombScript == null:
+		return false
+	var bomb = BombScript.new()
+	bomb.shooter = self
+	get_tree().root.add_child(bomb)
+	_next_bomb_msec = Time.get_ticks_msec() + BOMB_COOLDOWN_MSEC
+	var facing := get_facing()
+	var origin := global_position + Vector3.UP * 1.4 + facing * 0.8
+	bomb.global_position = origin
+	var dir := facing + Vector3.UP * 0.35
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		dir = -camera.global_basis.z + Vector3.UP * 0.25
+	if bomb is RigidBody3D:
+		(bomb as RigidBody3D).linear_velocity = dir.normalized() * 12.0
+	if bool(GameState.story_state.get_flag(&"ship_false_colors", false)):
+		var FC = load("res://src/ship/FalseColorsCatalog.gd")
+		if FC:
+			FC.register_unmask(10, "Fired while flying false colors")
+	return true
+
+
+func get_equipped_weapon_id() -> StringName:
+	return equipped_weapon_id
+
+
+func get_equipped_weapon_damage() -> int:
+	return equipped_weapon_damage
+
+
+func get_blade_damage() -> int:
+	return roundi(stats.base_melee_damage * CaptainProgress.get_multiplier(&"swordarm"))
+
+
+func get_shot_damage() -> int:
+	return roundi(equipped_weapon_damage * CaptainProgress.get_multiplier(&"marksmanship"))
+
+
+func _resolve_cutlass_hit() -> void:
+	_resolve_melee_sphere(1.35, 1.25, get_blade_damage(), 0.0, &"cutlass")
+
+
+func _resolve_gun_bash(kind: StringName) -> void:
+	# Pistol whip is quick and stuns hard; rifle butt hits harder with a longer daze.
+	var damage := 8
+	var stun := 1.35
+	var radius := 1.25
+	var reach := 1.15
+	if kind == &"rifle_butt":
+		damage = 14
+		stun = 1.85
+		radius = 1.45
+		reach = 1.35
+	_resolve_melee_sphere(radius, reach, damage, stun, kind)
+
+
+func get_facing() -> Vector3:
+	# The root never yaws (see _face_movement) — only the Model child does, and its
+	# +Z is the nose. Read facing from the model, matching the muzzle origin in
+	# PlayerAnimationController.
+	var model := get_node_or_null("Model") as Node3D
+	if model == null:
+		return global_basis.z
+	return model.global_basis.z
+
+
+func _melee_sphere_center(reach: float) -> Vector3:
+	return global_position + get_facing() * reach + Vector3.UP * 1.05
+
+
+func _resolve_melee_sphere(radius: float, reach: float, damage: int, stun_seconds: float, kind: StringName) -> void:
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = Transform3D(Basis.IDENTITY, _melee_sphere_center(reach))
+	query.collision_mask = 2
+	query.exclude = [get_rid()]
+	var hits := get_world_3d().direct_space_state.intersect_shape(query, 8)
+	var damaged: Dictionary = {}
+	for hit in hits:
+		var target: Node = hit.get("collider")
+		if target == null or damaged.has(target) or target.is_in_group(CutlassPirate.CREW_GROUP):
+			continue
+		if target.has_method("take_damage"):
+			target.take_damage(damage, self)
+			damaged[target] = true
+			weapon_hit.emit(target, damage)
+		if stun_seconds > 0.0 and target.has_method("apply_stun"):
+			target.apply_stun(stun_seconds, self)
+		elif stun_seconds > 0.0 and target.has_method("flash_hit"):
+			target.flash_hit()
+		if target is Node3D and target.has_method("flash_hit") and stun_seconds <= 0.0:
+			target.flash_hit()
+	if not damaged.is_empty():
+		# FEEL-PASS: hit-stop + weighted camera punch on connected melee.
+		FeelPass.pulse_melee_hit(stun_seconds > 0.0)
+		Events.player_melee_swung.emit(true, stun_seconds > 0.0)
+	else:
+		Events.player_melee_swung.emit(false, false)
+	weapon_swung.emit()
+
+
+func _spawn_pistol_projectile(origin: Vector3, direction: Vector3) -> void:
+	var family := &"pistol"
+	if equipped_weapon_id != &"" and String(equipped_weapon_id).begins_with("rifle"):
+		family = &"rifle"
+	elif equipped_weapon_id != &"" and String(equipped_weapon_id).contains("double"):
+		family = &"double"
+	Events.player_gun_fired.emit(origin, family)
+	var mask := (1 | 2) if is_physics_processing() else 2
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		var camera_direction := -camera.global_basis.z.normalized()
+		var ray_end := camera.global_position + camera_direction * 100.0
+		var aim_query := PhysicsRayQueryParameters3D.create(camera.global_position, ray_end, mask)
+		# The camera sits behind the shooter, who is also on layer 2 — without
+		# this exclude the aim ray hits the player's own back and shots reverse.
+		aim_query.exclude = [get_rid()]
+		var aim_hit := get_world_3d().direct_space_state.intersect_ray(aim_query)
+		var aim_point: Vector3 = aim_hit.get("position", ray_end)
+		direction = (aim_point - origin).normalized()
+	var projectile: Node = PISTOL_PROJECTILE_SCENE.instantiate()
+	if equipped_weapon_damage > 0:
+		projectile.damage = get_shot_damage()
+	else:
+		projectile.damage = roundi(projectile.damage * CaptainProgress.get_multiplier(&"marksmanship"))
+	projectile.collision_mask = mask
+	get_tree().root.add_child(projectile)
+	projectile.global_position = origin
+	projectile.launch(direction, self)
+	var muzzle_flash: Node3D = MUZZLE_FLASH_SCENE.instantiate()
+	get_tree().root.add_child(muzzle_flash)
+	muzzle_flash.global_position = origin
+	if direction.length_squared() > 0.0:
+		muzzle_flash.look_at(origin + direction, Vector3.UP)
+	last_muzzle_flash = muzzle_flash
+	muzzle_flashes_spawned += 1
+	last_shot_origin = origin
+	last_shot_direction = direction
+	last_projectile = projectile
+	shot_fired.emit(PISTOL_PROJECTILE_SCENE, origin, direction)
+
+
+func record_projectile_hit(body: Node, hit_position: Vector3) -> void:
+	last_projectile_hit_name = body.name if is_instance_valid(body) else "MISS"
+	last_projectile_hit_position = hit_position

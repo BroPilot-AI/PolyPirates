@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=4 format=3]
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "ashcroft_brief"
+[sub_resource type="Resource" id="b"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "ashcroft_choice"
+[resource]
+script = ExtResource("1")
+quest_id = "ashcroft_loyalty"
+title = "Dreaded Ashcroft"
+description = "Commodore Ashcroft tests whether you serve the Crown's law or the Crown's fear."
+objectives = Array[ExtResource("2")]([SubResource("a"), SubResource("b")])
+reward_xp = 100
+required_quests = Array[String](["clean_hands_dirty_books"])
+faction_id = "navy"

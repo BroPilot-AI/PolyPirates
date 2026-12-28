@@ -1,0 +1,132 @@
+class_name QuestManager
+extends Node
+
+## Resource-authored quest definitions backed by CampaignState's single
+## persistent ledger. The manager owns behavior, not a second copy of state.
+
+var _definitions: Dictionary = {}
+
+
+func register_quest(quest_data: QuestData) -> bool:
+	if quest_data == null or quest_data.quest_id.is_empty():
+		return false
+	_definitions[StringName(quest_data.quest_id)] = quest_data
+	return true
+
+
+func accept_quest(quest_data: QuestData) -> bool:
+	if not register_quest(quest_data):
+		return false
+	var quest_id := StringName(quest_data.quest_id)
+	if GameState.campaign_state.is_quest_active(quest_id) or GameState.campaign_state.is_quest_complete(quest_id):
+		return false
+	for required_id in quest_data.required_quests:
+		if not GameState.campaign_state.is_quest_complete(StringName(required_id)):
+			return false
+	if quest_data.objectives.is_empty():
+		return false
+	GameState.campaign_state.start_quest(quest_id, StringName(quest_data.objectives[0].target_id))
+	GameState.campaign_state.clear_quest_progress(quest_id)
+	GameState.sync_campaign_views()
+	Events.quest_accepted.emit(quest_data.quest_id)
+	return true
+
+
+func complete_objective(quest_id: String, objective_index: int) -> bool:
+	var quest := get_quest_data(StringName(quest_id))
+	if quest == null or objective_index < 0 or objective_index >= quest.objectives.size():
+		return false
+	var objective := quest.objectives[objective_index]
+	return progress_objective(quest_id, objective.objective_type, objective.target_id, objective.target_count)
+
+
+func progress_objective(quest_id: String, objective_type: String, target_id: String, amount: int = 1) -> bool:
+	var id := StringName(quest_id)
+	var quest := get_quest_data(id)
+	if quest == null or not GameState.campaign_state.is_quest_active(id) or amount <= 0:
+		return false
+	for index in quest.objectives.size():
+		var objective := quest.objectives[index]
+		var current := GameState.campaign_state.get_quest_objective_progress(id, index)
+		if current >= objective.target_count:
+			continue
+		# Objectives are sequential: unrelated world events cannot skip ahead.
+		if objective.objective_type != objective_type or objective.target_id != target_id:
+			return false
+		var next_count := mini(current + amount, objective.target_count)
+		GameState.campaign_state.set_quest_objective_progress(id, index, next_count)
+		if next_count >= objective.target_count:
+			_advance_after_objective(id, quest, index)
+		else:
+			Events.quest_updated.emit(quest_id)
+		return true
+	return false
+
+
+func complete_quest(quest_id: String) -> bool:
+	var id := StringName(quest_id)
+	var quest := get_quest_data(id)
+	if quest == null or not GameState.campaign_state.complete_quest(id):
+		return false
+	GameState.gold += quest.reward_gold
+	for item_id in quest.reward_items:
+		GameState.add_item(item_id, 1)
+	if not quest.faction_id.is_empty() and quest.faction_rep_reward != 0:
+		var value := GameState.campaign_state.modify_reputation(StringName(quest.faction_id), quest.faction_rep_reward)
+		Events.reputation_changed.emit(quest.faction_id, value)
+	if quest.reward_gold != 0:
+		Events.gold_changed.emit(quest.reward_gold)
+	GameState.sync_campaign_views()
+	Events.quest_completed.emit(quest_id)
+	if not quest.next_quest_id.is_empty():
+		var next_quest := load(quest.next_quest_id) as QuestData
+		if next_quest != null:
+			accept_quest(next_quest)
+	return true
+
+
+func fail_quest(quest_id: String) -> bool:
+	var id := StringName(quest_id)
+	if not GameState.campaign_state.is_quest_active(id):
+		return false
+	GameState.campaign_state.quest_stages.erase(id)
+	GameState.campaign_state.clear_quest_progress(id)
+	GameState.sync_campaign_views()
+	Events.quest_failed.emit(quest_id)
+	return true
+
+
+func get_active_quests() -> Array[String]:
+	var result: Array[String] = []
+	for quest_id in GameState.campaign_state.quest_stages.keys():
+		if _definitions.has(StringName(quest_id)):
+			result.append(String(quest_id))
+	return result
+
+
+func has_completed(quest_id: String) -> bool:
+	return GameState.campaign_state.is_quest_complete(StringName(quest_id))
+
+
+func get_quest_data(quest_id: StringName) -> QuestData:
+	return _definitions.get(quest_id) as QuestData
+
+
+func get_current_objective(quest_id: StringName) -> QuestObjective:
+	var quest := get_quest_data(quest_id)
+	if quest == null:
+		return null
+	for index in quest.objectives.size():
+		if GameState.campaign_state.get_quest_objective_progress(quest_id, index) < quest.objectives[index].target_count:
+			return quest.objectives[index]
+	return null
+
+
+func _advance_after_objective(quest_id: StringName, quest: QuestData, completed_index: int) -> void:
+	var next_index := completed_index + 1
+	if next_index >= quest.objectives.size():
+		complete_quest(String(quest_id))
+		return
+	GameState.campaign_state.set_quest_stage(quest_id, StringName(quest.objectives[next_index].target_id))
+	GameState.sync_campaign_views()
+	Events.quest_updated.emit(String(quest_id))

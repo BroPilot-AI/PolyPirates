@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+[sub_resource type="Resource" id="intro"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "sallie_watch_intro"
+[sub_resource type="Resource" id="target"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "sallie_shift_lantern"
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "sallie_watch_choice"
+[resource]
+script = ExtResource("1")
+quest_id = "sallies_second_watch"
+title = "Second Watch"
+description = "Sallie asks you to recover a stolen shift lantern before the night dock goes dark."
+objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
+required_quests = Array[String](["sallies_dock_remembers"])

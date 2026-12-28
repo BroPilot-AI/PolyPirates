@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="recover_case"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "recover_case"
+target_count = 1
+description = "Dive under the blue sleeve east of Glass Sandbar."
+
+[sub_resource type="Resource" id="surface_case"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "surface_case"
+target_count = 1
+description = "Surface to read the courier's list."
+
+[sub_resource type="Resource" id="return_receipts"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "return_receipts"
+target_count = 1
+description = "Take the receipts to Jocelyn at King's Quays in Port Royal."
+
+[resource]
+script = ExtResource("1")
+quest_id = "under_the_third_rib"
+title = "Under the Third Rib"
+description = "Follow a scrap of blue cloth to the truth about the tolls at King's Quays."
+objectives = Array[ExtResource("2")]([SubResource("recover_case"), SubResource("surface_case"), SubResource("return_receipts")])
+reward_gold = 145

@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" uid="uid://dcaeq8cvqtf3l" path="res://Assets/models/jungle/buildings/temple_wall.glb" id="1_glb"]
+
+[sub_resource type="BoxShape3D" id="Shape_0"]
+size = Vector3(4.117, 2.83, 1.17)
+
+[node name="Jungle_Env_Temple_Wall" type="Node3D"]
+metadata/foot_spread = 2.042
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.415, 0)
+shape = SubResource("Shape_0")

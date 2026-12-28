@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+[sub_resource type="Resource" id="intro"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "tem_name_intro"
+[sub_resource type="Resource" id="target"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "tem_shell_token"
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "tem_name_choice"
+[resource]
+script = ExtResource("1")
+quest_id = "tems_true_name"
+title = "The Shell Token"
+description = "Storykeeper Tem asks you to recover a shell token that proves Tidewatch's name to younger scouts."
+objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
+required_quests = Array[String](["the_name_they_gave_us"])

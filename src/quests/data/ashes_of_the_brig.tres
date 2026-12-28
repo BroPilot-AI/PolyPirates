@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1_quest"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2_objective"]
+
+[sub_resource type="Resource" id="Objective_intro"]
+script = ExtResource("2_objective")
+objective_type = "talk"
+target_id = "mara_ashes_intro"
+description = "Ask Mara what she knows about the black-sail wreck."
+
+[sub_resource type="Resource" id="Objective_wreck"]
+script = ExtResource("2_objective")
+objective_type = "interact"
+target_id = "wreck_log"
+description = "Dive to the scorched brig and recover its waterlogged oath page."
+
+[sub_resource type="Resource" id="Objective_return"]
+script = ExtResource("2_objective")
+objective_type = "talk"
+target_id = "mara_return"
+description = "Bring the crew-oath page back to Mara Vane."
+
+[sub_resource type="Resource" id="Objective_choice"]
+script = ExtResource("2_objective")
+objective_type = "choice"
+target_id = "oath_choice"
+description = "Decide what the broken crew oath means."
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = "ashes_of_the_brig"
+title = "Ashes of the Brig"
+description = "A scorched black-sail hull on Port Royal's reef may hold the next piece of your past."
+objectives = Array[ExtResource("2_objective")]([SubResource("Objective_intro"), SubResource("Objective_wreck"), SubResource("Objective_return"), SubResource("Objective_choice")])
+reward_gold = 150
+required_quests = Array[String](["shipwrights_debt"])

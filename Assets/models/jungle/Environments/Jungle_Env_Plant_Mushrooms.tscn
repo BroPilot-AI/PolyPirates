@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" uid="uid://cjnibyq05cwdd" path="res://Assets/models/jungle/vegetation/mushroom_cluster.glb" id="1_glb"]
+
+[node name="Jungle_Env_Plant_Mushrooms" type="Node3D"]
+metadata/foot_spread = 0.4045
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]

@@ -1,0 +1,288 @@
+[gd_scene load_steps=44 format=3]
+
+[ext_resource type="Script" path="res://src/world/World.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/world/Ocean.tscn" id="2"]
+[ext_resource type="Resource" path="res://src/world/island_data.tres" id="3"]
+[ext_resource type="PackedScene" path="res://src/player/Player.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://src/ship/Ship.tscn" id="5"]
+[ext_resource type="Script" path="res://src/ui/AlphaHUD.gd" id="6"]
+[ext_resource type="PackedScene" path="res://src/enemies/CombatPirate.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://src/enemies/CutlassPirate.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://src/story/StoryDirector.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://src/world/AmbientFishSchool.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://src/campaign/CampaignDirector.tscn" id="11"]
+[ext_resource type="Script" path="res://src/world/UnderwaterView.gd" id="12"]
+[ext_resource type="PackedScene" path="res://src/world/SharkEncounter.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://src/world/UnderwaterHabitat.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://src/world/FishingActivity.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://src/tutorial/MentorDirector.tscn" id="16"]
+[ext_resource type="Script" path="res://src/ui/WorldMapUI.gd" id="17"]
+[ext_resource type="Script" path="res://src/ui/NavigationHUD.gd" id="18"]
+[ext_resource type="PackedScene" path="res://src/treasure/TreasureDirector.tscn" id="19"]
+[ext_resource type="Script" path="res://src/ui/Minimap.gd" id="20"]
+[ext_resource type="Script" path="res://src/ui/PirateLogbook.gd" id="21"]
+[ext_resource type="Script" path="res://src/quests/QuestManager.gd" id="22"]
+[ext_resource type="Script" path="res://src/story/MemoryQuestDirector.gd" id="23"]
+[ext_resource type="Script" path="res://src/story/KingsSealDirector.gd" id="24"]
+[ext_resource type="Script" path="res://src/story/LedgerLostDirector.gd" id="25"]
+[ext_resource type="Script" path="res://src/world/DayNight.gd" id="26"]
+[ext_resource type="Script" path="res://src/story/FactionQuestDirector.gd" id="27"]
+[ext_resource type="Script" path="res://src/story/TortugaHubDirector.gd" id="28"]
+[ext_resource type="Script" path="res://src/story/ColdwaterCurseDirector.gd" id="29"]
+[ext_resource type="Script" path="res://src/story/FinalStoryDirector.gd" id="30"]
+[ext_resource type="Script" path="res://src/story/FactionLeaderDirector.gd" id="31"]
+[ext_resource type="Script" path="res://src/story/CrewRecruitmentDirector.gd" id="32"]
+[ext_resource type="Script" path="res://src/story/ResidentQuestDirector.gd" id="33"]
+[ext_resource type="Script" path="res://src/crew/CrewDutySystem.gd" id="34"]
+[ext_resource type="Script" path="res://src/story/FactionChainDirector.gd" id="35"]
+[ext_resource type="Script" path="res://src/story/FactionWorkDirector.gd" id="36"]
+[ext_resource type="Script" path="res://src/story/SideStoryDirector.gd" id="42"]
+[ext_resource type="Script" path="res://src/story/LongVisionDirector.gd" id="43"]
+[ext_resource type="Script" path="res://src/weapons/ArmouryDirector.gd" id="37"]
+[ext_resource type="Script" path="res://src/story/FactionTerritoryDirector.gd" id="38"]
+[ext_resource type="Script" path="res://src/livelihoods/LivelihoodSystem.gd" id="39"]
+[ext_resource type="Script" path="res://src/sandbox/SandboxReactionSystem.gd" id="40"]
+[ext_resource type="Script" path="res://src/audio/ShantyDirector.gd" id="41"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.025, 0.16, 0.42, 1)
+sky_horizon_color = Color(0.38, 0.72, 0.92, 1)
+ground_bottom_color = Color(0.015, 0.045, 0.08, 1)
+ground_horizon_color = Color(0.34, 0.63, 0.72, 1)
+sun_angle_max = 18.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="sky"]
+radiance_size = 4
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.8, 0.84, 0.88, 1)
+ambient_light_energy = 0.58
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 0.98
+glow_enabled = true
+glow_intensity = 0.42
+ssr_enabled = true
+ssr_max_steps = 96
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 1.25
+ssil_enabled = true
+ssil_radius = 3.5
+fog_enabled = true
+fog_light_color = Color(0.55, 0.74, 0.84, 1)
+fog_light_energy = 0.32
+fog_density = 0.0008
+fog_aerial_perspective = 0.34
+
+[node name="World" type="Node3D"]
+script = ExtResource("1")
+ocean_scene = ExtResource("2")
+island_data = ExtResource("3")
+player_scene = ExtResource("4")
+ship_scene = ExtResource("5")
+enemy_scene = ExtResource("7")
+melee_enemy_scene = ExtResource("8")
+fish_school_scene = ExtResource("10")
+shark_encounter_scene = ExtResource("13")
+underwater_habitat_scene = ExtResource("14")
+fishing_activity_scene = ExtResource("15")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.707107, -0.707107, 0, 0.707107, 0.707107, 0, 0, 0)
+light_color = Color(1, 0.91, 0.75, 1)
+light_energy = 0.95
+light_angular_distance = 0.65
+shadow_enabled = true
+
+[node name="DayNight" type="Node3D" parent="."]
+script = ExtResource("26")
+sun_path = NodePath("../DirectionalLight3D")
+
+[node name="StoryDirector" parent="." instance=ExtResource("9")]
+
+[node name="CampaignDirector" parent="." instance=ExtResource("11")]
+
+[node name="MentorDirector" parent="." instance=ExtResource("16")]
+
+[node name="TreasureDirector" parent="." instance=ExtResource("19")]
+
+[node name="QuestManager" type="Node" parent="."]
+script = ExtResource("22")
+
+[node name="MemoryQuestDirector" type="Node" parent="."]
+script = ExtResource("23")
+
+[node name="KingsSealDirector" type="Node" parent="."]
+script = ExtResource("24")
+
+[node name="LedgerLostDirector" type="Node" parent="."]
+script = ExtResource("25")
+
+[node name="FactionQuestDirector" type="Node" parent="."]
+script = ExtResource("27")
+
+[node name="FactionWorkDirector" type="Node" parent="."]
+script = ExtResource("36")
+
+[node name="SideStoryDirector" type="Node" parent="."]
+script = ExtResource("42")
+
+[node name="LongVisionDirector" type="Node" parent="."]
+script = ExtResource("43")
+
+[node name="ArmouryDirector" type="Node" parent="."]
+script = ExtResource("37")
+
+[node name="FactionTerritoryDirector" type="Node" parent="."]
+script = ExtResource("38")
+
+[node name="TortugaHubDirector" type="Node" parent="."]
+script = ExtResource("28")
+
+[node name="ColdwaterCurseDirector" type="Node" parent="."]
+script = ExtResource("29")
+
+[node name="FinalStoryDirector" type="Node" parent="."]
+script = ExtResource("30")
+
+[node name="FactionLeaderDirector" type="Node" parent="."]
+script = ExtResource("31")
+
+[node name="FactionChainDirector" type="Node" parent="."]
+script = ExtResource("35")
+
+[node name="CrewRecruitmentDirector" type="Node" parent="."]
+script = ExtResource("32")
+
+[node name="ResidentQuestDirector" type="Node" parent="."]
+script = ExtResource("33")
+
+[node name="CrewDutySystem" type="Node" parent="."]
+script = ExtResource("34")
+
+[node name="LivelihoodSystem" type="Node3D" parent="."]
+script = ExtResource("39")
+
+[node name="SandboxReactionSystem" type="Node" parent="."]
+script = ExtResource("40")
+
+[node name="ShantyDirector" type="Node" parent="."]
+script = ExtResource("41")
+
+[node name="WorldMap" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("17")
+
+[node name="NavigationHUD" type="CanvasLayer" parent="."]
+layer = 7
+script = ExtResource("18")
+
+[node name="Minimap" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("20")
+
+[node name="PirateLogbook" type="CanvasLayer" parent="."]
+layer = 12
+script = ExtResource("21")
+
+[node name="UnderwaterView" type="CanvasLayer" parent="."]
+layer = 4
+script = ExtResource("12")
+
+[node name="Tint" type="ColorRect" parent="UnderwaterView"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0, 0.24, 0.31, 0.42)
+
+[node name="Controls" type="Label" parent="UnderwaterView"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -58.0
+offset_right = 220.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.72, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "UNDERWATER  •  WASD swim  •  Space rise / climb out  •  C dive"
+horizontal_alignment = 1
+
+[node name="AlphaHUD" type="CanvasLayer" parent="."]
+layer = 6
+script = ExtResource("6")
+
+[node name="SafeArea" type="MarginContainer" parent="AlphaHUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="AlphaHUD/SafeArea"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="AlphaHUD/SafeArea/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="AlphaHUD/SafeArea/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Objective" type="Label" parent="AlphaHUD/SafeArea/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.28, 1)
+theme_override_font_sizes/font_size = 18
+text = "REACH YOUR SHIP"
+autowrap_mode = 2
+
+[node name="Status" type="Label" parent="AlphaHUD/SafeArea/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Preparing Port Royal..."
+autowrap_mode = 2
+
+[node name="Crosshair" type="Label" parent="AlphaHUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -6.0
+offset_top = -12.0
+offset_right = 6.0
+offset_bottom = 12.0
+theme_override_font_sizes/font_size = 20
+text = "+"
+horizontal_alignment = 1

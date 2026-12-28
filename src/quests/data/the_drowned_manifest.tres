@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="briefing"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "kane_manifest_briefing"
+description = "Hear Kane's terms for recovering a drowned insurance manifest."
+
+[sub_resource type="Resource" id="manifest"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "drowned_manifest"
+description = "Dive below Mansion Isle's eastern shelf and recover the sealed manifest."
+
+[sub_resource type="Resource" id="verdict"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "manifest_verdict"
+description = "Publish the legitimate claims or sell the routes to smugglers."
+
+[resource]
+script = ExtResource("1")
+quest_id = "the_drowned_manifest"
+title = "The Drowned Manifest"
+description = "A wrecked underwriter's manifest could restore ruined sailors—or expose profitable routes to people who never ask permission."
+objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("manifest"), SubResource("verdict")])
+reward_xp = 125
+required_quests = Array[String](["kanes_price_of_order"])
+faction_id = "merchants"

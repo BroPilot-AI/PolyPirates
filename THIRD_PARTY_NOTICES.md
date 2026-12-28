@@ -1,0 +1,100 @@
+# Third-Party Notices
+
+## Quaternius Animated Fish
+
+The marine-life source models in `Assets/Quaternius/AnimatedFish/` are from Quaternius' **Animated Fish** pack and are licensed CC0 1.0. The source URL and conversion notes are recorded beside the assets in `LICENSE_SOURCE.md`.
+
+The tackle and expanded catch models in `Assets/Quaternius/AnimatedFishBundle/` are from Quaternius' **Animated Fish Bundle** and are also CC0 1.0. Bundle contents and source details are recorded beside the assets in `LICENSE_SOURCE.md`.
+
+## Quaternius Pirate Kit
+
+One creature in `Assets/Quaternius/PirateKit/` is from Quaternius' **Pirate Kit** (November 2023), licensed CC0 1.0.
+
+- https://quaternius.com/packs/piratekit.html
+
+## Quaternius Ultimate Animated Animals
+
+The animals in `Assets/Quaternius/UltimateAnimatedAnimals/` are from Quaternius' **Ultimate Animated Animals** pack, licensed CC0 1.0. The original license is included beside the assets in `License.txt`.
+
+- https://quaternius.com/
+
+## Poly Pizza Underwater Dressing
+
+The coral, anemone, seahorse, kelp, starfish, clam, seashell, sea urchin, and sand dollar models in `Assets/PolyPizza/` are provided under CC0 1.0 or CC-BY 3.0. Creator, source, license, and local-file details are recorded in `Assets/PolyPizza/ATTRIBUTION.md`.
+
+| Model | Creator | License | Source |
+| :--- | :--- | :--- | :--- |
+| Coral Reef Set | MiniPoly | CC0 1.0 (Public Domain) | https://poly.pizza/m/74GL45Fvdh |
+| Coral Reef Sets 2-6 | MiniPoly | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/HdrPoAyuCJ, https://poly.pizza/m/UyswwdHFiL, https://poly.pizza/m/1mE2eYsGFD, https://poly.pizza/m/AKpeJtOxNO, https://poly.pizza/m/hOBkCGKjlo |
+| Anemone A | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/eUZruaSm-9X |
+| Anemone B | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/1FMGb52XdD- |
+| Seahorse A | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/d_36p3CahYa |
+| Seahorse B | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/fkK7TgvkSVG |
+| Starfish | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/6H-0K9IEr56 |
+| Kelp | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/4cFllH6Iazk |
+| Clam | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/8675QcluLQX |
+| Seashell | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/5ovn4mnRejL |
+| Sea Urchin | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/f4iwEhEP3-d |
+| Sand dollar | Poly by Google | Creative Commons Attribution 3.0 (CC-BY 3.0) | https://poly.pizza/m/5Hl_QP-zQcg |
+
+CC-BY 3.0 license text: https://creativecommons.org/licenses/by/3.0/ . The models were converted for Godot and recoloured slightly to sit with the scene.
+
+## Kenney UI Pack: RPG Expansion
+
+The interface art in `Assets/kenney/ui_rpg_expansion/` is Kenney's **UI Pack: RPG Expansion**, licensed CC0 1.0. The original license is included beside the assets in `license.txt`.
+
+- https://kenney.nl/assets/ui-pack-rpg-expansion
+
+## Synty POLYGON Pirates
+
+The buildings, ships, characters, weapons and most props are from Synty Studios' **POLYGON Pirates** pack, used under a purchased Synty license. The game ships with them. The model source files are not part of the public repository, so please don't extract them from the game to pass them on.
+
+- https://syntystore.com/
+- Copyright © Synty Studios
+
+## Mixamo animations
+
+The human characters are animated with clips from Adobe's **Mixamo**, used inside the game. The clips are not part of the public repository.
+
+- https://www.mixamo.com/
+
+## Godot Engine
+
+PolyPirates is made with the **Godot Engine** (MIT license, godotengine.org). Godot Engine © Juan Linietsky, Ariel Manzur, and contributors. The default engine boot splash is replaced by a plain color; this notice carries the required attribution. The full license texts of the engine and its parts are in `LICENSE.godot.txt`.
+
+The Godot logo on the opening screen (`Assets/ui/godot_icon.svg`) is © 2017 Andrea Calabró, licensed CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+## Transparent-water SSR reference
+
+The ocean shader's bounded screen-space reflection ray march was informed by Marcel Bankmann's **Godot SSR Water** reference implementation for transparent Godot 4 water. The reference project is MIT licensed:
+
+- https://github.com/marcelb/GodotSSRWater
+- Copyright Marcel Bankmann, 2023-present
+
+PolyPirates uses its own project-specific implementation integrated with its procedural waves, depth absorption, shoreline foam, and shallow-water visibility rules.
+
+## Debug Menu add-on
+
+`addons/debug_menu/` is Hugo Locurcio's **Debug Menu** add-on for Godot 4 (F3 cycles the
+FPS / frame-time / hardware overlay). MIT licensed:
+
+- https://github.com/godot-extended-libraries/godot-debug-menu
+- Copyright © 2023-present Hugo Locurcio and contributors
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.

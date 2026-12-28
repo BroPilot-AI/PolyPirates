@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="speak"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "speak_to_shipwright"
+description = "Speak with Eliza Rooke about the stolen hardwood."
+
+[sub_resource type="Resource" id="raider"]
+script = ExtResource("2")
+objective_type = "defeat"
+target_id = "defeat_raider"
+description = "Defeat the raider who took Rooke's shipment."
+
+[sub_resource type="Resource" id="return"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "return_to_shipwright"
+description = "Return the hardwood to Rooke — or fence it."
+
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "hardwood_choice"
+description = "Return the timber honestly or fence it through the docks."
+
+[resource]
+script = ExtResource("1")
+quest_id = "shipwrights_debt"
+title = "Shipwright's Debt"
+description = "Master shipwright Eliza Rooke will not open the yard until her stolen hardwood is settled — one way or another."
+objectives = Array[ExtResource("2")]([SubResource("speak"), SubResource("raider"), SubResource("return"), SubResource("choice")])
+reward_gold = 120
+required_quests = Array[String](["letters_of_marque"])

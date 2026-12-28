@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="cut_nets"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "cut_nets"
+target_count = 3
+description = "Dive below the three cork floats east of Tidewatch. Cut all three nets."
+
+[sub_resource type="Resource" id="face_poacher"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "face_poacher"
+target_count = 1
+description = "Speak to the netter on the raft near the floats."
+
+[sub_resource type="Resource" id="report_nursery"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "report_nursery"
+target_count = 1
+description = "Return to Ilo at Tidewatch with the news."
+
+[resource]
+script = ExtResource("1")
+quest_id = "the_quiet_nursery"
+title = "The Quiet Nursery"
+description = "Help Ilo free the nursery off Tidewatch Isle."
+objectives = Array[ExtResource("2")]([SubResource("cut_nets"), SubResource("face_poacher"), SubResource("report_nursery")])
+reward_gold = 125
+faction_id = "islanders"
+faction_rep_reward = 8

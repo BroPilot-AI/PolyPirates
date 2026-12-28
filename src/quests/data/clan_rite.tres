@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=3 format=3]
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "clan_rite_invite"
+[sub_resource type="Resource" id="b"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "clan_rite_witness"
+[resource]
+script = ExtResource("1")
+quest_id = "clan_rite"
+title = "What the Tide Keeps"
+description = "Ilo invites a trusted captain to witness a Clan rite—not to join, only to see."
+objectives = Array[ExtResource("2")]([SubResource("a"), SubResource("b")])
+reward_xp = 80
+required_quests = Array[String](["reef_rights_mediation"])
+faction_id = "islanders"
+faction_rep_reward = 10

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1_quest"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2_objective"]
+
+[sub_resource type="Resource" id="Objective_offer"]
+script = ExtResource("2_objective")
+objective_type = "talk"
+target_id = "commission_offer"
+description = "Receive the water-damaged Navy commission from your patron's contact."
+
+[sub_resource type="Resource" id="Objective_choice"]
+script = ExtResource("2_objective")
+objective_type = "choice"
+target_id = "commission_choice"
+description = "Decide whether to surrender, burn, or show the commission to Mara."
+
+[sub_resource type="Resource" id="Objective_mara"]
+script = ExtResource("2_objective")
+objective_type = "talk"
+target_id = "mara_review"
+description = "Let Mara examine the commission, or close out the choice with your patron."
+
+[resource]
+script = ExtResource("1_quest")
+quest_id = "the_kings_seal"
+title = "The King's Seal"
+description = "A Navy commission bearing your half-burned identity contradicts the black-sail oath in your memory."
+objectives = Array[ExtResource("2_objective")]([SubResource("Objective_offer"), SubResource("Objective_choice"), SubResource("Objective_mara")])
+reward_gold = 200
+required_quests = Array[String](["ashes_of_the_brig"])

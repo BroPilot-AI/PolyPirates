@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="board"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "bounty_board"
+description = "Take the Black Gull contract from Tortuga's physical board."
+
+[sub_resource type="Resource" id="target"]
+script = ExtResource("2")
+objective_type = "defeat"
+target_id = "black_gull"
+description = "Defeat the named Free Captain raider outside Fortaleza."
+
+[sub_resource type="Resource" id="claim"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "claim_bounty"
+description = "Return to Tortuga's contract board to claim the posted reward."
+
+[resource]
+script = ExtResource("1")
+quest_id = "black_gull_bounty"
+title = "Black Gull, Black Mark"
+description = "A named raider has been taking neutral boats under Free Captain colors. Tortuga wants the abuse ended."
+objectives = Array[ExtResource("2")]([SubResource("board"), SubResource("target"), SubResource("claim")])
+reward_gold = 225
+reward_xp = 80
+required_quests = Array[String](["shipwrights_debt"])
+faction_id = "pirates"
+faction_rep_reward = 10
+

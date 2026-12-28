@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="briefing"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "ilo_reef_briefing"
+description = "Hear Ilo's account of the old anchor stone and the disputed channel."
+
+[sub_resource type="Resource" id="stone"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "anchor_stone"
+description = "Dive beyond Tidewatch's shelf and recover the carved anchor stone."
+
+[sub_resource type="Resource" id="verdict"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "reef_rights_verdict"
+description = "Close the nursery water or mark one negotiated trade channel."
+
+[resource]
+script = ExtResource("1")
+quest_id = "reef_rights_mediation"
+title = "The Water Remembers"
+description = "An anchor stone proves Tidewatch's oldest reef boundary, but protecting every claim could close the only safe merchant channel."
+objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("stone"), SubResource("verdict")])
+reward_xp = 125
+required_quests = Array[String](["kin_beneath_the_waves"])
+faction_id = "islanders"
+

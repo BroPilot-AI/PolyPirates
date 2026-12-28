@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bqv1s6v20hwmj" path="res://Assets/models/jungle/vegetation/bush_large.glb" id="1_glb"]
+
+[node name="Jungle_Env_Bush_Large" type="Node3D"]
+metadata/foot_spread = 0.7623
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]

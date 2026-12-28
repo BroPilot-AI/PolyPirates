@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="brief"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "ledger_medicine_brief"
+description = "Hear the Ledger's offer of fever medicine destined for either dockworkers or a private buyer."
+
+[sub_resource type="Resource" id="collect"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "medicine_echo_crate"
+description = "Collect the medicine crate from Tortuga's dock."
+
+[sub_resource type="Resource" id="resolve"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "medicine_echo_choice"
+description = "Deliver the medicine to Port Royal's sick dockworkers, or sell it for profit."
+
+[resource]
+script = ExtResource("1")
+quest_id = "ledger_medicine_echo"
+title = "Same Chest, Higher Stakes"
+description = "The Ledger offers fever medicine that can save dockworkers—or buy silence and gold. An echo of the wreck-medicine choice."
+objectives = Array[ExtResource("2")]([SubResource("brief"), SubResource("collect"), SubResource("resolve")])
+reward_xp = 90
+required_quests = Array[String](["the_smugglers_toll"])
+faction_id = "smugglers"

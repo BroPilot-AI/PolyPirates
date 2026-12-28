@@ -1,0 +1,43 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/CutlassPirate.gd" id="1"]
+[ext_resource type="PackedScene" path="res://Assets/animations/player/player_animated.glb" id="2"]
+[ext_resource type="Script" path="res://src/combat/HealthComponent.gd" id="3"]
+
+[sub_resource type="CapsuleShape3D" id="capsule"]
+radius = 0.36
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="marker_material"]
+albedo_color = Color(0.95, 0.55, 0.05, 1)
+shading_mode = 0
+distance_fade_mode = 1
+distance_fade_min_distance = 1.5
+distance_fade_max_distance = 3.5
+
+[sub_resource type="CylinderMesh" id="marker_mesh"]
+top_radius = 0.13
+bottom_radius = 0.0
+height = 0.26
+radial_segments = 4
+rings = 1
+
+[node name="CutlassPirate" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+rotation = Vector3(0, 3.1415927, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("capsule")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("3")
+
+[node name="EnemyMarker" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.25, 0)
+mesh = SubResource("marker_mesh")
+material_override = SubResource("marker_material")

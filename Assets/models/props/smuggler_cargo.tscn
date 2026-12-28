@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bo06pi8meptj2" path="res://Assets/models/props/smuggler_cargo.glb" id="1_glb"]
+[ext_resource type="Script" path="res://Assets/models/solid_when_visible.gd" id="2_solid"]
+
+[sub_resource type="BoxShape3D" id="Shape_0"]
+size = Vector3(1.02, 1.0, 0.8)
+
+[node name="smuggler_cargo" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.201, 0, 0.158)
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+script = ExtResource("2_solid")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("Shape_0")

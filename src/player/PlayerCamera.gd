@@ -1,0 +1,225 @@
+class_name PlayerCamera extends Node3D
+
+const VisibleSolids := preload("res://src/world/VisibleSolids.gd")
+## Pressed against a wall the camera ends up inside the captain; closer than the
+## first distance his body is not drawn, beyond the second it is drawn again.
+const BODY_HIDE_DISTANCE := 0.9
+const BODY_SHOW_DISTANCE := 1.1
+
+@export var mouse_sensitivity: float = 0.002
+@export var joy_look_speed: float = 2.6
+@export var zoom_min: float = 2.0
+@export var zoom_max: float = 15.0
+@export var zoom_speed: float = 1.0
+@export var orbit_speed: float = 5.0
+@export var follow_height: float = 1.35
+
+@onready var spring_arm: SpringArm3D = $SpringArm3D
+@onready var camera: Camera3D = $SpringArm3D/Camera3D
+
+var current_zoom: float = 5.5
+var _sailing_view: bool = false
+var _sailing_hull: CollisionObject3D
+var _excluded_hull_rid: RID
+var _orbit_yaw: float = 0.0
+var _follow_offset := Vector3(0.0, 1.35, 0.0)
+var _shake_time: float = 0.0
+var _shake_strength: float = 0.0
+var _shake_duration: float = 0.18
+## Meshes hidden for a close camera, each with its own shadow setting.
+var _hidden_body: Dictionary = {}
+var _cinematic_target: Node3D
+var _cinematic_until_msec: int = 0
+var _cinematic_saved_zoom: float = 5.5
+
+
+func _ready() -> void:
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	# Follow player in world space so body facing never yaws the camera.
+	top_level = true
+	_follow_offset = Vector3(0.0, follow_height, 0.0)
+	_orbit_yaw = global_rotation.y
+	_apply_settings_sensitivity()
+	# Many walls stop nobody or stand off their collision boxes; the camera needs their true shape.
+	spring_arm.collision_mask |= VisibleSolids.CAMERA_LAYER
+	# Event-driven juice lives on FeelPass autoload; this node owns add_shake.
+
+
+func _apply_settings_sensitivity() -> void:
+	mouse_sensitivity = GameSettings.get_effective_mouse_sensitivity()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		var sens := GameSettings.get_effective_mouse_sensitivity()
+		var invert := -1.0 if GameSettings.invert_y else 1.0
+		_orbit_yaw -= event.relative.x * sens
+		spring_arm.rotation.x -= event.relative.y * sens * invert
+		spring_arm.rotation.x = clampf(spring_arm.rotation.x, deg_to_rad(-80.0), deg_to_rad(80.0))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Pause is owned by PauseMenu (process always). Do not free the cursor here
+	# or it fights the real pause UI.
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and Input.get_mouse_mode() == Input.MOUSE_MODE_VISIBLE and not (owner as Player)._is_dead:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			current_zoom = maxf(current_zoom - zoom_speed, zoom_min)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			current_zoom = minf(current_zoom + zoom_speed, zoom_max)
+
+
+func _process(delta: float) -> void:
+	_apply_joy_look(delta)
+	_tick_cinematic_focus(delta)
+	var player := owner as Player
+	var shake_offset := _tick_shake(delta)
+	if is_instance_valid(player):
+		global_position = _get_follow_anchor(player) + shake_offset
+		global_rotation = Vector3(0.0, _orbit_yaw, 0.0)
+	elif is_instance_valid(camera):
+		camera.position = shake_offset
+	spring_arm.spring_length = lerpf(spring_arm.spring_length, current_zoom, minf(orbit_speed * delta, 1.0))
+	if is_instance_valid(player):
+		update_body_visibility(player, spring_arm.get_hit_length())
+
+
+func update_body_visibility(player: Node3D, camera_distance: float) -> void:
+	var hidden := not _hidden_body.is_empty()
+	var limit := BODY_SHOW_DISTANCE if hidden else BODY_HIDE_DISTANCE
+	var hide := camera_distance < limit and not _sailing_view
+	if hide == hidden:
+		return
+	if hide:
+		for mesh: GeometryInstance3D in player.get_node("Model").find_children("*", "GeometryInstance3D", true, false):
+			_hidden_body[mesh] = mesh.cast_shadow
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		return
+	for mesh in _hidden_body:
+		if is_instance_valid(mesh):
+			mesh.cast_shadow = _hidden_body[mesh]
+	_hidden_body.clear()
+
+
+func add_shake(strength: float = 0.12, duration: float = 0.18) -> void:
+	_shake_strength = maxf(_shake_strength, strength)
+	_shake_time = maxf(_shake_time, duration)
+	_shake_duration = maxf(duration, 0.05)
+
+
+func begin_cinematic_focus(target: Node3D, duration: float = 0.46) -> void:
+	if not is_instance_valid(target):
+		return
+	_cinematic_target = target
+	_cinematic_until_msec = Time.get_ticks_msec() + maxi(int(duration * 1000.0), 80)
+	_cinematic_saved_zoom = current_zoom
+	current_zoom = clampf(8.5 if _sailing_view else 4.2, zoom_min, zoom_max)
+	add_shake(0.2, duration)
+
+
+func snap_to_target(target_position: Vector3, pitch_degrees: float = -18.0) -> void:
+	# Deterministic framing hook used by authored reveals and visual QA. The
+	# camera pivot is top-level, so rotating the player alone cannot aim it.
+	var player := owner as Player
+	if is_instance_valid(player):
+		# Teleports and boarding can call this before the next _process tick.
+		# Aim from the new anchor, never from the previous island/ship position.
+		global_position = _get_follow_anchor(player)
+	var direction := global_position.direction_to(target_position)
+	_orbit_yaw = atan2(-direction.x, -direction.z)
+	spring_arm.rotation.x = deg_to_rad(clampf(pitch_degrees, -55.0, 35.0))
+
+
+func _tick_cinematic_focus(delta: float) -> void:
+	if _cinematic_until_msec <= 0:
+		return
+	if Time.get_ticks_msec() >= _cinematic_until_msec or not is_instance_valid(_cinematic_target):
+		_cinematic_target = null
+		_cinematic_until_msec = 0
+		current_zoom = _cinematic_saved_zoom
+		return
+	var direction := global_position.direction_to(_cinematic_target.global_position)
+	var desired_yaw := atan2(-direction.x, -direction.z)
+	_orbit_yaw = lerp_angle(_orbit_yaw, desired_yaw, clampf(delta * 9.0, 0.0, 1.0))
+	var horizontal := Vector2(direction.x, direction.z).length()
+	var desired_pitch := -atan2(direction.y, maxf(horizontal, 0.01))
+	spring_arm.rotation.x = lerpf(spring_arm.rotation.x, clampf(desired_pitch, deg_to_rad(-55.0), deg_to_rad(35.0)), clampf(delta * 7.0, 0.0, 1.0))
+
+
+func _tick_shake(delta: float) -> Vector3:
+	if _shake_time <= 0.0:
+		_shake_strength = 0.0
+		return Vector3.ZERO
+	_shake_time = maxf(_shake_time - delta, 0.0)
+	var falloff := clampf(_shake_time / maxf(_shake_duration, 0.05), 0.0, 1.0)
+	var mag := _shake_strength * falloff
+	return Vector3(randf_range(-mag, mag), randf_range(-mag * 0.6, mag * 0.6), randf_range(-mag, mag))
+
+
+func _apply_joy_look(delta: float) -> void:
+	if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+		return
+	var look_x := Input.get_axis("look_left", "look_right")
+	var look_y := Input.get_axis("look_up", "look_down")
+	if absf(look_x) < 0.08 and absf(look_y) < 0.08:
+		return
+	var sens := joy_look_speed * GameSettings.look_sensitivity
+	var invert := -1.0 if GameSettings.invert_y else 1.0
+	_orbit_yaw -= look_x * sens * delta
+	spring_arm.rotation.x -= look_y * sens * delta * invert
+	spring_arm.rotation.x = clampf(spring_arm.rotation.x, deg_to_rad(-80.0), deg_to_rad(80.0))
+
+
+func snap_to_combat() -> void:
+	current_zoom = zoom_min + 1.0
+	spring_arm.rotation.x = deg_to_rad(-15.0)
+
+
+func snap_to_exploration() -> void:
+	current_zoom = 10.0
+	spring_arm.rotation.x = deg_to_rad(-30.0)
+
+
+func set_sailing_mode(enabled: bool, controlled_hull: CollisionObject3D = null) -> void:
+	_sailing_view = enabled
+	_sailing_hull = controlled_hull if enabled else null
+	if _excluded_hull_rid.is_valid():
+		spring_arm.remove_excluded_object(_excluded_hull_rid)
+		_excluded_hull_rid = RID()
+	if enabled:
+		# Raise the anchor above the deck and exclude the controlled rigid body.
+		# Otherwise SpringArm3D immediately collapses against the player's own
+		# hull and leaves the camera staring into the mast/deck geometry.
+		_follow_offset = Vector3(18.0, 16.0, -4.0)
+		current_zoom = 15.0
+		spring_arm.spring_length = current_zoom
+		spring_arm.rotation.x = deg_to_rad(-38.0)
+		if is_instance_valid(controlled_hull):
+			# Synty bows point local +Z while the camera looks local -Z.
+			_orbit_yaw = controlled_hull.global_rotation.y + PI
+			_excluded_hull_rid = controlled_hull.get_rid()
+			spring_arm.add_excluded_object(_excluded_hull_rid)
+	else:
+		_follow_offset = Vector3(0.0, follow_height, 0.0)
+		current_zoom = 5.5
+		spring_arm.spring_length = current_zoom
+		spring_arm.rotation.x = deg_to_rad(-18.0)
+
+
+func is_sailing_view() -> bool:
+	return _sailing_view
+
+
+func get_follow_offset() -> Vector3:
+	return _follow_offset
+
+
+func is_excluding_hull(hull: CollisionObject3D) -> bool:
+	return is_instance_valid(hull) and _excluded_hull_rid.is_valid() and _excluded_hull_rid == hull.get_rid()
+
+
+func _get_follow_anchor(player: Player) -> Vector3:
+	if _sailing_view and is_instance_valid(_sailing_hull):
+		return player.global_position + Basis(Vector3.UP, _sailing_hull.global_rotation.y) * _follow_offset
+	return player.global_position + player.step_lag + _follow_offset

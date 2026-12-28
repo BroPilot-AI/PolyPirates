@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+[sub_resource type="Resource" id="intro"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "julian_intro"
+[sub_resource type="Resource" id="target"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "julian_accounts"
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "julian_choice"
+[resource]
+script = ExtResource("1")
+quest_id = "a_bad_loan"
+title = "A Bad Loan"
+description = "Verify Julian Kane's story before deciding whether to finance a debt he will never repay."
+objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
+

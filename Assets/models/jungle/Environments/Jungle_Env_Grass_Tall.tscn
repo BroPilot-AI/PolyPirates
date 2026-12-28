@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" uid="uid://b7mrkm7sw2pmo" path="res://Assets/models/jungle/vegetation/grass_tall.glb" id="1_glb"]
+
+[node name="Jungle_Env_Grass_Tall" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]

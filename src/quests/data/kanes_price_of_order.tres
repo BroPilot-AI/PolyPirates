@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="briefing"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "kane_briefing"
+description = "Hear Chief Factor Kane's case against the Ring's dockside price fixing."
+
+[sub_resource type="Resource" id="ledgers"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "ring_price_ledgers"
+target_count = 3
+description = "Recover matching price ledgers from Tortuga, Port Royal and Mansion Isle."
+
+[sub_resource type="Resource" id="verdict"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "pricing_verdict"
+description = "Expose the scheme or buy a place inside it."
+
+[resource]
+script = ExtResource("1")
+quest_id = "kanes_price_of_order"
+title = "The Price of Order"
+description = "Odalys Kane asks for proof that the Smugglers' Ring is fixing essential-goods prices across three ports."
+objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("ledgers"), SubResource("verdict")])
+reward_xp = 100
+required_quests = Array[String](["shipwrights_debt"])
+

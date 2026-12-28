@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" uid="uid://dyr8u177evp4h" path="res://Assets/models/jungle/vegetation/broadleaf_plant.glb" id="1_glb"]
+
+[node name="Jungle_Env_Plants_Broadleaf" type="Node3D"]
+metadata/foot_spread = 0.1312
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]

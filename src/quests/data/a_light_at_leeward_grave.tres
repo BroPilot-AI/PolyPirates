@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="tow_sailor"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "tow_sailor"
+target_count = 1
+description = "Row a dinghy or launch to the flashing lantern at Leeward Grave. Tow the sailor east through the gap."
+
+[sub_resource type="Resource" id="hear_sailors"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "hear_sailors"
+target_count = 1
+description = "Find the rescued sailor at Wreckers' Landing in Tortuga."
+
+[resource]
+script = ExtResource("1")
+quest_id = "a_light_at_leeward_grave"
+title = "A Light at Leeward Grave"
+description = "Bring the sailor out through the wreck's broken ribs."
+objectives = Array[ExtResource("2")]([SubResource("tow_sailor"), SubResource("hear_sailors")])
+reward_gold = 165

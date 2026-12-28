@@ -1,0 +1,35 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/ship/Ship.gd" id="1_ship"]
+[ext_resource type="Script" path="res://src/ship/ShipStats.gd" id="2_stats"]
+[ext_resource type="PackedScene" path="res://Assets/PolygonPirates/Prefabs/Vehicles/SM_Veh_Boat_Medium_01_Hull_Pirate.tscn" id="3_hull"]
+
+[sub_resource type="BoxShape3D" id="HullShape"]
+size = Vector3(3.2, 2.2, 9.5)
+
+[sub_resource type="PhysicsMaterial" id="HullPhysics"]
+friction = 0.5
+bounce = 0.0
+
+[node name="Ship" type="RigidBody3D"]
+script = ExtResource("1_ship")
+mass = 60.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -0.5, 0)
+physics_material_override = SubResource("HullPhysics")
+linear_damp = 1.5
+angular_damp = 3.0
+waterline_depth = 2.15
+
+[node name="Hull" parent="." instance=ExtResource("3_hull")]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.1, 0)
+shape = SubResource("HullShape")
+
+[node name="ShipStats" type="Node" parent="."]
+script = ExtResource("2_stats")
+
+[node name="CannonPositions" type="Node3D" parent="."]
+
+[node name="InstalledModules" type="Node3D" parent="."]

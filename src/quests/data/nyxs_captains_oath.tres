@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="notice"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "nyx_notice"
+description = "Answer Nyx Marrow's private notice after settling the truth of the wreck."
+
+[sub_resource type="Resource" id="token"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "nyx_oath_token"
+description = "Recover Nyx's old captain's token from the original wreck."
+
+[sub_resource type="Resource" id="return"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "nyx_return"
+description = "Offer Nyx a captain's place beside you, not beneath you."
+
+[resource]
+script = ExtResource("1")
+quest_id = "nyxs_captains_oath"
+title = "A Captain's Oath"
+description = "Nyx will join a fleet of equals only if the old wreck's oath is faced honestly."
+objectives = Array[ExtResource("2")]([SubResource("notice"), SubResource("token"), SubResource("return")])
+reward_xp = 150
+required_quests = Array[String](["the_mourning_star"])
+

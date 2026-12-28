@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="notice"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "coop_notice"
+description = "Follow the crew-board rumor about a stranded cook on Isla Perdita."
+
+[sub_resource type="Resource" id="find"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "find_coop"
+description = "Find Coop Barrett among the ruins of Isla Perdita."
+
+[sub_resource type="Resource" id="share"]
+script = ExtResource("2")
+objective_type = "give"
+target_id = "coop_rations"
+description = "Share food or a fresh catch with Coop instead of buying his loyalty."
+
+[resource]
+script = ExtResource("1")
+quest_id = "a_cooks_share"
+title = "A Cook's Share"
+description = "Coop Barrett needs a meal and a fair berth, not another captain's advance."
+objectives = Array[ExtResource("2")]([SubResource("notice"), SubResource("find"), SubResource("share")])
+reward_xp = 100
+

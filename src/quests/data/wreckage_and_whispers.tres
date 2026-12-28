@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="wake"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "wash_ashore"
+description = "Wake on Port Royal's shore and speak with Mara Vane."
+
+[sub_resource type="Resource" id="medicine"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "medicine_choice"
+description = "Decide the fate of the dockworkers' medicine crate."
+
+[sub_resource type="Resource" id="armed"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "arm_yourself"
+description = "Take up arms against the beach scavengers."
+
+[resource]
+script = ExtResource("1")
+quest_id = "wreckage_and_whispers"
+title = "Wreckage and Whispers"
+description = "You wash ashore without a name. Mara Vane pulls you from the surf and the first choice of your new life is already waiting."
+objectives = Array[ExtResource("2")]([SubResource("wake"), SubResource("medicine"), SubResource("armed")])
+reward_gold = 50

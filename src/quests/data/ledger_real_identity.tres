@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=3 format=3]
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+[sub_resource type="Resource" id="a"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "ledger_identity_reveal"
+[resource]
+script = ExtResource("1")
+quest_id = "ledger_real_identity"
+title = "The Name Behind the Book"
+description = "After consistent honest choices with the Ring, the Ledger risks a real name."
+objectives = Array[ExtResource("2")]([SubResource("a")])
+reward_gold = 100
+reward_xp = 90
+required_quests = Array[String](["the_smugglers_toll", "ledger_medicine_echo"])

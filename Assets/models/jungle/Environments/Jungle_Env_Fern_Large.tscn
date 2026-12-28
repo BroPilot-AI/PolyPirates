@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" uid="uid://ddqa4wrpum6dn" path="res://Assets/models/jungle/vegetation/fern_large.glb" id="1_glb"]
+
+[node name="Jungle_Env_Fern_Large" type="Node3D"]
+metadata/lean_spread = 1.282
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]

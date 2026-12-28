@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="intro"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "ilo_intro"
+description = "Hear Matriarch Ilo Tanoa's reef-steward challenge."
+[sub_resource type="Resource" id="watch_start"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "reef_watch_start"
+description = "Mark the nursery reef and leave it untouched."
+[sub_resource type="Resource" id="watch_cycle"]
+script = ExtResource("2")
+objective_type = "wait"
+target_id = "reef_watch_cycle"
+description = "Let one complete day and night pass without disturbing the reef."
+[sub_resource type="Resource" id="shot"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "navy_cannonball"
+description = "Recover the old Navy signal shot from the coral."
+[sub_resource type="Resource" id="bribe"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "smuggler_bribe"
+description = "Refuse or accept a bribe to ignore illegal fishing in Clan waters."
+
+[resource]
+script = ExtResource("1")
+quest_id = "kin_beneath_the_waves"
+title = "Kin Beneath the Waves"
+description = "Matriarch Ilo Tanoa tests whether an outsider can learn to leave a living reef whole."
+objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("watch_start"), SubResource("watch_cycle"), SubResource("shot"), SubResource("bribe")])
+reward_gold = 250
+required_quests = Array[String](["the_ledger_of_the_lost"])

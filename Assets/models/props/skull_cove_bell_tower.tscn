@@ -1,0 +1,54 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://Assets/models/props/skull_cove_bell_tower.glb" id="1_glb"]
+
+[ext_resource type="Script" path="res://Assets/models/solid_when_visible.gd" id="2_solid"]
+
+[sub_resource type="BoxShape3D" id="Shape_0"]
+size = Vector3(0.36, 3.72, 0.36)
+
+[sub_resource type="BoxShape3D" id="Shape_1"]
+size = Vector3(0.36, 3.72, 0.36)
+
+[sub_resource type="BoxShape3D" id="Shape_2"]
+size = Vector3(0.36, 3.72, 0.36)
+
+[sub_resource type="BoxShape3D" id="Shape_3"]
+size = Vector3(0.36, 3.72, 0.36)
+
+[sub_resource type="BoxShape3D" id="Shape_4"]
+size = Vector3(0.98, 3.7, 0.3)
+
+[sub_resource type="BoxShape3D" id="Shape_5"]
+size = Vector3(2.9, 0.4, 2.9)
+
+[node name="skull_cove_bell_tower" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_glb")]
+
+[node name="MeshCollider" type="StaticBody3D" parent="."]
+script = ExtResource("2_solid")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 1.86, -1.1)
+shape = SubResource("Shape_0")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 1.86, 1.1)
+shape = SubResource("Shape_1")
+
+[node name="CollisionShape3D3" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 1.86, -1.1)
+shape = SubResource("Shape_2")
+
+[node name="CollisionShape3D4" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, 1.86, 1.1)
+shape = SubResource("Shape_3")
+
+[node name="CollisionShape3D5" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.85, 1.5)
+shape = SubResource("Shape_4")
+
+[node name="CollisionShape3D6" type="CollisionShape3D" parent="MeshCollider"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.63, 0)
+shape = SubResource("Shape_5")

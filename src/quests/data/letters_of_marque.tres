@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="patron"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "choose_patron"
+description = "Choose a first patron: Crown Navy letter or Free Captains articles."
+
+[sub_resource type="Resource" id="report"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "report_patron"
+description = "Report the chosen patronage and accept the first writ."
+
+[sub_resource type="Resource" id="complete"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "marque_complete"
+description = "Complete the first mark of allegiance."
+
+[resource]
+script = ExtResource("1")
+quest_id = "letters_of_marque"
+title = "Letters of Marque"
+description = "Two powers want the survivor of the black-sail wreck. Choose which flag hears your name first."
+objectives = Array[ExtResource("2")]([SubResource("patron"), SubResource("report"), SubResource("complete")])
+reward_gold = 100
+required_quests = Array[String](["wreckage_and_whispers"])

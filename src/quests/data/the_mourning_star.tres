@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="disable"]
+script = ExtResource("2")
+objective_type = "ship_disabled"
+target_id = "disable_mourning_star"
+description = "Find and disable Nyx Marrow's Mourning Star."
+[sub_resource type="Resource" id="confront"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "confront_nyx"
+description = "Board the legendary runner and confront Nyx."
+[sub_resource type="Resource" id="resolve"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "nyx_resolution"
+description = "Tell the truth, demand a duel, or leave the truth unsaid."
+
+[resource]
+script = ExtResource("1")
+quest_id = "the_mourning_star"
+title = "The Mourning Star"
+description = "The ship that should have sunk carries the last witness to your true wreck."
+objectives = Array[ExtResource("2")]([SubResource("disable"), SubResource("confront"), SubResource("resolve")])
+required_quests = Array[String](["the_ledger_of_the_lost", "kin_beneath_the_waves", "the_smugglers_toll"])
+

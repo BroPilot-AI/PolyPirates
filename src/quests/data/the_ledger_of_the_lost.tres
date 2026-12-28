@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="relic"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "celeste_relic"
+description = "Bring Celeste a relic tied to the lost flagship."
+
+[sub_resource type="Resource" id="stance"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "nyx_stance"
+description = "Decide what finding Nyx Marrow and the Mourning Star means."
+
+[resource]
+script = ExtResource("1")
+quest_id = "the_ledger_of_the_lost"
+title = "The Ledger of the Lost"
+description = "Celeste recognizes the relic and names the black-sail flagship still haunting the archipelago."
+objectives = Array[ExtResource("2")]([SubResource("relic"), SubResource("stance")])
+reward_gold = 300
+required_quests = Array[String](["the_kings_seal"])

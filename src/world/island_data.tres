@@ -1,0 +1,263 @@
+[gd_resource type="Resource" load_steps=28 format=3]
+
+[ext_resource type="Script" path="res://src/world/IslandData.gd" id="1"]
+[ext_resource type="Script" path="res://src/world/IslandDefinition.gd" id="2"]
+
+[sub_resource type="Resource" id="def_port_royal"]
+script = ExtResource("2")
+island_id = "port_royal"
+display_name = "Port Royal"
+description = "The bustling heart of trade and piracy in the Caribbean."
+island_size = 220.0
+terrain_noise_seed = 42
+terrain_noise_scale = 0.04
+terrain_height_scale = 12.0
+beach_height = 1.5
+has_port = true
+port_ids = Array[String](["port_royal_dock"])
+use_building_sets = Array[String](["shanty"])
+building_density = 0.6
+tree_density = 0.2
+rock_density = 0.05
+enemy_spawn_points = 3
+treasure_spots = 1
+faction_owner = "neutral"
+is_tutorial_island = true
+
+[sub_resource type="Resource" id="def_skull_cove"]
+script = ExtResource("2")
+island_id = "skull_cove"
+display_name = "Skull Cove"
+description = "A treacherous pirate haven hidden within a ring of jagged rocks."
+island_size = 180.0
+terrain_noise_seed = 137
+terrain_noise_scale = 0.06
+terrain_height_scale = 12.0
+beach_height = 0.8
+has_port = false
+use_building_sets = Array[String](["shanty", "fort"])
+building_density = 0.4
+building_layout_seed = 7149
+tree_density = 0.3
+rock_density = 0.12
+enemy_spawn_points = 8
+treasure_spots = 2
+faction_owner = "pirates"
+
+[sub_resource type="Resource" id="def_fortaleza"]
+script = ExtResource("2")
+island_id = "fortaleza"
+display_name = "Fortaleza"
+description = "A heavily fortified Spanish military stronghold."
+island_size = 200.0
+terrain_noise_seed = 89
+terrain_noise_scale = 0.035
+terrain_height_scale = 10.0
+beach_height = 1.2
+has_port = true
+port_ids = Array[String](["fortaleza_dock"])
+use_building_sets = Array[String](["fort"])
+building_density = 0.5
+tree_density = 0.15
+rock_density = 0.08
+enemy_spawn_points = 10
+treasure_spots = 1
+faction_owner = "navy"
+
+[sub_resource type="Resource" id="def_isla_perdita"]
+script = ExtResource("2")
+island_id = "isla_perdita"
+display_name = "Isla Perdita"
+description = "A lost island covered in dense jungle with ancient ruins."
+island_size = 250.0
+terrain_noise_seed = 204
+terrain_noise_scale = 0.07
+terrain_height_scale = 14.0
+beach_height = 0.6
+has_port = false
+use_building_sets = Array[String](["cuba"])
+building_density = 0.2
+building_layout_seed = 158
+tree_density = 0.55
+rock_density = 0.12
+enemy_spawn_points = 6
+treasure_spots = 4
+faction_owner = "neutral"
+
+[sub_resource type="Resource" id="def_mansion_isle"]
+script = ExtResource("2")
+island_id = "mansion_isle"
+display_name = "Mansion Isle"
+description = "A wealthy planter's island with sprawling estates."
+island_size = 160.0
+terrain_noise_seed = 55
+terrain_noise_scale = 0.03
+terrain_height_scale = 8.0
+beach_height = 1.0
+has_port = true
+port_ids = Array[String](["mansion_dock"])
+use_building_sets = Array[String](["mansion"])
+building_density = 0.4
+tree_density = 0.3
+rock_density = 0.05
+enemy_spawn_points = 4
+treasure_spots = 2
+faction_owner = "french"
+
+[sub_resource type="Resource" id="def_cannibal_cay"]
+script = ExtResource("2")
+island_id = "cannibal_cay"
+display_name = "Tidewatch Isle"
+description = "An ancestral reef haven stewarded by the Tidewatch Clan."
+island_size = 140.0
+terrain_noise_seed = 310
+terrain_noise_scale = 0.08
+terrain_height_scale = 20.0
+beach_height = 0.5
+has_port = false
+use_building_sets = Array[String](["shanty"])
+building_density = 0.25
+building_layout_seed = 144
+tree_density = 0.5
+rock_density = 0.1
+enemy_spawn_points = 7
+treasure_spots = 1
+faction_owner = "islanders"
+
+[sub_resource type="Resource" id="def_tortuga"]
+script = ExtResource("2")
+island_id = "tortuga"
+display_name = "Tortuga"
+description = "The lawless pirate republic where anything goes."
+island_size = 230.0
+terrain_noise_seed = 166
+terrain_noise_scale = 0.045
+terrain_height_scale = 14.0
+beach_height = 1.3
+has_port = true
+port_ids = Array[String](["tortuga_dock"])
+use_building_sets = Array[String](["shanty", "cuba"])
+building_density = 0.55
+tree_density = 0.2
+rock_density = 0.06
+enemy_spawn_points = 5
+treasure_spots = 3
+faction_owner = "pirates"
+
+[sub_resource type="Resource" id="def_gull_rock"]
+script = ExtResource("2")
+island_id = "gull_rock"
+display_name = "Gull Rock"
+description = "A guano-white shoulder of stone that screams at dawn and stinks by noon."
+island_size = 78.0
+terrain_noise_seed = 611
+terrain_noise_scale = 0.09
+terrain_height_scale = 9.0
+beach_height = 0.5
+has_port = false
+building_density = 0.0
+tree_density = 0.08
+rock_density = 0.3
+enemy_spawn_points = 0
+treasure_spots = 1
+faction_owner = "neutral"
+is_minor = true
+
+[sub_resource type="Resource" id="def_mercy_bar"]
+script = ExtResource("2")
+island_id = "mercy_bar"
+display_name = "Mercy Bar"
+description = "A low sandbar that has saved more castaways than it has drowned. Barely."
+island_size = 68.0
+terrain_noise_seed = 727
+terrain_noise_scale = 0.11
+terrain_height_scale = 4.0
+beach_height = 0.9
+has_port = false
+building_density = 0.0
+tree_density = 0.12
+rock_density = 0.06
+enemy_spawn_points = 0
+treasure_spots = 1
+faction_owner = "neutral"
+is_minor = true
+
+[sub_resource type="Resource" id="def_tinder_key"]
+script = ExtResource("2")
+island_id = "tinder_key"
+display_name = "Tinder Key"
+description = "Dry scrub palm that burns fast. Smugglers signal from the high ground."
+island_size = 92.0
+terrain_noise_seed = 838
+terrain_noise_scale = 0.075
+terrain_height_scale = 11.0
+beach_height = 0.6
+has_port = false
+building_density = 0.0
+tree_density = 0.42
+rock_density = 0.1
+enemy_spawn_points = 2
+treasure_spots = 0
+faction_owner = "pirates"
+is_minor = true
+
+[sub_resource type="Resource" id="def_the_anvil"]
+script = ExtResource("2")
+island_id = "the_anvil"
+display_name = "The Anvil"
+description = "A flat black slab the swell hammers without pause, day or night."
+island_size = 105.0
+terrain_noise_seed = 949
+terrain_noise_scale = 0.05
+terrain_height_scale = 7.0
+beach_height = 0.4
+has_port = false
+building_density = 0.0
+tree_density = 0.05
+rock_density = 0.38
+enemy_spawn_points = 1
+treasure_spots = 1
+faction_owner = "neutral"
+is_minor = true
+
+[sub_resource type="Resource" id="def_saltspit"]
+script = ExtResource("2")
+island_id = "saltspit"
+display_name = "Saltspit"
+description = "Salt pans, a broken windmill, and nobody who admits to owning either."
+island_size = 86.0
+terrain_noise_seed = 1060
+terrain_noise_scale = 0.065
+terrain_height_scale = 6.0
+beach_height = 0.7
+has_port = false
+building_density = 0.0
+tree_density = 0.14
+rock_density = 0.12
+enemy_spawn_points = 1
+treasure_spots = 1
+faction_owner = "merchants"
+is_minor = true
+
+[sub_resource type="Resource" id="def_coral_ribs"]
+script = ExtResource("2")
+island_id = "coral_ribs"
+display_name = "Coral Ribs"
+description = "Reef fingers break the surface here like something picked clean."
+island_size = 72.0
+terrain_noise_seed = 1171
+terrain_noise_scale = 0.1
+terrain_height_scale = 5.0
+beach_height = 0.5
+has_port = false
+building_density = 0.0
+tree_density = 0.1
+rock_density = 0.26
+enemy_spawn_points = 0
+treasure_spots = 1
+faction_owner = "neutral"
+is_minor = true
+
+[resource]
+script = ExtResource("1")
+island_definitions = Array[Resource]([SubResource("def_port_royal"), SubResource("def_skull_cove"), SubResource("def_fortaleza"), SubResource("def_isla_perdita"), SubResource("def_mansion_isle"), SubResource("def_cannibal_cay"), SubResource("def_tortuga"), SubResource("def_gull_rock"), SubResource("def_mercy_bar"), SubResource("def_tinder_key"), SubResource("def_the_anvil"), SubResource("def_saltspit"), SubResource("def_coral_ribs")])

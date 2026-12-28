@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="briefing"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "vale_briefing"
+description = "Hear Isolde Vale's terms for settling the Harker-Sable wreck claim."
+
+[sub_resource type="Resource" id="evidence"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "salvage_evidence"
+target_count = 3
+description = "Inspect the bell, cargo marks and false papers at the disputed wreck."
+
+[sub_resource type="Resource" id="verdict"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "salvage_verdict"
+description = "Give Vale a fair split or favor the first claimant."
+
+[resource]
+script = ExtResource("1")
+quest_id = "vales_salvage_judgment"
+title = "Law of the Wreck"
+description = "Two Free Captain crews claim one wreck. Vale wants judgment before the dispute becomes a feud."
+objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("evidence"), SubResource("verdict")])
+reward_xp = 100
+required_quests = Array[String](["the_kings_seal"])
+

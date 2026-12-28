@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+[sub_resource type="Resource" id="intro"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "coates_intro"
+[sub_resource type="Resource" id="target"]
+script = ExtResource("2")
+objective_type = "interact"
+target_id = "coates_cell_key"
+[sub_resource type="Resource" id="choice"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "coates_choice"
+[resource]
+script = ExtResource("1")
+quest_id = "the_open_cage"
+title = "The Open Cage"
+description = "Tom Coates deserted an empty galley to feed his children. Decide what the law deserves."
+objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
+

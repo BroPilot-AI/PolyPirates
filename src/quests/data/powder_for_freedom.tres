@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
+[ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
+
+[sub_resource type="Resource" id="briefing"]
+script = ExtResource("2")
+objective_type = "talk"
+target_id = "vale_supply_briefing"
+description = "Hear Vale's plan for the Crown powder convoy."
+
+[sub_resource type="Resource" id="disable"]
+script = ExtResource("2")
+objective_type = "disable"
+target_id = "navy_powder_ship"
+description = "Disable the HMS Resolute Ember without sinking her."
+
+[sub_resource type="Resource" id="fate"]
+script = ExtResource("2")
+objective_type = "choice"
+target_id = "powder_ship_fate"
+description = "Capture the cargo, destroy it, or release the crew with only their manifests taken."
+
+[resource]
+script = ExtResource("1")
+quest_id = "powder_for_freedom"
+title = "Powder for Freedom"
+description = "Vale sends the captain after a moving Navy supply ship, but leaves the fate of its powder and crew to the captain."
+objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("disable"), SubResource("fate")])
+reward_xp = 150
+required_quests = Array[String](["vales_salvage_judgment"])
+faction_id = "pirates"
+
