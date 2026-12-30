@@ -6,12 +6,17 @@ class_name CheckpointKeeper extends Node
 
 const GROUP := &"checkpoint_keeper"
 const DELAY := 1.0
+const RETRY_DELAY := 10.0
 const SET_SAIL := "Set sail"
 const ASHORE := "Came ashore"
+## Seconds. A ship that goes down sooner loads with no time to anchor and plank her leaks.
+const MIN_TIME_AFLOAT := 10.0
 
 var world: Node
+var fight_watch: FightWatch
 var _reason := ""
 var _wait := 0.0
+var _failed := false
 ## Left the shore and not landed yet. Saved, so a landing after loading counts too.
 var at_sea := false
 
@@ -19,6 +24,10 @@ var at_sea := false
 func setup(p_world: Node) -> void:
 	world = p_world
 	add_to_group(GROUP)
+	fight_watch = FightWatch.new()
+	fight_watch.name = "FightWatch"
+	fight_watch.world = world
+	add_child(fight_watch)
 	Events.checkpoint_requested.connect(request)
 	Events.quest_completed.connect(_on_quest_completed)
 	Events.contract_completed.connect(_on_contract_completed)
@@ -40,9 +49,14 @@ func _process(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0 or not can_save():
 		return
-	var reason := _reason
-	_reason = ""
-	world._checkpoint(reason)
+	if world._checkpoint(_reason):
+		_reason = ""
+		_failed = false
+		return
+	_wait = RETRY_DELAY
+	if not _failed:
+		_failed = true
+		Events.toast_requested.emit("NOT SAVED", "The checkpoint could not be written. Trying again; check the space on the disk.")
 
 
 ## The captain is dead or went down with the ship.
@@ -50,11 +64,15 @@ func is_lost() -> bool:
 	return not is_instance_valid(world.player) or world.player.stats.current_hp <= 0 or world._ship_lost
 
 
+func is_fighting() -> bool:
+	return (world.turf_director and world.turf_director.is_fighting()) or (fight_watch != null and fight_watch.is_fighting())
+
+
 ## A save must load as a moment you can play on from.
 func can_save() -> bool:
 	if is_lost() or world.prize_confrontation_open or is_instance_valid(world.captain_opponent) or is_instance_valid(world._duel_ship):
 		return false
-	if world.turf_director and world.turf_director.is_fighting():
+	if is_fighting() or not world.player.can_reach_air() or (world.player_aboard and world.player_ship.get_seconds_afloat() < MIN_TIME_AFLOAT):
 		return false
 	for child in world.get_children():
 		if child.get("dialogue_open") == true:

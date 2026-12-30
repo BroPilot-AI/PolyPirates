@@ -9,7 +9,7 @@ const ISLAND_LINES: Dictionary = {
 	&"fortaleza": "Lookout: Fortaleza's walls. Crown guns sleep light.",
 	&"skull_cove": "Lookout: Skull Cove — no port dues, no questions, no mercy.",
 	&"isla_perdita": "Lookout: Isla Perdita. The reef keeps its own ledger.",
-	&"cannibal_cay": "Lookout: Cannibal Cay smokes green. We keep distance.",
+	&"cannibal_cay": "Lookout: Tidewatch smokes green. We keep distance.",
 	&"mansion_isle": "Lookout: Mansion Isle. White stone, blue coats, deep pockets.",
 }
 

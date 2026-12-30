@@ -39,6 +39,7 @@ const TRAIL_BREAK := 8.0
 const WAY_OUT := 1.2
 const WAY_OUT_OVER := 1.0
 const WAY_OUT_DROP := 3.0
+const REACTION_TIME := 3.0 ## Seconds.
 const CaptainProgress := preload("res://src/player/CaptainProgress.gd")
 
 @export var walk_speed: float = 4.0
@@ -104,7 +105,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_track_block_press(delta)
 	_update_swimming_state()
-	advance_breath(delta, is_swimming and global_position.y < -1.45)
+	advance_breath(delta, is_submerged())
 	if is_swimming:
 		_process_swimming(delta)
 	else:
@@ -307,11 +308,12 @@ func _process_swimming(delta: float) -> void:
 	velocity.x = lerpf(velocity.x, target_velocity.x, minf(acceleration * 0.65 * delta, 1.0))
 	velocity.z = lerpf(velocity.z, target_velocity.z, minf(acceleration * 0.65 * delta, 1.0))
 	_face_movement(direction, delta)
-	if Input.is_action_just_pressed("jump") and try_exit_water(direction):
+	var reading := is_reading()
+	if Input.is_action_just_pressed("jump") and not reading and try_exit_water(direction):
 		return
-	if Input.is_action_pressed("jump"):
+	if Input.is_action_pressed("jump") and not reading:
 		velocity.y = lerpf(velocity.y, swim_vertical_speed, minf(5.0 * delta, 1.0))
-	elif Input.is_action_pressed("swim_down"):
+	elif Input.is_action_pressed("swim_down") and not reading:
 		velocity.y = lerpf(velocity.y, -swim_vertical_speed, minf(5.0 * delta, 1.0))
 	else:
 		var buoyancy_target := clampf((swim_surface_height - global_position.y) * 2.0, -1.25, 1.75)
@@ -431,7 +433,8 @@ func is_reading() -> bool:
 	var director := get_node_or_null("../CampaignDirector") as CampaignDirector
 	if director and director.dialogue_open and director.dialogue_mode == &"shop":
 		return true
-	return (book != null and book.is_open) or (chart != null and chart.is_open) or get_viewport().gui_get_focus_owner() is LineEdit
+	var chosen := get_viewport().gui_get_focus_owner()
+	return (book != null and book.is_open) or (chart != null and chart.is_open) or chosen is LineEdit or chosen is BaseButton
 
 
 func _get_camera_relative_direction() -> Vector3:
@@ -520,6 +523,18 @@ func advance_breath(delta: float, submerged: bool) -> void:
 	else:
 		current_breath = minf(current_breath + breath_recovery_rate * delta, max_breath)
 		_drowning_timer = 0.0
+
+
+func is_submerged() -> bool:
+	return is_swimming and global_position.y < -1.45
+
+
+## Before he drowns, if he starts for the surface in a moment.
+func can_reach_air() -> bool:
+	if not is_submerged():
+		return true
+	var seconds_left := current_breath + ceilf(float(stats.current_hp) / drowning_damage) * drowning_interval
+	return seconds_left > REACTION_TIME - global_position.y / swim_speed
 
 
 func get_breath_fraction() -> float:
@@ -627,6 +642,7 @@ func equip_weapon(requested_id: String) -> bool:
 		equipped_weapon_id = StringName(weapon_id)
 		equipped_weapon_damage = int(item.get("damage", 45))
 		return true
+	equipped_weapon_id = StringName(weapon_id)
 	# Blades the armouries don't stock are held as the plain cutlass.
 	var plain_blade: String = animation_controller.SWORD_SCENE.resource_path
 	animation_controller.set_weapon_visual(String(catalog_entry.get("scene", plain_blade)), family)
@@ -640,12 +656,20 @@ func equip_weapon(requested_id: String) -> bool:
 		animation_controller.set_rifle_equipped(true)
 	else:
 		animation_controller.set_sword_equipped(true)
-	equipped_weapon_id = StringName(weapon_id)
 	equipped_weapon_damage = int(item.get("damage", 0))
 	if family == &"sword":
 		stats.base_melee_damage = equipped_weapon_damage
 	inventory.equip("weapon" if family == &"sword" else "off_hand", weapon_id)
 	return true
+
+
+## After a load. Saves from before the hand was written down draw his blade.
+func restore_weapon(weapon_id: String) -> void:
+	var blade := get_carried_blade()
+	stats.base_melee_damage = int(ItemDatabase.get_item(blade).get("damage", stats.base_melee_damage))
+	var drawn := blade if weapon_id == SaveData.WEAPON_UNKNOWN else weapon_id
+	if GameState.has_item(drawn):
+		equip_weapon(drawn)
 
 
 ## The blade the weapon key draws: the one he held last, or else the best he owns.
@@ -686,10 +710,6 @@ func throw_bomb() -> bool:
 		dir = -camera.global_basis.z + Vector3.UP * 0.25
 	if bomb is RigidBody3D:
 		(bomb as RigidBody3D).linear_velocity = dir.normalized() * 12.0
-	if bool(GameState.story_state.get_flag(&"ship_false_colors", false)):
-		var FC = load("res://src/ship/FalseColorsCatalog.gd")
-		if FC:
-			FC.register_unmask(10, "Fired while flying false colors")
 	return true
 
 

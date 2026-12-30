@@ -14,6 +14,8 @@ var customs_post: Node3D
 var customs_prompt: Label3D
 var dialogue: DialoguePanel
 var _menu: StringName = &""
+## The heat or the arrears the open panel was written from.
+var _sum_shown: int = 0
 var dialogue_open: bool = false
 var _last_cycle: int = 0
 var _storm_crate: Node3D
@@ -30,10 +32,23 @@ func setup(target_world: Node3D) -> void:
 func _process(delta: float) -> void:
 	_update_lawful_time()
 	_advance_storm_salvage(delta)
+	# A new day changes the sums while he reads.
+	if dialogue_open and _menu == &"customs" and _sum_shown != GameState.campaign_state.navy_heat:
+		_open_customs()
+	elif dialogue_open and _menu == &"mutiny" and not GameState.story_state.get_flag(&"crew_mutiny_pending", false):
+		_close_dialogue()
+	elif dialogue_open and _menu == &"mutiny" and _sum_shown != int(GameState.story_state.get_flag(&"crew_wage_arrears", 0)):
+		_open_mutiny()
 	if customs_prompt:
-		customs_prompt.visible = _near_customs() and not dialogue.visible
+		customs_prompt.visible = _near_customs() and not dialogue.visible and not world.is_key_taken_before(self)
 		if customs_prompt.visible:
 			customs_prompt.text = _customs_prompt_text()
+
+
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _near_customs() or _near_storm_salvage() or _nearby_distressed_ship() != null \
+			or (bool(GameState.story_state.get_flag(&"crew_mutiny_pending", false)) and _near_player_ship())
 
 
 func try_interact() -> bool:
@@ -44,7 +59,7 @@ func try_interact() -> bool:
 		var result: Dictionary = distressed.offer_assistance()
 		var storm := bool(result.get("storm_bonus", false))
 		var title := "SQUALL RESCUE" if storm else "CREW RESCUED"
-		var body := "You haul them clear through the black water. Storm work pays double in the ports." if storm else "You tow survivors clear and share repair stores. The harbor will hear of it."
+		var body := "You haul them clear through the black water. Storm work pays double, and more." if storm else "You tow survivors clear and share repair stores. The harbor will hear of it."
 		_show_result(title, body, "+%dG  •  reputation and morality changed" % int(result.get("gold", 0)))
 		return true
 	if _near_storm_salvage():
@@ -67,14 +82,15 @@ func _open_customs() -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_menu = &"customs"
+	_sum_shown = GameState.campaign_state.navy_heat
 	var illegal := Reactions.get_illegal_cargo_count(GameState.get_inventory())
 	var inspection := Reactions.should_inspect(GameState.campaign_state, GameState.get_inventory())
 	var body := "Customs has ordered a search. %d illegal goods found." % illegal if inspection else "Your papers are in order. You may still settle any Crown bounty."
 	dialogue.show_message(
-		"FORTALEZA CUSTOMS OFFICE",
+		"PORT ROYAL CUSTOMS OFFICE",
 		body,
 		"Heat %d/100  •  bounty %dG  •  treasury %dG" % [GameState.campaign_state.navy_heat, Reactions.get_bounty_cost(GameState.campaign_state.navy_heat), GameState.gold],
-		["1  SURRENDER CARGO", "2  PAY BOUNTY", "3  BRIBE / LEAVE"]
+		["1  SURRENDER CARGO", "2  PAY BOUNTY", "3  BRIBE THE OFFICER %dG" % Reactions.get_bribe_cost(_sum_shown), "4  LEAVE"]
 	)
 
 
@@ -83,6 +99,7 @@ func _open_mutiny() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_menu = &"mutiny"
 	var arrears := int(GameState.story_state.get_flag(&"crew_wage_arrears", 0))
+	_sum_shown = arrears
 	dialogue.show_message(
 		"MUTINY ON DECK",
 		"The unpaid watch blocks the gangway. This is no longer a warning: settle the debt, stake your honor on a parley, or make an example of a ringleader.",
@@ -99,9 +116,16 @@ func _resolve_choice(index: int) -> void:
 
 
 func _resolve_customs(index: int) -> void:
-	if index == 0:
+	if index == 3:
+		_close_dialogue()
+	elif _sum_shown != GameState.campaign_state.navy_heat:
+		# A new day cooled the heat while he read: show the new sums before he pays.
+		_open_customs()
+	elif index == 0:
 		var result := Reactions.surrender_contraband()
 		_show_result("CUSTOMS SEARCH COMPLETE", "Confiscated %d illegal goods." % int(result.get("confiscated", 0)), "Crown heat now %d" % GameState.campaign_state.navy_heat)
+	elif index == 1 and _sum_shown == 0:
+		_show_result("BOUNTY OFFICE", "There is no bounty on your head.", "Treasury %dG  •  heat 0" % GameState.gold)
 	elif index == 1:
 		var paid := Reactions.pay_bounty()
 		_show_result("BOUNTY OFFICE", "Your bounty is cleared." if paid else "You cannot settle that bounty.", "Treasury %dG  •  heat %d" % [GameState.gold, GameState.campaign_state.navy_heat])
@@ -111,7 +135,17 @@ func _resolve_customs(index: int) -> void:
 
 
 func _resolve_mutiny(index: int) -> void:
+	if not dialogue_open or _menu != &"mutiny":
+		return
+	if not GameState.story_state.get_flag(&"crew_mutiny_pending", false):
+		_close_dialogue()
+		return
 	var choices: Array[StringName] = [&"pay", &"parley", &"maroon"]
+	if index >= choices.size():
+		return
+	if _sum_shown != int(GameState.story_state.get_flag(&"crew_wage_arrears", 0)):
+		_open_mutiny()
+		return
 	var result := Reactions.resolve_mutiny(choices[index])
 	var body := "The confrontation ends: %s." % String(result.get("resolution", result.get("reason", "unresolved"))).replace("_", " ")
 	_show_result("SHIP'S COMPANY", body, "Treasury %dG  •  morality %d" % [GameState.gold, GameState.story_state.morality])
@@ -224,13 +258,16 @@ func _advance_storm_salvage(delta: float) -> void:
 		return
 	if is_instance_valid(_storm_crate):
 		return
-	_storm_crate = CRATE_SCENE.instantiate() as Node3D
-	_storm_crate.name = "StormSalvageCrate"
-	world.add_child(_storm_crate)
 	var ship: Ship = world.player_ship
 	var forward := ship.get_forward_direction()
 	var lateral := Vector3(-forward.z, 0.0, forward.x)
-	_storm_crate.global_position = ship.global_position + forward * 35.0 + lateral * 18.0 + Vector3(0.0, 0.4, 0.0)
+	var at := ship.find_open_water(forward * 35.0 + lateral * 18.0)
+	if not at.is_finite():
+		return
+	_storm_crate = CRATE_SCENE.instantiate() as Node3D
+	_storm_crate.name = "StormSalvageCrate"
+	world.add_child(_storm_crate)
+	_storm_crate.global_position = at + Vector3(0.0, 0.4, 0.0)
 	var prompt := Label3D.new()
 	prompt.name = "Prompt"
 	prompt.position = Vector3.UP * 1.6
@@ -273,7 +310,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				_close_dialogue()
 				get_viewport().set_input_as_handled()
-			KEY_1, KEY_2, KEY_3:
+			KEY_1, KEY_2, KEY_3, KEY_4:
 				_resolve_choice(key_event.keycode - KEY_1)
 				get_viewport().set_input_as_handled()
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:

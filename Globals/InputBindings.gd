@@ -60,13 +60,37 @@ const JOY_BUTTON_BINDINGS: Dictionary = {
 }
 
 
+## Meta on a key that a button on the screen typed, not the captain.
+const TYPED := &"typed"
+
+signal using_pad_changed()
+
+## How far a stick must be pushed to count as use. One that drifts does not.
+const STICK_IN_USE := 0.5
+
+## True from the use of a controller until a press on the keyboard or mouse.
+var using_pad := false:
+	set(on):
+		if using_pad == on:
+			return
+		using_pad = on
+		using_pad_changed.emit()
+
 ## The frame each key that is down was pressed in.
 var _pressed_in: Dictionary[Key, int] = {}
 
 
 func _enter_tree() -> void:
 	apply_default_bindings()
+	get_window().window_input.connect(_notice_pad)
 	get_window().window_input.connect(_mark_repeats)
+
+
+func _notice_pad(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > STICK_IN_USE):
+		using_pad = true
+	elif event is InputEventMouseButton or (event is InputEventKey and not event.has_meta(TYPED)):
+		using_pad = false
 
 
 ## On Linux a long frame brings a press and its repeats together, all looking like new

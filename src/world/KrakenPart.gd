@@ -74,6 +74,7 @@ func take_damage(amount: int, _attacker: Node = null) -> bool:
 		return false
 	_update_label()
 	_flash_label(Color(1.0, 0.52, 0.28))
+	PolishAudio.play_effect(&"slash", global_position, -6.0, 0.7)
 	damaged.emit(self, effective)
 	Events.enemy_damaged.emit(self, effective)
 	if current_hp <= 0:
@@ -90,6 +91,7 @@ func set_exposed() -> void:
 func telegraph_attack() -> void:
 	if _defeated:
 		return
+	PolishAudio.play_effect(&"splash", global_position, 0.0, 0.6)
 	_flash_label(Color(1.0, 0.2, 0.16))
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_BACK)

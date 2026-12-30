@@ -83,7 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_select_tab(&"audio")
 	elif key == KEY_3:
 		_select_tab(&"controls")
-	elif event.is_action_pressed("ui_cancel"):
+	elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause"):
 		close_menu()
 	else:
 		return
@@ -99,6 +99,8 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	var action := _capturing_action
 	if not cancelled and not SettingsService.rebind_action(action, event):
+		if not event is InputEventJoypadMotion or event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and event.axis_value >= 0.5:
+			(_binding_buttons[action] as Button).text = "In use • try another"
 		return
 	_capturing_action = &""
 	_refresh_controls_page()
@@ -169,7 +171,7 @@ func _refresh_controls_page() -> void:
 	_invert_check.set_pressed_no_signal(SettingsService.get_invert_y())
 	var bindings_box := _controls_page.get_node("BindingsBox") as VBoxContainer
 	for action in SettingsService.get_rebindable_actions():
-		var pad := HowToPlay.pad_text([action])
+		var pad := KeyNames.pad_text([action])
 		var binding := "%s  /  %s" % [SettingsService.get_binding_text(action), pad if pad != "" else "—"]
 		# Replacing a focused row loses the scroll position after capture.
 		if _binding_buttons.has(action):
@@ -188,6 +190,8 @@ func _refresh_controls_page() -> void:
 		row.add_child(bind_button)
 		bindings_box.add_child(row)
 		_binding_buttons[action] = bind_button
+		# These are the keys as they are set already.
+		bind_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 
 
 func _on_fullscreen_toggled(pressed: bool) -> void:
@@ -388,7 +392,7 @@ func _build_controls_page() -> VBoxContainer:
 	page.add_child(_invert_check)
 
 	var bindings_label := Label.new()
-	bindings_label.text = "Key or mouse / Gamepad    •    Select, then press a key, button or trigger"
+	bindings_label.text = "Key or mouse / Gamepad    •    Select and press an input • occupied controls swap"
 	bindings_label.add_theme_color_override("font_color", PirateTheme.GOLD)
 	page.add_child(bindings_label)
 

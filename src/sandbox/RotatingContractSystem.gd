@@ -53,21 +53,29 @@ func record_action(action_kind: StringName, target_id: StringName, amount: int =
 	return true
 
 
-func try_turn_in_shipping() -> bool:
+## Work done so far. A cargo posting counts what he carries right now.
+static func get_progress() -> int:
+	var entry := Catalog.get_contract(StringName(GameState.story_state.get_flag(&"rotating_contract_active", "")))
+	if entry.get("kind", &"") == &"shipping":
+		return mini(int(entry.amount), _count_item(String(entry.target)))
+	return int(GameState.story_state.get_flag(&"rotating_contract_progress", 0))
+
+
+func can_turn_in_shipping() -> bool:
 	var entry := get_active_entry()
-	if entry.is_empty() or StringName(entry.kind) != &"shipping":
+	return entry.get("kind", &"") == &"shipping" and get_progress() >= int(entry.amount)
+
+
+func try_turn_in_shipping() -> bool:
+	if not can_turn_in_shipping():
 		return false
-	var target := String(entry.target)
-	var required := int(entry.amount)
-	if _count_item(target) < required:
-		return false
-	GameState.remove_item(target, required)
-	GameState.story_state.set_flag(&"rotating_contract_progress", required)
+	var entry := get_active_entry()
+	GameState.remove_item(String(entry.target), int(entry.amount))
 	_complete_active()
 	return true
 
 
-func _count_item(item_id: String) -> int:
+static func _count_item(item_id: String) -> int:
 	var total := 0
 	for stack: ItemStack in GameState.get_inventory().items:
 		if stack.item_id == item_id:
@@ -78,9 +86,13 @@ func _count_item(item_id: String) -> int:
 func get_status_text() -> String:
 	var entry := get_active_entry()
 	if entry.is_empty():
-		return "Three postings rotate after each full world cycle."
-	var progress := int(GameState.story_state.get_flag(&"rotating_contract_progress", 0))
-	return "%s — %d/%d • %dG" % [String(entry.title), progress, int(entry.amount), int(entry.reward)]
+		return "Three postings, new ones after midnight."
+	return "%s — %d/%d • %dG" % [String(entry.title), get_progress(), int(entry.amount), int(entry.reward)]
+
+
+## What the job was, and how far along it is.
+func get_active_text() -> String:
+	return "%s\n\n%s" % [String(get_active_entry().get("summary", "")), get_status_text()]
 
 
 func _complete_active() -> void:

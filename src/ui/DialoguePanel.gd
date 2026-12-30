@@ -4,6 +4,10 @@ extends Control
 const PirateTheme := preload("res://src/ui/PirateUITheme.gd")
 ## Anything that covers the world while it is visible joins this group.
 const OPEN_GROUP := &"open_dialogues"
+## Buttons join this group. A pad walks them and presses A.
+const LIST_GROUP := &"pad_lists"
+## A question with up to this many answers opens with none chosen, so that none is given by accident.
+const SHORT_LIST := 4
 
 signal continued()
 signal choice_selected(index: int)
@@ -23,15 +27,52 @@ static func is_any_open(tree: SceneTree) -> bool:
 	return false
 
 
+## A lone button is no choice, and A presses it as Enter would, unless it is a numbered answer.
+static func get_open_list(tree: SceneTree) -> Control:
+	var open: Control
+	for node in tree.get_nodes_in_group(LIST_GROUP):
+		var buttons := node.find_children("*", "Button", true, false)
+		if (node as Control).is_visible_in_tree() and (buttons.size() > 1 or (buttons.size() == 1 and (buttons[0] as Button).text.begins_with("1"))):
+			open = node
+	return open
+
+
+## Puts the pad on the first button, or on the one that `chosen` names.
+static func walk_list(list: Control, chosen := "") -> void:
+	var start: Button
+	for button: Button in list.find_children("*", "Button", true, false):
+		if button.is_queued_for_deletion():
+			continue
+		button.focus_mode = Control.FOCUS_ALL
+		if not button.disabled and button.is_visible_in_tree() and (start == null or _get_label(button) == chosen):
+			start = button
+	if start:
+		start.grab_focus()
+
+
+## Names the button the pad is on, so that it can stay there when the list is rebuilt.
+static func get_chosen(list: Control) -> String:
+	var button := list.get_viewport().gui_get_focus_owner() as Button
+	return _get_label(button) if button and list.is_ancestor_of(button) else ""
+
+
+## "2  RUM  40G" stays the second choice when its price changes.
+static func _get_label(button: Button) -> String:
+	return button.text.get_slice("  ", 0)
+
+
 func _ready() -> void:
 	add_to_group(OPEN_GROUP)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_interface()
+	Events.gold_changed.connect(_follow_purse)
 	hide()
 
 
 func show_message(title: String, message: String, help: String, choice_labels: Array[String] = []) -> void:
+	var same_answers := choices.get_children().map(func(button: Button) -> String: return button.text) == Array(choice_labels)
+	var chosen := get_chosen(choices) if speaker.text == title else ""
 	speaker.text = title
 	body.text = message
 	hint.text = help
@@ -50,6 +91,13 @@ func show_message(title: String, message: String, help: String, choice_labels: A
 	choices.visible = not choice_labels.is_empty()
 	continue_button.visible = choice_labels.is_empty()
 	show()
+	if InputBindings.using_pad and (choice_labels.size() > SHORT_LIST or (same_answers and not chosen.is_empty())):
+		walk_list(choices, chosen)
+
+
+## The purse under an open question is the one he has now: wages fall due while he reads.
+func _follow_purse(_amount: int) -> void:
+	hint.text = RegEx.create_from_string("(?i)\\b(purse|treasury) \\d+G").sub(hint.text, "$1 %dG" % GameState.gold)
 
 
 func _press_choice(index: int) -> void:
@@ -73,6 +121,7 @@ static func send_key(key: Key) -> void:
 		event.keycode = key
 		event.physical_keycode = key
 		event.pressed = pressed
+		event.set_meta(InputBindings.TYPED, true)
 		Input.parse_input_event(event)
 
 
@@ -120,6 +169,7 @@ func _build_interface() -> void:
 	choices.alignment = FlowContainer.ALIGNMENT_CENTER
 	choices.add_theme_constant_override("h_separation", 10)
 	choices.add_theme_constant_override("v_separation", 10)
+	choices.add_to_group(LIST_GROUP)
 	column.add_child(choices)
 	continue_button = Button.new()
 	continue_button.text = "CONTINUE"

@@ -112,6 +112,46 @@ func get_quest_data(quest_id: StringName) -> QuestData:
 	return _definitions.get(quest_id) as QuestData
 
 
+## Things lying about the islands that an errand wants gathered. The quest only holds
+## how many he has; the flag remembers which, so a load does not lay them out again.
+func take_item(target_id: StringName, items: Array[Node3D], item: Node3D) -> void:
+	_hide_taken(item)
+	GameState.story_state.set_flag(_taken_flag(target_id, items.find(item)))
+
+
+func restore_taken_items(quest_id: StringName, target_id: StringName, items: Array[Node3D]) -> void:
+	var left := _count_taken(quest_id, target_id, items.size())
+	for index in items.size():
+		if GameState.story_state.get_flag(_taken_flag(target_id, index)):
+			_hide_taken(items[index])
+			left -= 1
+	# Saves from before version 1.2 only know the number.
+	for item in items:
+		if left > 0 and is_instance_valid(item) and not item.get_meta("collected", false):
+			_hide_taken(item)
+			left -= 1
+
+
+func _count_taken(quest_id: StringName, target_id: StringName, all: int) -> int:
+	if GameState.campaign_state.is_quest_complete(quest_id):
+		return all
+	var quest := get_quest_data(quest_id)
+	for index in quest.objectives.size():
+		if quest.objectives[index].target_id == String(target_id):
+			return GameState.campaign_state.get_quest_objective_progress(quest_id, index)
+	return 0
+
+
+func _hide_taken(item: Node3D) -> void:
+	if is_instance_valid(item):
+		item.set_meta("collected", true)
+		item.visible = false
+
+
+func _taken_flag(target_id: StringName, index: int) -> StringName:
+	return StringName("taken_%s_%d" % [target_id, index])
+
+
 func get_current_objective(quest_id: StringName) -> QuestObjective:
 	var quest := get_quest_data(quest_id)
 	if quest == null:

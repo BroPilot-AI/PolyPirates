@@ -16,14 +16,14 @@ const STAGE_HINTS := {
 	&"informant_brief": "SPEAK TO THE LEDGER IN TORTUGA", &"informant_contact": "FIND THE TONGUE ON TORTUGA", &"informant_choice": "DECIDE THE TONGUE'S FATE ON TORTUGA",
 	&"counterfeit_brief": "SPEAK TO FACTOR KANE ON MANSION ISLE", &"counterfeit_clues": "FIND THE FORGED MARKS ON PORT ROYAL", &"counterfeit_choice": "TAKE THE PROOF TO KANE ON MANSION ISLE",
 	&"fish_run_accept": "SPEAK TO THE FISHMONGER ON PORT ROYAL", &"fish_run_deliver": "DELIVER THE CATCH TO THE TORTUGA STALL",
-	&"rooke_supply_accept": "SPEAK TO ROOKE AT THE PORT ROYAL YARD", &"rooke_supply_crate": "FETCH THE HARDWOOD FROM PORT ROYAL'S OUTER PIER", &"rooke_supply_return": "TAKE THE HARDWOOD TO ROOKE ON PORT ROYAL",
+	&"rooke_supply_accept": "SPEAK TO ROOKE AT THE PORT ROYAL YARD", &"rooke_supply_crate": "FETCH THE HARDWOOD NEAR PORT ROYAL'S FOUNTAIN", &"rooke_supply_return": "TAKE THE HARDWOOD TO ROOKE ON PORT ROYAL",
 	&"dye_brief": "SPEAK TO THE LEDGER IN TORTUGA", &"dye_crate": "COLLECT THE DYE CRATE AT THE TORTUGA DOCK", &"dye_choice": "DECIDE ON THE DYE CRATE IN TORTUGA",
 	&"appraiser_brief": "SPEAK TO FACTOR KANE ON MANSION ISLE", &"appraiser_vale": "MEET KANE'S APPRAISER ON SKULL COVE", &"appraiser_choice": "SETTLE THE TRADE TERMS ON SKULL COVE",
 	&"ashcroft_brief": "SPEAK TO COMMODORE ASHCROFT ON FORTALEZA", &"ashcroft_choice": "GIVE ASHCROFT YOUR ANSWER ON FORTALEZA",
 	&"clan_rite_invite": "SPEAK TO MATRIARCH ILO ON TIDEWATCH ISLE", &"clan_rite_witness": "WITNESS THE RITE WITH ILO ON TIDEWATCH ISLE",
 	&"ledger_identity_reveal": "MEET THE LEDGER IN TORTUGA",
-	&"crew_mediation_start": "HEAR NELL AND COOP ABOARD YOUR SHIP", &"crew_mediation_choice": "SETTLE NELL AND COOP ABOARD YOUR SHIP",
-	&"kane_debt_briefing": "SPEAK TO FACTOR KANE ON MANSION ISLE", &"port_royal_debtor": "FIND MARA ELLERY ON PORT ROYAL'S OUTER DOCK", &"debt_verdict": "DECIDE MARA ELLERY'S DEBT ON PORT ROYAL",
+	&"crew_mediation_start": "HEAR NELL AND COOP BESIDE YOUR SHIP", &"crew_mediation_choice": "SETTLE NELL AND COOP BESIDE YOUR SHIP",
+	&"kane_debt_briefing": "SPEAK TO FACTOR KANE ON MANSION ISLE", &"port_royal_debtor": "FIND MARA ELLERY BY PORT ROYAL'S WESTERN HOUSES", &"debt_verdict": "DECIDE MARA ELLERY'S DEBT ON PORT ROYAL",
 }
 
 const QUEST_PATHS: Array[String] = [
@@ -106,10 +106,16 @@ func get_status_text() -> String:
 		var left := deadline - world.day_night.completed_cycles
 		if left < 0:
 			return "The catch has spoiled. Return to the fishmonger."
-		return "Deliver before the next world cycle ends (%d cycles left)." % maxi(left, 0)
+		return "Deliver before midnight tomorrow." if left > 0 else "Deliver before midnight tonight."
 	if GameState.campaign_state.is_quest_active(&"counterfeit_scrip"):
 		return "Clues %d/3  •  forged Compact scrip" % clues_found
-	return "Long-vision faction and side contracts remain open across the archipelago."
+	return "The captain's logbook holds the details."
+
+
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _ledger_answers() or can_hear_crew() or _get_callers().any(func(caller: Array) -> bool:
+		return is_instance_valid(caller[0]) and caller[1] and caller[0].visible and _near(caller[0]))
 
 
 func try_interact() -> bool:
@@ -120,12 +126,12 @@ func try_interact() -> bool:
 	_try_grant_treasure_maps()
 
 	# Offers / stages by NPC proximity.
-	if _near(_faction("ledger")):
-		if not _recently_declined(&"rival_informant") and (_can_offer(&"rival_informant") or _stage(&"rival_informant") == &"informant_brief"):
+	if _at_ledger():
+		if _is_offered(&"rival_informant", &"informant_brief"):
 			_offer(&"rival_informant", &"informant_offer", "THE LEDGER",
 				"Someone in my Ring is selling routes to Navy ears. Find the tongue before a cutter finds my dock. You may expose him—or warn him. I will not tell you which serves me better.")
 			return true
-		if not _recently_declined(&"ledger_dye_run") and (_can_offer(&"ledger_dye_run") or _stage(&"ledger_dye_run") == &"dye_brief"):
+		if _is_offered(&"ledger_dye_run", &"dye_brief"):
 			_offer(&"ledger_dye_run", &"dye_offer", "THE LEDGER",
 				"Indigo and cochineal, sealed and lawful-looking. The crate waits on the Tortuga dock, and I pay the moment you move it. If you open the seal, you may not like the truth. If you do not open it, I like you better.")
 			return true
@@ -135,16 +141,20 @@ func try_interact() -> bool:
 	if _near(informant) and _stage(&"rival_informant") in [&"informant_contact", &"informant_choice"]:
 		_open_informant_choice()
 		return true
-	if _near(_faction("kane")):
-		if not _recently_declined(&"counterfeit_scrip") and (_can_offer(&"counterfeit_scrip") or _stage(&"counterfeit_scrip") == &"counterfeit_brief"):
+	# What Kane waits for comes before his next offer; the manifest is FactionChainDirector's.
+	if _stage(&"counterfeit_scrip") == &"counterfeit_choice" and _near(_faction("kane")):
+		_open_counterfeit_choice()
+		return true
+	if _near(_faction("kane")) and _stage(&"the_drowned_manifest") != &"manifest_verdict":
+		if _is_offered(&"counterfeit_scrip", &"counterfeit_brief"):
 			_offer(&"counterfeit_scrip", &"counterfeit_offer", "CHIEF FACTOR ODALYS KANE",
-				"Counterfeit Compact scrip is circulating Port Royal. Three physical marks lead to the forger: a barrel stamp, a ledger scrap, and a press plate. Bring me the trail, then choose whether justice or silence pays better.")
+				"Counterfeit Compact scrip is circulating Port Royal. Three marks lead to the forger: a barrel stamp, a ledger scrap, and a press plate. Bring me the trail, then choose whether justice or silence pays better.")
 			return true
-		if not _recently_declined(&"appraiser_escort") and (_can_offer(&"appraiser_escort") or _stage(&"appraiser_escort") == &"appraiser_brief"):
+		if _is_offered(&"appraiser_escort", &"appraiser_brief"):
 			_offer(&"appraiser_escort", &"appraiser_offer", "CHIEF FACTOR ODALYS KANE",
 				"My appraiser will test trade with Free Captains at Skull Cove. Escort him to Isolde Vale. The fight, if any, is in their words—not your steel.")
 			return true
-		if not _recently_declined(&"kanes_debt_enforcement") and (_can_offer(&"kanes_debt_enforcement") or _stage(&"kanes_debt_enforcement") == &"kane_debt_briefing"):
+		if _is_offered(&"kanes_debt_enforcement", &"kane_debt_briefing"):
 			_offer(&"kanes_debt_enforcement", &"debt_offer", "CHIEF FACTOR ODALYS KANE",
 				"A Port Royal family owes the Compact a lawful debt. The books are clean. Collect in full, or decide that legal and good have parted ways. Speak to the adult who signed—no children on this dock.")
 			return true
@@ -152,23 +162,19 @@ func try_interact() -> bool:
 		quest_manager.progress_objective("kanes_debt_enforcement", "talk", "port_royal_debtor")
 		_open_debt_choice()
 		return true
-	if _stage(&"counterfeit_scrip") == &"counterfeit_clues":
-		for clue in counterfeit_clues:
-			if is_instance_valid(clue) and clue.visible and _near(clue):
-				clue.visible = false
-				clues_found += 1
-				GameState.story_state.set_flag(&"counterfeit_clues_found", clues_found)
-				quest_manager.progress_objective("counterfeit_scrip", "interact", "counterfeit_clues")
-				return true
-	if _stage(&"counterfeit_scrip") == &"counterfeit_choice" and _near(_faction("kane")):
-		_open_counterfeit_choice()
+	var clue := _nearest_clue()
+	if clue:
+		quest_manager.take_item(&"counterfeit_clues", counterfeit_clues, clue)
+		clues_found += 1
+		GameState.story_state.set_flag(&"counterfeit_clues_found", clues_found)
+		quest_manager.progress_objective("counterfeit_scrip", "interact", "counterfeit_clues")
 		return true
 	if (_near(_faction("vale")) or _near(appraiser)) and _stage(&"appraiser_escort") in [&"appraiser_vale", &"appraiser_choice"]:
 		quest_manager.progress_objective("appraiser_escort", "talk", "appraiser_vale")
 		_open_appraiser_choice()
 		return true
 	if _near(ashcroft):
-		if not _recently_declined(&"ashcroft_loyalty") and (_can_offer(&"ashcroft_loyalty") or _stage(&"ashcroft_loyalty") == &"ashcroft_brief"):
+		if _is_offered(&"ashcroft_loyalty", &"ashcroft_brief"):
 			_offer(&"ashcroft_loyalty", &"ashcroft_offer", "COMMODORE GIDEON ASHCROFT",
 				"Voss keeps soft books. I keep hard ones. Tell me: will you hang a Free Captain for a rumor that serves the Crown, or refuse the order and keep your name?")
 			return true
@@ -176,7 +182,7 @@ func try_interact() -> bool:
 			_open_ashcroft_choice()
 			return true
 	if _near(_faction("ilo")):
-		if not _recently_declined(&"clan_rite") and (_can_offer(&"clan_rite") or _stage(&"clan_rite") == &"clan_rite_invite"):
+		if _is_offered(&"clan_rite", &"clan_rite_invite"):
 			_offer(&"clan_rite", &"rite_offer", "MATRIARCH ILO TANOA",
 				"You closed the nursery water when proof was in your hands. Tonight we keep a rite the Crown has never named. You may witness. You may not speak. That is the whole of the honor.")
 			return true
@@ -190,9 +196,9 @@ func try_interact() -> bool:
 		fish_crate.visible = false
 		return true
 	if _near(fish_merchant):
-		if not _recently_declined(&"fish_spoil_run") and (_can_offer(&"fish_spoil_run") or _stage(&"fish_spoil_run") == &"fish_run_accept"):
+		if _is_offered(&"fish_spoil_run", &"fish_run_accept"):
 			_offer(&"fish_spoil_run", &"fish_offer", "PORT ROYAL FISHMONGER",
-				"A perishable crate for Tortuga. If a full world cycle passes, it spoils and I pay nothing. Sail fast.")
+				"A perishable crate for Tortuga. It spoils at midnight tomorrow, and then I pay nothing. Sail fast.")
 			return true
 	if _stage(&"fish_spoil_run") == &"fish_run_deliver" and _near(dye_buyer):
 		# Reuse dye_buyer as Tortuga delivery contact for fish when needed.
@@ -209,13 +215,12 @@ func try_interact() -> bool:
 		quest_manager.progress_objective("ledger_dye_run", "interact", "dye_crate")
 		_open_dye_choice()
 		return true
-	if not _recently_declined(&"crew_loyalty_mediation") and (_can_offer(&"crew_loyalty_mediation") or _stage(&"crew_loyalty_mediation") == &"crew_mediation_start"):
-		if world.player_aboard or _near(_crew_station()):
+	if can_hear_crew():
+		if _stage(&"crew_loyalty_mediation") == &"crew_mediation_choice":
+			_open_crew_choice()
+		else:
 			_offer(&"crew_loyalty_mediation", &"crew_offer", "SHIP'S COMPANY",
 				"Nell wants Navy-born watch discipline. Coop wants free-table mercy for the next starving deckhand. They will not share a mess until you decide.")
-			return true
-	if _stage(&"crew_loyalty_mediation") == &"crew_mediation_choice" and not _recently_declined(&"crew_loyalty_mediation") and (world.player_aboard or _near(_crew_station())):
-		_open_crew_choice()
 		return true
 	return false
 
@@ -227,9 +232,9 @@ func try_rooke_interact() -> bool:
 	var rooke := _rooke()
 	if not is_instance_valid(rooke) or not _near(rooke):
 		return false
-	if not _recently_declined(&"rooke_supply_run") and (_can_offer(&"rooke_supply_run") or _stage(&"rooke_supply_run") == &"rooke_supply_accept"):
+	if _is_offered(&"rooke_supply_run", &"rooke_supply_accept"):
 		_offer(&"rooke_supply_run", &"rooke_offer", "MASTER SHIPWRIGHT ELIZA ROOKE",
-			"Debt settled does not mean empty racks. Fetch the hardwood crate from the outer pier and bring it to my yard. Keeping me stocked keeps your discounts honest.")
+			"Debt settled does not mean empty racks. Fetch the hardwood crate the carters left near the town fountain and bring it to my yard. Keeping me stocked keeps your discounts honest.")
 		return true
 	if _stage(&"rooke_supply_run") == &"rooke_supply_return":
 		quest_manager.progress_objective("rooke_supply_run", "talk", "rooke_supply_return")
@@ -242,6 +247,8 @@ func try_rooke_interact() -> bool:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
+	if dialogue_mode in [&"crew_offer", &"crew_choice"] or _stage(&"crew_loyalty_mediation") != &"":
+		_check_crew()
 	_fail_spoiled_fish_if_needed()
 	_update_prompts()
 
@@ -326,7 +333,9 @@ func _accept_current_offer() -> void:
 				if is_instance_valid(supply_crate):
 					supply_crate.visible = true
 		&"crew_offer":
-			if quest_manager.accept_quest(load("res://src/quests/data/crew_loyalty_mediation.tres") as QuestData):
+			if not _check_crew():
+				return
+			if _stage(&"crew_loyalty_mediation") == &"crew_mediation_start" or quest_manager.accept_quest(load("res://src/quests/data/crew_loyalty_mediation.tres") as QuestData):
 				quest_manager.progress_objective("crew_loyalty_mediation", "talk", "crew_mediation_start")
 				_close()
 				_open_crew_choice()
@@ -462,6 +471,25 @@ func _resolve_dye(deliver_blind: bool) -> void:
 	_show_message("DYE RUN CLOSED", "The Ledger always learns what you did with a seal.")
 
 
+func _both_officers() -> bool:
+	return bool(GameState.story_state.get_flag(&"crew_nell_finch", false)) and bool(GameState.story_state.get_flag(&"crew_coop_barrett", false))
+
+
+func _check_crew() -> bool:
+	if _both_officers():
+		return true
+	if dialogue_mode in [&"crew_offer", &"crew_choice"]:
+		_close()
+	quest_manager.fail_quest("crew_loyalty_mediation")
+	return false
+
+
+func can_hear_crew() -> bool:
+	if world.player_aboard or not _near(_crew_station()) or not _both_officers() or _recently_declined(&"crew_loyalty_mediation"):
+		return false
+	return _can_offer(&"crew_loyalty_mediation") or _stage(&"crew_loyalty_mediation") in [&"crew_mediation_start", &"crew_mediation_choice"]
+
+
 func _open_crew_choice() -> void:
 	dialogue_mode = &"crew_choice"
 	_show("TWO FLAGS ABOARD", "Nell demands Navy-born watch rules. Coop wants the next starving deckhand fed from ship's stores. Someone will leave the table angry.", "",
@@ -469,14 +497,15 @@ func _open_crew_choice() -> void:
 
 
 func _resolve_crew(back_nell: bool) -> void:
+	if not _check_crew() or dialogue_mode != &"crew_choice" or _stage(&"crew_loyalty_mediation") != &"crew_mediation_choice":
+		return
 	if back_nell:
-		GameState.story_state.set_flag(&"crew_nell_loyalty_delta", int(GameState.story_state.get_flag(&"crew_nell_finch_loyalty", 50)) + 12)
-		GameState.story_state.set_flag(&"crew_nell_finch_loyalty", int(GameState.story_state.get_flag(&"crew_nell_finch_loyalty", 50)) + 12)
-		GameState.story_state.set_flag(&"crew_coop_barrett_loyalty", int(GameState.story_state.get_flag(&"crew_coop_barrett_loyalty", 50)) - 8)
+		world.crew_duty_system._adjust_loyalty(&"nell_finch", 12)
+		world.crew_duty_system._adjust_loyalty(&"coop_barrett", -8)
 		_rep(&"navy", 5)
 	else:
-		GameState.story_state.set_flag(&"crew_coop_barrett_loyalty", int(GameState.story_state.get_flag(&"crew_coop_barrett_loyalty", 50)) + 12)
-		GameState.story_state.set_flag(&"crew_nell_finch_loyalty", int(GameState.story_state.get_flag(&"crew_nell_finch_loyalty", 50)) - 8)
+		world.crew_duty_system._adjust_loyalty(&"coop_barrett", 12)
+		world.crew_duty_system._adjust_loyalty(&"nell_finch", -8)
 		_morality(8, "crew_mercy")
 	quest_manager.progress_objective("crew_loyalty_mediation", "choice", "crew_mediation_choice")
 	_show_message("MESS SETTLED", "The watch holds. The mess is quieter. Not kinder.")
@@ -583,6 +612,21 @@ func _recently_declined(quest_id: StringName) -> bool:
 	return _declined_at.has(quest_id) and Time.get_ticks_msec() - int(_declined_at[quest_id]) < DECLINE_COOLDOWN_MSEC
 
 
+func _is_offered(quest_id: StringName, brief: StringName) -> bool:
+	return not _recently_declined(quest_id) and (_can_offer(quest_id) or _stage(quest_id) == brief)
+
+
+## The Ledger stands among the tavern's tables: whichever the player is closer to gets the key.
+func _at_ledger() -> bool:
+	var ledger := _faction("ledger")
+	return _near(ledger) and world.tortuga_hub_director.yields_to(ledger)
+
+
+func _ledger_answers() -> bool:
+	return _at_ledger() and (_is_offered(&"rival_informant", &"informant_brief") or _is_offered(&"ledger_dye_run", &"dye_brief") \
+			or _can_offer(&"ledger_real_identity") or _stage(&"ledger_real_identity") == &"ledger_identity_reveal")
+
+
 func _can_offer(quest_id: StringName) -> bool:
 	if GameState.campaign_state.is_quest_active(quest_id) or GameState.campaign_state.is_quest_complete(quest_id):
 		return false
@@ -608,8 +652,7 @@ func _can_offer(quest_id: StringName) -> bool:
 		&"rooke_supply_run":
 			return bool(GameState.campaign_state.shipyard_unlocked) or GameState.campaign_state.is_quest_complete(&"shipwrights_debt")
 		&"crew_loyalty_mediation":
-			return bool(GameState.story_state.get_flag(&"crew_nell_finch", false)) \
-				and bool(GameState.story_state.get_flag(&"crew_coop_barrett", false))
+			return _both_officers()
 		&"kanes_debt_enforcement":
 			return GameState.campaign_state.is_quest_complete(&"the_drowned_manifest")
 	return false
@@ -666,13 +709,15 @@ func _spawn_actors() -> void:
 
 
 func _restore() -> void:
+	_check_crew()
 	clues_found = int(GameState.story_state.get_flag(&"counterfeit_clues_found", 0))
 	if _stage(&"rival_informant") in [&"informant_contact", &"informant_choice"] and is_instance_valid(informant):
 		informant.visible = true
 	if _stage(&"counterfeit_scrip") == &"counterfeit_clues":
-		for index in counterfeit_clues.size():
-			if is_instance_valid(counterfeit_clues[index]):
-				counterfeit_clues[index].visible = index >= clues_found
+		for clue in counterfeit_clues:
+			if is_instance_valid(clue):
+				clue.visible = true
+		quest_manager.restore_taken_items(&"counterfeit_scrip", &"counterfeit_clues", counterfeit_clues)
 	if _stage(&"rooke_supply_run") == &"rooke_supply_crate" and is_instance_valid(supply_crate):
 		supply_crate.visible = true
 	if _stage(&"ledger_dye_run") in [&"dye_crate", &"dye_choice"] and is_instance_valid(dye_crate):
@@ -685,18 +730,45 @@ func _restore() -> void:
 		port_debtor.visible = true
 
 
-func _update_prompts() -> void:
-	_set_npc(informant, _stage(&"rival_informant") in [&"informant_contact", &"informant_choice"])
-	_set_npc(ashcroft, _can_offer(&"ashcroft_loyalty") or _stage(&"ashcroft_loyalty") != &"")
-	_set_npc(appraiser, _stage(&"appraiser_escort") in [&"appraiser_vale", &"appraiser_choice"])
-	_set_npc(fish_merchant, _can_offer(&"fish_spoil_run") or _stage(&"fish_spoil_run") != &"")
-	_set_npc(dye_buyer, _stage(&"fish_spoil_run") == &"fish_run_deliver" and bool(GameState.story_state.get_flag(&"fish_crate_carried", false)))
-	_set_npc(port_debtor, _stage(&"kanes_debt_enforcement") in [&"port_royal_debtor", &"debt_verdict"])
-	_set_prompt(supply_crate, _stage(&"rooke_supply_run") == &"rooke_supply_crate")
-	_set_prompt(dye_crate, _stage(&"ledger_dye_run") in [&"dye_crate", &"dye_choice"])
-	_set_prompt(fish_crate, _stage(&"fish_spoil_run") == &"fish_run_deliver")
+func _nearest_clue() -> Node3D:
+	if _stage(&"counterfeit_scrip") != &"counterfeit_clues":
+		return null
+	var nearest: Node3D
+	var distance := INTERACT_RANGE
 	for clue in counterfeit_clues:
-		_set_prompt(clue, _stage(&"counterfeit_scrip") == &"counterfeit_clues" and clue.visible)
+		if is_instance_valid(clue) and clue.visible:
+			var gap := world.player.global_position.distance_to(clue.global_position)
+			if gap <= distance:
+				nearest = clue
+				distance = gap
+	return nearest
+
+
+## His own people and crates, each with whether it waits for E now.
+func _get_callers() -> Array:
+	var callers := [
+		[informant, _stage(&"rival_informant") in [&"informant_contact", &"informant_choice"]],
+		[ashcroft, _is_offered(&"ashcroft_loyalty", &"ashcroft_brief") or _stage(&"ashcroft_loyalty") == &"ashcroft_choice"],
+		[appraiser, _stage(&"appraiser_escort") in [&"appraiser_vale", &"appraiser_choice"]],
+		[fish_merchant, _is_offered(&"fish_spoil_run", &"fish_run_accept")],
+		[dye_buyer, _stage(&"fish_spoil_run") == &"fish_run_deliver" and bool(GameState.story_state.get_flag(&"fish_crate_carried", false))],
+		[port_debtor, _stage(&"kanes_debt_enforcement") in [&"port_royal_debtor", &"debt_verdict"]],
+		[supply_crate, _stage(&"rooke_supply_run") == &"rooke_supply_crate"],
+		[dye_crate, _stage(&"ledger_dye_run") in [&"dye_crate", &"dye_choice"]],
+		[fish_crate, _stage(&"fish_spoil_run") == &"fish_run_deliver"]]
+	var nearest := _nearest_clue()
+	for clue in counterfeit_clues:
+		callers.append([clue, clue == nearest])
+	return callers
+
+
+func _update_prompts() -> void:
+	var available: bool = not world.is_key_taken_before(self)
+	for caller: Array in _get_callers():
+		_set_npc(caller[0], available and caller[1])
+		_set_prompt(caller[0], available and caller[1])
+	if _ledger_answers():
+		_set_npc(_faction("ledger"), true)
 
 
 func _set_npc(npc: Node3D, available: bool) -> void:
@@ -705,7 +777,7 @@ func _set_npc(npc: Node3D, available: bool) -> void:
 
 
 func _set_prompt(node: Node3D, available: bool) -> void:
-	if not is_instance_valid(node):
+	if not is_instance_valid(node) or node.has_method("set_interaction_available"):
 		return
 	var prompt := node.get_node_or_null("Prompt") as Label3D
 	if prompt:

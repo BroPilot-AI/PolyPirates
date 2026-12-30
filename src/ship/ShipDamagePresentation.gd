@@ -6,12 +6,15 @@ extends Node3D
 ## share identical readable damage language without per-prefab authoring.
 
 const Rules := preload("res://src/ship/ShipDamageRules.gd")
+## Seconds between two bites of the fire.
+const FIRE_INTERVAL := 2.5
+const MIN_HARMFUL_FIRE := 0.35
 
 var ship: Node
 var damage_stage: int = 0
 var fire_intensity: float = 0.0
 var _target_fire: float = 0.0
-var _fire_tick: float = 2.5
+var _fire_tick: float = FIRE_INTERVAL
 var _fire_emitters: Array[GPUParticles3D] = []
 var _smoke: GPUParticles3D
 var _broken_spar: MeshInstance3D
@@ -30,12 +33,12 @@ func _process(delta: float) -> void:
 		return
 	fire_intensity = move_toward(fire_intensity, _target_fire, delta * (0.32 if _target_fire > fire_intensity else 0.55))
 	_update_particle_strength()
-	if fire_intensity < 0.35 or ship.stats.is_sinking():
-		_fire_tick = 2.5
+	if fire_intensity < MIN_HARMFUL_FIRE or ship.stats.is_sinking():
+		_fire_tick = FIRE_INTERVAL
 		return
 	_fire_tick -= delta
 	if _fire_tick <= 0.0:
-		_fire_tick = 2.5
+		_fire_tick = FIRE_INTERVAL
 		var fire_damage := Rules.fire_damage_per_tick(fire_intensity)
 		if fire_damage > 0:
 			ship.stats.take_damage(fire_damage, self)
@@ -72,7 +75,7 @@ func douse(amount: float) -> void:
 func put_out() -> void:
 	_target_fire = 0.0
 	fire_intensity = 0.0
-	_fire_tick = 2.5
+	_fire_tick = FIRE_INTERVAL
 	_update_particle_strength()
 
 
@@ -80,7 +83,31 @@ func repair_all() -> void:
 	damage_stage = 0
 	_target_fire = 0.0
 	fire_intensity = 0.0
-	_fire_tick = 2.5
+	_fire_tick = FIRE_INTERVAL
+	_apply_stage_visuals()
+	_update_particle_strength()
+
+
+## How long the hull lasts if nobody fights the fire.
+func get_seconds_to_burn() -> float:
+	var size := maxf(fire_intensity, _target_fire)
+	var bite: int = Rules.fire_damage_per_tick(size) - ship.stats.armor
+	if size < MIN_HARMFUL_FIRE or bite <= 0:
+		return INF
+	return ceilf(float(ship.stats.current_hp) / bite) * FIRE_INTERVAL
+
+
+## What the fire grows or dies down to.
+func get_fire_size() -> float:
+	return _target_fire
+
+
+## After a load. A stage below zero goes by the hull.
+func restore(stage: int, fire: float) -> void:
+	damage_stage = clampi(stage, 0, 3) if stage >= 0 else Rules.damage_stage(ship.stats.current_hp, ship.stats.max_hp)
+	_target_fire = clampf(fire, 0.0, 1.0)
+	fire_intensity = _target_fire
+	_fire_tick = FIRE_INTERVAL
 	_apply_stage_visuals()
 	_update_particle_strength()
 

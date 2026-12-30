@@ -352,7 +352,7 @@ func _resolve_hermit(site_id: StringName, entry: Dictionary) -> void:
 	GameState.story_state.set_flag(StringName("minor_hook_done_%s" % String(site_id)), true)
 	GameState.story_state.set_flag(&"hermit_cay_spoken", true)
 	GameState.story_state.adjust_morality(2, "Shared water with the hermit of the cay")
-	_show("THE HERMIT", "He will not take your name. He takes a cask of water and gives one true thing: 'The black-sail wreck was not the first time they left you for dead.'", "Morality nudged  •  memory-adjacent rumor")
+	_show("THE HERMIT", "He will not take your name. He takes a cask of water and gives one true thing: 'The black-sail wreck was not the first time they left you for dead.'", "Morality +2")
 
 
 func _resolve_bottle(site_id: StringName, entry: Dictionary) -> void:

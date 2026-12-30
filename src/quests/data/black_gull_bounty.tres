@@ -7,7 +7,7 @@
 script = ExtResource("2")
 objective_type = "interact"
 target_id = "bounty_board"
-description = "Take the Black Gull contract from Tortuga's physical board."
+description = "Take the Black Gull contract from Tortuga's contract board."
 
 [sub_resource type="Resource" id="target"]
 script = ExtResource("2")

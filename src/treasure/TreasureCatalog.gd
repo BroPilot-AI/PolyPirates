@@ -54,7 +54,7 @@ const MAPS: Dictionary = {
 		"local_offset": Vector3(36.0, 0.0, 22.0),
 		"gold": 300,
 		"loot_item": "clan_pearl_strand",
-		"flavor": "A pearl strand knotted with Tidewatch cord. Cosmetic keepsake, not coin—unless a merchant lies.",
+		"flavor": "A pearl strand knotted with Tidewatch cord. A keepsake, not coin—unless a merchant lies.",
 	},
 }
 

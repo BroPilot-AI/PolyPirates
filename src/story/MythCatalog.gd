@@ -115,6 +115,9 @@ static func resolve_siren(keep_distance: bool) -> Dictionary:
 static func tick_cursed_doubloon() -> bool:
 	## Returns true if coin reappeared.
 	var stage := get_stage(&"cursed_doubloon")
+	if stage == &"resolved":
+		# Saves from before 1.2 still hold the coin after the rite.
+		GameState.remove_item("cursed_doubloon")
 	if stage != &"carried" and stage != &"traced":
 		return false
 	var has_coin := GameState.has_item("cursed_doubloon")
@@ -127,6 +130,7 @@ static func tick_cursed_doubloon() -> bool:
 
 static func banish_doubloon(return_it: bool) -> Dictionary:
 	set_stage(&"cursed_doubloon", &"resolved")
+	GameState.remove_item("cursed_doubloon")
 	if return_it:
 		GameState.story_state.adjust_morality(6, "Returned the cursed doubloon")
 		GameState.gold += 30

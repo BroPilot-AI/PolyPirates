@@ -66,7 +66,7 @@ static func day(officer: StringName) -> void:
 	if pick != &"" and current == &"" and today >= int(story.get_flag(&"watch_next_day", 0)):
 		story.set_flag(WARNING, String(pick))
 		story.set_flag(&"watch_next_day", today + 4)
-		Events.toast_requested.emit("WATCH NEEDED", "%s • E at your flag before dawn or assign a first captain. Your colors are safe." % TurfCatalog.DISTRICTS[pick].name)
+		Events.toast_requested.emit("WATCH NEEDED", "%s • E at your flag before midnight or assign a first captain. Your colors are safe." % TurfCatalog.DISTRICTS[pick].name)
 
 
 static func relief(port: StringName, item: String) -> void:
@@ -88,6 +88,6 @@ static func bonus(id: StringName) -> int:
 
 static func sign_text(id: StringName) -> String:
 	if id == warning():
-		return "Rivals gathering • Defend before dawn"
+		return "Rivals gathering • Defend before midnight"
 	var row := read(id)
 	return "Watch %d  •  Trade %d  •  Loyalty %d" % [row.security, row.prosperity, row.loyalty]

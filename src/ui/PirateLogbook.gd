@@ -103,12 +103,12 @@ const QUEST_STAGE_TEXT := {
 	&"nyx_stance": "Decide how you will approach Nyx and the Mourning Star.",
 	&"ilo_intro": "Hear Matriarch Ilo Tanoa's reef-steward challenge.",
 	&"reef_watch_start": "Find the marked Tidewatch nursery reef.",
-	&"reef_watch_cycle": "Leave the nursery reef untouched for one complete world cycle.",
+	&"reef_watch_cycle": "Leave the nursery reef untouched until midnight has passed.",
 	&"navy_cannonball": "Recover the old Navy signal shot lodged in coral.",
 	&"smuggler_bribe": "Answer the poacher's bribe in Clan waters.",
 	&"ledger_intro": "Meet the Ledger in the Tortuga tavern.",
 	&"ring_crate": "Collect the sealed Ring crate at Tortuga dock.",
-	&"inspect_crate": "Decide whether to open the deliberately vague manifest.",
+	&"inspect_crate": "Decide whether to look inside the crate. Its manifest says very little.",
 	&"resolve_crate": "Deliver the ceremonial goods to the chosen recipient.",
 	&"coldwater_rumor": "Follow the lantern rumor beyond Isla Perdita.",
 	&"kades_log": "Read Captain Kade's salt-warped log aboard the Sable Requiem.",
@@ -155,10 +155,10 @@ const QUEST_STAGE_TEXT := {
 	&"navy_powder_ship": "Disable the HMS Resolute Ember on the Fortaleza–Port Royal lane.",
 	&"powder_ship_fate": "Board the disabled supply ship and decide its fate.",
 	&"kane_manifest_briefing": "Hear Kane's terms for the drowned insurance manifest.",
-	&"drowned_manifest": "Dive below Mansion Isle's eastern shelf and recover the manifest.",
+	&"drowned_manifest": "Dive below Mansion Isle's western shelf and recover the manifest.",
 	&"manifest_verdict": "Return to Kane and decide who receives the exposed routes.",
 	&"voss_corridor_briefing": "Hear Voss's plan for the Crown shipping corridor.",
-	&"crown_signal_beacons": "Inspect the three signal posts along the eastern corridor.",
+	&"crown_signal_beacons": "Inspect the three signal posts on Fortaleza, Port Royal and Mansion Isle.",
 	&"corridor_verdict": "Return to Voss and declare protected passage or a martial cordon.",
 	&"vale_articles_briefing": "Hear Vale's proposal for a Free Captain accord.",
 	&"captains_articles": "Gather marked articles from Tortuga, Skull Cove and Isla Perdita.",
@@ -188,6 +188,8 @@ const MEMORY_NAMES := {
 	&"the_true_wreck": "Voss's grapeshot broke the mooring. You entered the storm to save the crew.",
 }
 
+const PAD_SCROLL := 120.0
+
 var is_open := false
 var current_page: StringName = &"journal"
 var world: WorldGame
@@ -202,9 +204,11 @@ var cargo_detail: Label
 var cargo_action: Button
 var cargo_buttons: Dictionary = {}
 var selected_cargo_item_id: String = ""
+var _shown_goods: Array = []
 var captain_panel: VBoxContainer
 var captain_label: Label
 var stat_buttons: Dictionary = {}
+var _footer: Label
 var _previous_mouse_mode := Input.MOUSE_MODE_CAPTURED
 
 
@@ -221,6 +225,31 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if is_open and WorldMapUI.someone_talks(self):
 		close()
+	elif is_open:
+		_follow_world()
+
+
+## A payday, a catch or a finished errand changes the open page.
+func _follow_world() -> void:
+	var text := _build_page_text(current_page)
+	if body.text != text:
+		body.text = text
+		morality_gauge.value = GameState.story_state.morality
+		_refresh_captain_panel()
+	if current_page != &"cargo" or _shown_goods == _get_goods():
+		return
+	var held := get_viewport().gui_get_focus_owner()
+	var held_item: Variant = cargo_buttons.find_key(held)
+	_refresh_cargo_controls()
+	if held_item != null and cargo_buttons.has(held_item):
+		(cargo_buttons[held_item] as Button).grab_focus()
+	elif held_item != null or (held == cargo_action and not cargo_action.visible):
+		(tab_buttons[current_page] as Button).grab_focus()
+
+
+## What the list of goods shows of each one.
+func _get_goods() -> Array:
+	return GameState.get_inventory().items.map(func(stack) -> Array: return [stack.item_id, stack.quantity, _is_in_hand(stack.item_id)])
 
 
 func _input(event: InputEvent) -> void:
@@ -234,13 +263,27 @@ func _input(event: InputEvent) -> void:
 	if InputBindings.pressed_once(event, &"toggle_inventory") and (is_open or not (get_tree().paused or WorldMapUI.someone_talks(self))):
 		toggle()
 		get_viewport().set_input_as_handled()
-	elif is_open and event.is_action_pressed("ui_cancel"):
+	elif is_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause")):
 		close()
+		get_viewport().set_input_as_handled()
+	elif is_open and event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
 		get_viewport().set_input_as_handled()
 
 
+## The D-pad presses that found no button to go to. They scroll the page, and must not
+## open the chart or the crew over it.
+func _shortcut_input(event: InputEvent) -> void:
+	if not is_open or not event is InputEventJoypadButton:
+		return
+	if event.is_action_pressed("ui_down"):
+		body.get_v_scroll_bar().value += PAD_SCROLL
+	elif event.is_action_pressed("ui_up"):
+		body.get_v_scroll_bar().value -= PAD_SCROLL
+	get_viewport().set_input_as_handled()
+
+
 func open() -> void:
-	PolishAudio.play_ui_click()
+	PolishAudio.play_page_turn()
 	var crew := get_node_or_null("../CrewDutySystem") as CrewDutySystem
 	if crew:
 		crew.close_management()
@@ -252,10 +295,12 @@ func open() -> void:
 	show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	select_page(&"cargo")
+	_footer.text = "%s / ESC close  •  Your log updates as the world changes" % SettingsService.get_binding_text(&"toggle_inventory")
+	(tab_buttons[current_page] as Button).grab_focus()
 
 
 func close() -> void:
-	PolishAudio.play_ui_click()
+	PolishAudio.play_page_turn()
 	is_open = false
 	hide()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if WorldMapUI.someone_talks(self) else _previous_mouse_mode
@@ -375,6 +420,9 @@ func activate_selected_cargo_item() -> bool:
 	body.text = _cargo_text()
 	_refresh_cargo_controls()
 	cargo_detail.text += result
+	# The last one is used up, and its button with it.
+	if not cargo_action.visible:
+		(tab_buttons[current_page] as Button).grab_focus()
 	return true
 
 
@@ -464,6 +512,7 @@ func _build_interface() -> void:
 	column.add_child(cargo_controls)
 	var cargo_scroll := ScrollContainer.new()
 	cargo_scroll.custom_minimum_size = Vector2(440.0, 150.0)
+	cargo_scroll.follow_focus = true
 	cargo_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cargo_controls.add_child(cargo_scroll)
 	cargo_list = VBoxContainer.new()
@@ -487,11 +536,10 @@ func _build_interface() -> void:
 	cargo_action.pressed.connect(activate_selected_cargo_item)
 	detail_column.add_child(cargo_action)
 
-	var footer := Label.new()
-	footer.text = "I / ESC close  •  Your log updates as the world changes"
-	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer.add_theme_font_size_override("font_size", 15)
-	column.add_child(footer)
+	_footer = Label.new()
+	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_footer.add_theme_font_size_override("font_size", 15)
+	column.add_child(_footer)
 	cargo_controls.hide()
 
 
@@ -542,6 +590,8 @@ func _build_page_text(page_id: StringName) -> String:
 func _stage_description(quest_id: StringName, stage: StringName) -> String:
 	if stage == &"nursery_nets":
 		return "Cut the three shore stakes southeast of Ilo (%d/3)." % int(GameState.story_state.get_flag(&"nursery_nets_destroyed", 0))
+	if stage == &"resolve_crate" and world and world.faction_quest_director:
+		return world.faction_quest_director.get_crate_task()
 	if QUEST_STAGE_TEXT.has(stage):
 		return QUEST_STAGE_TEXT[stage]
 	if LongVisionDirector.STAGE_HINTS.has(stage):
@@ -557,9 +607,9 @@ func _stage_description(quest_id: StringName, stage: StringName) -> String:
 				var job: Dictionary = catalogue[island]
 				if job.quest_id != quest_id:
 					continue
-				var place := "Tidewatch Isle" if island == &"cannibal_cay" else String(island).capitalize()
+				var place := IslandBiomeCatalog.shown_name(island)
 				if stage == job.target:
-					return "%s Look for the marked chest on %s." % [data.description, place]
+					return "%s Find the %s on %s." % [data.description, String(job.target).split("_", true, 1)[1].replace("_", " "), place]
 				return "Speak to %s on %s." % [job.resident, place]
 		if not data.description.is_empty():
 			return data.description
@@ -573,7 +623,7 @@ func _journal_text() -> String:
 	if not missing.is_empty():
 		lines.append("BRING THEM HOME • %s crew. Sail within 70 m of a trading brig for 20 seconds and escort it into Port Royal or Mansion Isle." % missing.capitalize())
 	if warning != &"":
-		lines.append("DEFEND %s • E at your mast before dawn. A fit first captain covers for you. Only income is at risk." % String(TurfCatalog.DISTRICTS[warning].name).to_upper())
+		lines.append("DEFEND %s • E at your mast before midnight. A fit first captain covers for you. Only income is at risk." % String(TurfCatalog.DISTRICTS[warning].name).to_upper())
 	var earned_title := String(GameState.story_state.get_flag(&"captains_log_title", ""))
 	if not earned_title.is_empty():
 		lines.append("TITLE — %s" % earned_title.to_upper())
@@ -602,10 +652,10 @@ func _journal_text() -> String:
 		lines.append_array(captains)
 	var contract_id := String(GameState.story_state.get_flag(&"rotating_contract_active", ""))
 	if not contract_id.is_empty():
-		var progress := int(GameState.story_state.get_flag(&"rotating_contract_progress", 0))
+		var posting := RotatingContractSystem.Catalog.get_contract(StringName(contract_id))
 		lines.append("")
 		lines.append("HARBOR POSTING")
-		lines.append("• %s — progress %d" % [contract_id.replace("_", " ").capitalize(), progress])
+		lines.append("• %s — %d/%d" % [posting.get("title", contract_id), RotatingContractSystem.get_progress(), int(posting.get("amount", 1))])
 	var met := int(GameState.story_state.get_flag(LandEncounterCatalog.COUNT_FLAG, 0))
 	if met > 0:
 		var last_met := StringName(GameState.story_state.get_flag(LandEncounterCatalog.MET_FLAG, &""))
@@ -642,6 +692,7 @@ func _refresh_cargo_controls() -> void:
 	for child in cargo_list.get_children():
 		child.queue_free()
 	cargo_buttons.clear()
+	_shown_goods = _get_goods()
 	var stacks: Array = GameState.get_inventory().items
 	for stack in stacks:
 		var data := ItemDatabase.get_item(stack.item_id)
@@ -683,7 +734,13 @@ func _standing_text() -> String:
 
 
 func _fleet_text() -> String:
-	var lines: Array[String] = ["OWNED VESSELS"]
+	var lines: Array[String] = []
+	var temporary: bool = world and is_instance_valid(world.commandeered_prize) and world.player_ship == world.commandeered_prize
+	if temporary:
+		lines.append("• %s  [ACTIVE]" % world.commandeered_prize.ship_name)
+		lines.append("  Hull: %d  •  Deliver to Rooke to register" % world.commandeered_prize.stats.current_hp)
+		lines.append("")
+	lines.append("OWNED VESSELS")
 	for ship_id in GameState.campaign_state.get_owned_fleet_ship_ids():
 		var label := "Starter Sloop"
 		if ship_id != &"starter_sloop":
@@ -695,6 +752,9 @@ func _fleet_text() -> String:
 			label = "%s — %s" % [custom_name, label]
 		var active: bool = GameState.campaign_state.active_prize_ship == ship_id or (ship_id == &"starter_sloop" and GameState.campaign_state.active_prize_ship == &"")
 		var hull := int(record.get("current_hp", -1))
+		active = active and not temporary
+		if world:
+			hull = world.fleet_hull(ship_id, hull)
 		lines.append("• %s%s" % [label, "  [ACTIVE]" if active else ""])
 		lines.append("  Hull: %s  •  Modules: %d" % ["uninspected" if hull < 0 else str(hull), GameState.campaign_state.get_fleet_ship_modules(ship_id).size()])
 	lines.append("")

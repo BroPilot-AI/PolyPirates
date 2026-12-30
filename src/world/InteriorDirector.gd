@@ -47,6 +47,7 @@ var _active: Dictionary = {}
 func setup(owner_world: WorldGame) -> void:
 	world = owner_world
 	_build_dialogue()
+	Events.regional_day.connect(_show_new_prices, CONNECT_DEFERRED)
 	_prepare_all()
 	_seat_world_vendors()
 	call_deferred("_spawn_keepers")
@@ -153,6 +154,8 @@ func interior_count() -> int:
 
 
 func _process(_delta: float) -> void:
+	if dialogue_open and StringName(_active.get("mode", &"")) == &"shop":
+		_show_moved_prices()
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
 	if dialogue_open and _active.has("stand"):
@@ -169,7 +172,7 @@ func _process(_delta: float) -> void:
 		var role := StringName(entry.get("role", &""))
 		if entry == occupied and role in [&"shop", &"tavern"]:
 			prompt.text = "%s\n%s" % [_label_for(role), _service_hint(role)]
-			prompt.visible = not dialogue_open and not bool(entry.get("vendor", false))
+			prompt.visible = not dialogue_open and not bool(entry.get("vendor", false)) and not world.is_key_taken_before(self)
 		elif entry == nearby:
 			prompt.text = "%s\nWALK IN" % _label_for(role)
 			prompt.visible = not dialogue_open
@@ -552,27 +555,51 @@ func _open_shop(entry: Dictionary) -> void:
 	_refresh_shop("Coin on the counter. Goods on the table.")
 
 
-func _refresh_shop(status: String) -> void:
+## The stocks move overnight, and the prices with them.
+func _show_new_prices() -> void:
+	if dialogue_open and StringName(_active.get("mode", &"")) == &"shop":
+		_refresh_shop("A new day. New prices on the counter.")
+
+
+## As at the stalls: he sees a price that has moved before he pays it.
+func _show_moved_prices() -> bool:
+	if _active.get("board") == _board():
+		return false
+	_refresh_shop("New prices on the counter.")
+	return true
+
+
+func _board() -> PackedStringArray:
 	var goods: Array = _active.get("goods", [])
 	var island_id := StringName(_active.get("island_id", &""))
 	var lines: PackedStringArray = []
-	var choices: Array[String] = []
 	for i in goods.size():
 		var item_id := String(goods[i])
 		var price := StallCat.list_price(item_id, island_id)
 		var tag := "  ·  CONTRABAND" if StallCat.is_illegal(item_id) else ""
 		lines.append("%d  %s  %dG%s" % [i + 1, ItemDatabase.get_item_name(item_id), price, tag])
-		choices.append("%d  %s" % [i + 1, ItemDatabase.get_item_name(item_id).to_upper()])
+	return lines
+
+
+func _refresh_shop(status: String) -> void:
+	var goods: Array = _active.get("goods", [])
+	var board := _board()
+	_active["board"] = board
+	var choices: Array[String] = []
+	for i in goods.size():
+		choices.append("%d  %s" % [i + 1, ItemDatabase.get_item_name(String(goods[i])).to_upper()])
 	choices.append("4  SELL FROM THE HOLD")
 	dialogue_panel.show_message(
 		"SHOP COUNTER",
-		"\n".join(lines) + "\n\n" + status,
+		"\n".join(board) + "\n\n" + status,
 		"Treasury %dG  •  %s  •  Esc leave" % [GameState.gold, ShipStats.hold_label()],
 		choices,
 	)
 
 
 func _buy(item_id: String) -> void:
+	if _show_moved_prices():
+		return
 	var island_id := StringName(_active.get("island_id", &""))
 	var result: Dictionary = StallCat.buy(item_id, island_id)
 	if bool(result.get("ok", false)):
@@ -581,6 +608,8 @@ func _buy(item_id: String) -> void:
 		_refresh_shop("Not enough coin.")
 	elif String(result.get("reason", "")) == "hold":
 		_refresh_shop(ShipStats.HOLD_FULL)
+	elif String(result.get("reason", "")) == "stock":
+		_refresh_shop("Sold out. Try after the next delivery or after midnight.")
 	else:
 		_refresh_shop("The keeper shakes their head.")
 

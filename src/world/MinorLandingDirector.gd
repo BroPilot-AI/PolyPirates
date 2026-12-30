@@ -142,7 +142,7 @@ func _open(island_id: StringName) -> void:
 		extra = "  •  %s x%d" % [ItemDatabase.get_item_name(String(result.item)), int(result.get("qty", 1))]
 	dialogue_panel.show_message(
 		title.to_upper(),
-		"The landing pays. Come back after a full day and the cache will have grown a new layer.",
+		"The landing pays. Come back after midnight and the cache will have grown a new layer.",
 		"+%dG%s  •  [Enter] leave" % [int(result.get("gold", 0)), extra],
 	)
 

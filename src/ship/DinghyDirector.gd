@@ -51,6 +51,12 @@ func try_interact() -> bool:
 	return false
 
 
+## E goes to the dinghy first, so nothing beside it may name the key.
+func takes_interact() -> bool:
+	return is_instance_valid(world.player_ship) \
+		and (aboard_dinghy or (world.player_aboard and world.player_ship.is_anchored) or can_board())
+
+
 func can_board() -> bool:
 	return (not aboard_dinghy and not world.player_aboard and is_instance_valid(dinghy)
 		and not (world.harbor_craft_director and world.harbor_craft_director.is_active())
@@ -66,7 +72,7 @@ func get_save_state() -> Dictionary:
 	if not is_instance_valid(dinghy_body):
 		return {}
 	return {"position": dinghy_body.global_position, "heading": dinghy_body.global_rotation.y,
-		"rowing": aboard_dinghy, "dinghy_hp": dinghy_hp}
+		"rowing": aboard_dinghy, "dinghy_hp": dinghy_hp, "row_stamina": row_stamina}
 
 
 func restore(state: Dictionary) -> void:
@@ -74,6 +80,7 @@ func restore(state: Dictionary) -> void:
 		return
 	_build_dinghy(state["position"])
 	dinghy_hp = state.get("dinghy_hp", DINGHY_MAX_HP)
+	row_stamina = state.get("row_stamina", MAX_ROW_STAMINA)
 	dinghy_body.global_rotation.y = state["heading"]
 	if state["rowing"]:
 		_seating_rower = true
@@ -96,8 +103,9 @@ func _process(delta: float) -> void:
 		if is_instance_valid(dinghy_body):
 			dinghy_body.global_position.y = 0.15 + Ocean.surface_at(dinghy_body, dinghy_body.global_position)
 		return
-	var throttle := Input.get_axis("move_back", "move_forward")
-	var steer := Input.get_axis("move_right", "move_left")
+	var reading: bool = is_instance_valid(world.player) and world.player.is_reading()
+	var throttle := 0.0 if reading else Input.get_axis("move_back", "move_forward")
+	var steer := 0.0 if reading else Input.get_axis("move_right", "move_left")
 	var can_pull := row_stamina > 1.0
 	var target_speed := throttle * ROW_SPEED * (1.0 if can_pull else 0.35)
 	forward_speed = move_toward(forward_speed, target_speed, delta * (5.2 if absf(target_speed) > absf(forward_speed) else 3.0))

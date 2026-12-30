@@ -369,6 +369,7 @@ func _start_attack(target: Node3D) -> void:
 	var attack_name: StringName = &"sword_slash_inward" if _attack_alternator else &"sword_slash_outward"
 	if animation_player and animation_player.has_animation(attack_name):
 		animation_player.play(attack_name, 0.07, 1.15)
+	Events.enemy_blade_swung.emit(global_position + Vector3.UP * 1.3)
 	await get_tree().create_timer(attack_hit_delay).timeout
 	if attack_id != _attack_id:
 		return
@@ -400,6 +401,7 @@ func _land_blow(target: Node3D) -> void:
 		target.take_melee_hit(attack_damage, self)
 	else:
 		target.take_damage(attack_damage, self)
+		Events.blades_met.emit(target.global_position + Vector3.UP * 1.3)
 
 
 func _fire_musket(target: Node3D) -> void:

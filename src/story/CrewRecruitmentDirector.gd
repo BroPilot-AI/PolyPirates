@@ -15,7 +15,6 @@ const RECRUIT_MISSIONS: Dictionary = {
 	&"coop_barrett": {"quest_id": &"a_cooks_share", "name": "Coop Barrett", "role": &"cook", "wage": 20, "loyalty": 65},
 	&"nyx_marrow": {"quest_id": &"nyxs_captains_oath", "name": "Nyx Marrow", "role": &"first_captain", "wage": 50, "loyalty": 70, "character": "Character_Female_Wench_01", "look": &"nyx"},
 }
-const FISH_RATIONS: Array[String] = ["blue_tang", "clownfish", "red_snapper", "parrot_fish", "coral_grouper", "puffer", "tuna", "black_lion_fish", "anglerfish", "swordfish"]
 
 var world: WorldGame
 var quest_manager: QuestManager
@@ -53,6 +52,8 @@ func request_recruitment(recruit_id: StringName) -> String:
 		return "%s is already in your company." % entry.name
 	if recruit_id == &"nell_finch" and GameState.story_state.get_morality_tier() == &"dreaded":
 		return "Nell will not bind her family to a captain the ports call Dreaded."
+	if recruit_id == &"nyx_marrow" and PrizeCaptainOutcomes.is_nyx_lost():
+		return "Nyx Marrow's notice is torn down. You settled her fate aboard the Mourning Star."
 	if recruit_id == &"nyx_marrow" and not _nyx_is_eligible():
 		return "Nyx's private notice appears only after you tell her the wreck's truth and offer redemption."
 	var quest_id := StringName(entry.quest_id)
@@ -65,6 +66,25 @@ func request_recruitment(recruit_id: StringName) -> String:
 	return _mission_start_text(recruit_id)
 
 
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _get_nearest_recruit() != &""
+
+
+## The one recruit who shows the key and answers it.
+func _get_nearest_recruit() -> StringName:
+	var nearest := &""
+	var best := INF
+	for recruit_id: StringName in recruits:
+		if not _near_recruit(recruit_id):
+			continue
+		var distance: float = world.player.global_position.distance_to((recruits[recruit_id] as Node3D).global_position)
+		if distance < best:
+			best = distance
+			nearest = recruit_id
+	return nearest
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
@@ -74,12 +94,10 @@ func try_interact() -> bool:
 	if _try_mission_prop(&"nyx_oath_token", &"nyxs_captains_oath"):
 		_show("THE OLD CAPTAIN'S TOKEN", "Salt has blackened the token, but both names remain: yours and Nyx's, struck at equal depth.", "Bring it to Nyx in Tortuga.")
 		return true
-	if _near_recruit(&"nell_finch"):
-		return _interact_nell()
-	if _near_recruit(&"coop_barrett"):
-		return _interact_coop()
-	if _near_recruit(&"nyx_marrow"):
-		return _interact_nyx()
+	match _get_nearest_recruit():
+		&"nell_finch": return _interact_nell()
+		&"coop_barrett": return _interact_coop()
+		&"nyx_marrow": return _interact_nyx()
 	return false
 
 
@@ -107,7 +125,7 @@ func get_objective_text() -> String:
 
 
 func get_status_text() -> String:
-	return "Named crew earn a berth through loyalty, history and a real personal mission."
+	return "Finish this and there is a new hand aboard."
 
 
 func _interact_nell() -> bool:
@@ -147,7 +165,7 @@ func _interact_nyx() -> bool:
 		_recruit(&"nyx_marrow")
 		_show("NYX MARROW — FIRST CAPTAIN", "Nyx closes her hand over the old token. ‘Beside you, then. My ship, my judgment, your fleet—and no more useful lies.’", "Nyx joins with 70 loyalty and a 50g wage.")
 		return true
-	_show("NYX MARROW", "‘Truth made conversation possible. It did not make me anyone's subordinate. Find the token we struck before the wreck.’", "Her mission requires the truth and the redeeming stance.")
+	_show("NYX MARROW", "‘Truth made conversation possible. It did not make me anyone's subordinate. Find the token we struck before the wreck.’", "Search the first wreck for the token, then bring it to Nyx.")
 	return true
 
 
@@ -164,7 +182,7 @@ func _take_ration() -> String:
 	if GameState.has_item("food"):
 		GameState.remove_item("food", 1)
 		return "food"
-	for fish_id in FISH_RATIONS:
+	for fish_id in ItemDatabase.get_items_by_type("fish"):
 		if GameState.has_item(fish_id):
 			GameState.remove_item(fish_id, 1)
 			return fish_id
@@ -193,7 +211,7 @@ func _spawn_recruits() -> void:
 
 func _spawn_mission_props() -> void:
 	mission_props[&"nell_debt_writ"] = _spawn_prop("NellDebtWrit", WRIT_SCENE, _ground_point(&"fortaleza", Vector3(8.0, 0.0, -5.0)), "NELL'S DEBT WRIT\n[E] TAKE")
-	mission_props[&"nyx_oath_token"] = _spawn_prop("NyxOathToken", TOKEN_SCENE, _ground_point(&"port_royal", Vector3(-13.0, 0.0, -7.0)), "OLD CAPTAIN'S TOKEN\n[E] RECOVER")
+	mission_props[&"nyx_oath_token"] = _spawn_prop("NyxOathToken", TOKEN_SCENE, _ground_point(&"port_royal", Vector3(36.5, 0.0, 14.0)), "OLD CAPTAIN'S TOKEN\n[E] RECOVER")
 
 
 func _spawn_prop(node_name: String, scene: PackedScene, position: Vector3, prompt_text: String) -> Node3D:
@@ -216,12 +234,13 @@ func _spawn_prop(node_name: String, scene: PackedScene, position: Vector3, promp
 func _process(_delta: float) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
+	var nearest := &"" if dialogue_open or world.is_key_taken_before(self) else _get_nearest_recruit()
 	for recruit_id: StringName in recruits:
 		var recruit := recruits[recruit_id] as StoryNPC
 		if is_instance_valid(recruit):
 			var gone := _has_left(recruit_id)
 			recruit.visible = not gone or (dialogue_open and recruit_id == _joining_recruit)
-			recruit.set_interaction_available(not gone and not dialogue_open and _near(recruit))
+			recruit.set_interaction_available(recruit_id == nearest)
 	for target_id in mission_props:
 		var prop := mission_props[target_id] as Node3D
 		var prompt := prop.get_node_or_null("Prompt") as Label3D if is_instance_valid(prop) else null
@@ -241,7 +260,8 @@ func _near_recruit(recruit_id: StringName) -> bool:
 ## Joined the crew, or left it again: no longer waits ashore.
 func _has_left(recruit_id: StringName) -> bool:
 	return bool(GameState.story_state.get_flag(StringName("crew_%s" % recruit_id), false)) \
-			or bool(GameState.story_state.get_flag(StringName("crew_%s_departed" % recruit_id), false))
+			or bool(GameState.story_state.get_flag(StringName("crew_%s_departed" % recruit_id), false)) \
+			or (recruit_id == &"nyx_marrow" and PrizeCaptainOutcomes.is_nyx_lost())
 
 
 func _near(node: Node3D) -> bool:

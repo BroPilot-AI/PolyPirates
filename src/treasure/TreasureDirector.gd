@@ -205,6 +205,7 @@ func _work_dig(delta: float) -> void:
 	_heap.scale = Vector3.ONE * HEAP_SCALE * _dig_time / DIG_SECONDS
 	for moment in DIG_SOUNDS:
 		if before < moment and _dig_time >= moment:
+			PolishAudio.play_effect(&"dig", target_position, -4.0, 0.85)
 			Events.player_footstep.emit(target_position, &"sand", 1.0)
 	if _dig_time >= DIG_SECONDS:
 		motion.stop_activity()
@@ -233,6 +234,7 @@ func _dig_treasure() -> bool:
 func _show_opened_chest() -> void:
 	if not is_instance_valid(target_site):
 		return
+	PolishAudio.play_effect(&"chest", target_position, -4.0)
 	for child in target_site.get_children():
 		if child != _heap:
 			child.queue_free()

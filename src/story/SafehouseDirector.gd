@@ -12,6 +12,8 @@ const SIGN_SCENE := preload("res://Assets/models/props/notice_board.tscn")
 ## Buries the post feet so a board never floats on a slope.
 const BOARD_SINK := 0.09
 const INTERACT_RANGE := 3.8
+## The only board with a clerk who takes cargo.
+const CARGO_TOWN := "PORT ROYAL"
 
 var world: WorldGame
 var loft: Node3D
@@ -28,6 +30,10 @@ var dialogue_panel: DialoguePanel
 var dialogue_open := false
 var dialogue_mode: StringName = &""
 var _active_stash_key: StringName = &"safehouse_stash_gold"
+## The purse as the open chest shows it.
+var _shown_purse := 0
+## The postings on the open board. The day may turn while he reads.
+var _posted: Array[StringName] = []
 
 
 func setup(owner_world: WorldGame) -> void:
@@ -48,34 +54,43 @@ func is_tortuga_unlocked() -> bool:
 		or bool(GameState.story_state.get_flag(&"safehouse_tortuga", false))
 
 
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _get_nearest_place() != null
+
+
+## The one place that shows its key and answers it.
+func _get_nearest_place() -> Node3D:
+	var places: Array[Node3D] = [notice_board, tortuga_notice]
+	if is_tortuga_unlocked():
+		places.append_array([tortuga_rest, tortuga_chest, tortuga_keeper])
+	if is_unlocked():
+		places.append_array([rest_marker, chest, caretaker])
+	var nearest: Node3D = null
+	for place in places:
+		if _near(place) and (nearest == null or _get_distance(place) < _get_distance(nearest)):
+			nearest = place
+	return nearest
+
+
+func _get_distance(place: Node3D) -> float:
+	return world.player.global_position.distance_to(place.global_position)
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
-	if _near(notice_board) or _near(tortuga_notice):
-		_open_notice_board()
-		return true
-	if is_tortuga_unlocked():
-		if _near(tortuga_rest):
-			_rest_at(&"tortuga")
-			return true
-		if _near(tortuga_chest):
-			_open_chest(&"safehouse_tortuga_stash")
-			return true
-		if _near(tortuga_keeper):
-			_talk_tortuga_keeper()
-			return true
-	if not is_unlocked():
-		return false
-	if _near(rest_marker):
-		_rest_at(&"port_royal")
-		return true
-	if _near(chest):
-		_open_chest(&"safehouse_stash_gold")
-		return true
-	if _near(caretaker):
-		_talk_caretaker()
-		return true
-	return false
+	match _get_nearest_place():
+		null: return false
+		notice_board: _open_notice_board(CARGO_TOWN)
+		tortuga_notice: _open_notice_board("TORTUGA")
+		tortuga_rest: _rest_at(&"tortuga")
+		tortuga_chest: _open_chest(&"safehouse_tortuga_stash")
+		tortuga_keeper: _talk_tortuga_keeper()
+		rest_marker: _rest_at(&"port_royal")
+		chest: _open_chest(&"safehouse_stash_gold")
+		caretaker: _talk_caretaker()
+	return true
 
 
 func is_active() -> bool:
@@ -102,24 +117,24 @@ func get_status_text() -> String:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
+	# Wages at midnight change the purse while the chest stands open.
+	if dialogue_open and dialogue_mode == &"chest" and _shown_purse != GameState.gold:
+		_open_chest(_active_stash_key)
 	var unlocked := is_unlocked()
+	var nearest: Node3D = null if world.is_key_taken_before(self) else _get_nearest_place()
 	if is_instance_valid(loft):
 		loft.visible = unlocked
 	if is_instance_valid(caretaker):
 		caretaker.visible = unlocked
-		caretaker.set_interaction_available(unlocked and _near(caretaker) and not dialogue_open)
-	_set_prompt(rest_marker, unlocked and _near(rest_marker))
-	_set_prompt(chest, unlocked and _near(chest))
-	_set_prompt(notice_board, _near(notice_board) and not dialogue_open)
-	_set_prompt(tortuga_notice, _near(tortuga_notice) and not dialogue_open)
+		caretaker.set_interaction_available(caretaker == nearest and not dialogue_open)
+	for place: Node3D in [rest_marker, chest, notice_board, tortuga_notice, tortuga_rest, tortuga_chest]:
+		_set_prompt(place, place == nearest)
 	var t_unlocked := is_tortuga_unlocked()
 	if is_instance_valid(tortuga_loft):
 		tortuga_loft.visible = t_unlocked
 	if is_instance_valid(tortuga_keeper):
 		tortuga_keeper.visible = t_unlocked
-		tortuga_keeper.set_interaction_available(t_unlocked and _near(tortuga_keeper) and not dialogue_open)
-	_set_prompt(tortuga_rest, t_unlocked and _near(tortuga_rest))
-	_set_prompt(tortuga_chest, t_unlocked and _near(tortuga_chest))
+		tortuga_keeper.set_interaction_available(tortuga_keeper == nearest and not dialogue_open)
 
 
 func _rest_at(site: StringName) -> void:
@@ -138,37 +153,42 @@ func _rest_at(site: StringName) -> void:
 
 func _open_chest(stash_key: StringName) -> void:
 	_active_stash_key = stash_key
+	_shown_purse = GameState.gold
+	var stash := int(GameState.story_state.get_flag(stash_key, 0))
 	dialogue_open = true
 	dialogue_mode = &"chest"
 	dialogue_panel.show_message(
 		"LOFT CHEST",
 		"A locked oak box under the bed. Deposit 50G to grow the stash, or withdraw everything if you need the coin.",
-		"Stash %dG  •  purse %dG" % [int(GameState.story_state.get_flag(stash_key, 0)), GameState.gold],
-		["1  DEPOSIT 50G", "2  WITHDRAW ALL", "3  LEAVE"]
+		"Stash %dG  •  purse %dG" % [stash, GameState.gold],
+		["1  DEPOSIT 50G" if GameState.gold >= 50 else "1  50G NEEDED TO DEPOSIT", "2  WITHDRAW ALL" if stash > 0 else "2  NOTHING TO WITHDRAW", "3  LEAVE"]
 	)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _open_notice_board() -> void:
+func _open_notice_board(town: String) -> void:
+	var title := "%s NOTICE BOARD" % town
 	var hub = world.get_node_or_null("TortugaHubDirector")
 	var contracts = hub.rotating_contracts if hub and hub.get("rotating_contracts") != null else null
 	if contracts == null:
-		_show("PORT ROYAL NOTICE BOARD", "The clerk has not posted the day's work yet.", "Come back when the ink is dry.")
+		_show(title, "The clerk has not posted the day's work yet.", "Come back when the ink is dry.")
 		return
 	if contracts.get_active_id() != &"":
-		_open_active_posting(contracts)
+		_open_active_posting(contracts, title, town == CARGO_TOWN and contracts.can_turn_in_shipping())
 		return
 	var rotation: Array = contracts.get_rotation()
 	var choices: Array[String] = []
 	var body_lines: Array[String] = []
+	_posted.clear()
 	for index in mini(3, rotation.size()):
 		var entry: Dictionary = rotation[index]
 		choices.append("%d  %s (%dG)" % [index + 1, String(entry.title), int(entry.reward)])
 		body_lines.append("%s — %s" % [String(entry.title), String(entry.summary)])
+		_posted.append(StringName(entry.id))
 	dialogue_mode = &"notices"
 	dialogue_open = true
 	dialogue_panel.show_message(
-		"PORT ROYAL NOTICE BOARD",
+		title,
 		"\n".join(body_lines) if not body_lines.is_empty() else "No postings.",
 		contracts.get_status_text(),
 		choices
@@ -176,20 +196,31 @@ func _open_notice_board() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _open_active_posting(contracts: RotatingContractSystem) -> void:
-	if contracts.try_turn_in_shipping():
-		_show("CONTRACT PAID", "Cargo accepted and the posting is struck.", "[Enter] Leave")
-		return
-	dialogue_mode = &"posting"
+func _open_active_posting(contracts: RotatingContractSystem, title: String, can_deliver: bool) -> void:
+	var choices: Array[String] = ["ABANDON THIS POSTING", "KEEP IT"]
+	if can_deliver:
+		var entry := contracts.get_active_entry()
+		choices.push_front("HAND OVER %d %s" % [int(entry.amount), ItemDatabase.get_item_name(String(entry.target)).to_upper()])
+	for index in choices.size():
+		choices[index] = "%d  %s" % [index + 1, choices[index]]
+	dialogue_mode = &"delivery" if can_deliver else &"posting"
 	dialogue_open = true
-	dialogue_panel.show_message("PORT ROYAL NOTICE BOARD", contracts.get_status_text(), "Abandoning it forfeits the pay.", ["1  ABANDON THIS POSTING", "2  KEEP IT"])
+	dialogue_panel.show_message(title, contracts.get_active_text(), "Abandoning it forfeits the pay.", choices)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _answer_active_posting(abandon: bool) -> void:
+## A board that takes his cargo has the hand-over first, before abandon and keep.
+func _answer_active_posting(index: int) -> void:
+	var answer := index if dialogue_mode == &"delivery" else index + 1
 	var hub = world.get_node_or_null("TortugaHubDirector")
-	if not abandon or hub == null or hub.get("rotating_contracts") == null:
+	if answer > 1 or hub == null or hub.get("rotating_contracts") == null:
 		_close()
+		return
+	if answer == 0:
+		if hub.rotating_contracts.try_turn_in_shipping():
+			_show("CONTRACT PAID", "Cargo accepted and the posting is struck.", "[Enter] Leave")
+		else:
+			_show("CARGO SHORT", "The clerk counts again. Some of it is gone.", "[Enter] Leave")
 		return
 	hub.rotating_contracts.abandon()
 	dialogue_mode = &""
@@ -202,13 +233,11 @@ func _accept_notice(index: int) -> void:
 	if contracts == null:
 		_close()
 		return
-	var rotation: Array = contracts.get_rotation()
-	if index < 0 or index >= rotation.size():
+	if index < 0 or index >= _posted.size():
 		_close()
 		return
-	var entry: Dictionary = rotation[index]
-	if contracts.accept(StringName(entry.id)):
-		_show("POSTING ACCEPTED", String(entry.summary), "Tracked in the Captain's Log.")
+	if contracts.accept(_posted[index]):
+		_show("POSTING ACCEPTED", String(contracts.get_active_entry().summary), "Tracked in the Captain's Log.")
 	else:
 		_show("POSTING BLOCKED", "Finish or abandon the active posting before taking another.", contracts.get_status_text())
 
@@ -230,8 +259,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_accept_notice(key - KEY_1)
 		get_viewport().set_input_as_handled()
 		return
-	if dialogue_mode == &"posting" and key in [KEY_1, KEY_2]:
-		_answer_active_posting(key == KEY_1)
+	if (dialogue_mode == &"posting" and key in [KEY_1, KEY_2]) or (dialogue_mode == &"delivery" and key in [KEY_1, KEY_2, KEY_3]):
+		_answer_active_posting(key - KEY_1)
 		get_viewport().set_input_as_handled()
 		return
 	if dialogue_mode == &"chest":
@@ -409,8 +438,8 @@ func _build_dialogue() -> void:
 func _on_choice_selected(index: int) -> void:
 	if dialogue_mode == &"notices":
 		_accept_notice(index)
-	elif dialogue_mode == &"posting":
-		_answer_active_posting(index == 0)
+	elif dialogue_mode in [&"posting", &"delivery"]:
+		_answer_active_posting(index)
 	elif index == 0:
 		_deposit(50)
 	elif index == 1:
@@ -421,6 +450,8 @@ func _on_choice_selected(index: int) -> void:
 
 func _show(title: String, body: String, hint: String) -> void:
 	dialogue_open = true
+	# A message without answers: 1 must not deposit again.
+	dialogue_mode = &""
 	dialogue_panel.show_message(title, body, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

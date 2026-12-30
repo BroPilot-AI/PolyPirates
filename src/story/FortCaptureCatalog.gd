@@ -90,6 +90,10 @@ static func stage_flag_key(fort_id: StringName) -> StringName:
 	return StringName("fort_stage_%s" % String(fort_id))
 
 
+static func guards_flag_key(fort_id: StringName) -> StringName:
+	return StringName("fort_guards_%s" % String(fort_id))
+
+
 static func recapture_flag_key(fort_id: StringName) -> StringName:
 	return StringName("fort_recapture_at_%s" % String(fort_id))
 

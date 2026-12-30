@@ -32,6 +32,8 @@ const Footing := preload("res://src/world/BuildingFooting.gd")
 func setup(owner_world: Node, director: Node) -> void:
 	world = owner_world
 	campaign_director = director
+	# After everyone who may light Mara's prompt.
+	process_priority = 1
 	_build_physical_yard()
 	var start_island: Node3D = world.islands.get(world.starting_island) as Node3D
 	var shore_x: float = start_island.definition.island_size * 0.42
@@ -102,7 +104,9 @@ func get_shop_text() -> String:
 		var installed_id := _get_installed_in_slot(slot)
 		var state := "  [INSTALLED]" if installed_id == module_id else "  [REPLACES %s]" % Catalog.get_display_name(installed_id).to_upper() if installed_id != &"" else ""
 		lines.append("[%d] %s — %dg  •  %s%s" % [index + 1, Catalog.get_display_name(module_id), get_module_price(module_id), Catalog.get_description(module_id), state])
-	lines.append("[Left/Right] Construction page %d/%d  •  [F] Fleet Anchorage  •  [Esc] Close" % [shop_page + 1, page_count])
+	var page := "Construction page %d/%d" % [shop_page + 1, page_count]
+	# A pad has no such keys: it has the buttons below.
+	lines.append(page if InputBindings.using_pad else "[Left/Right] %s  •  [F] Fleet Anchorage  •  [Esc] Close" % page)
 	return "\n".join(lines)
 
 
@@ -154,7 +158,7 @@ func _get_installed_in_slot(slot: StringName) -> StringName:
 
 
 func get_fleet_text() -> String:
-	var lines: Array[String] = ["ROOKE'S FLEET ANCHORAGE", "Owned vessels remain yours when another ship is active."]
+	var lines: Array[String] = ["Owned vessels remain yours when another ship is active."]
 	var ids := GameState.campaign_state.get_owned_fleet_ship_ids()
 	for index in range(ids.size()):
 		var ship_id := ids[index]
@@ -168,10 +172,17 @@ func get_fleet_text() -> String:
 			label = "%s (%s)" % [custom_name, label]
 		var active: bool = GameState.campaign_state.active_prize_ship == ship_id or (ship_id == &"starter_sloop" and GameState.campaign_state.active_prize_ship == &"")
 		var condition := int(record.get("current_hp", -1))
-		if active and is_active_ship_registered():
-			condition = world.player_ship.stats.current_hp
+		active = active and is_active_ship_registered()
+		var away: bool = world and world.pirate_haven_director and world.pirate_haven_director.is_ship_away(ship_id)
+		if away:
+			label += "  [OUT]"
+		if world:
+			condition = world.fleet_hull(ship_id, condition)
 		lines.append("[%d] %s%s  •  Hull %s  •  Modules %d" % [index + 1, label, "  [ACTIVE]" if active else "", "uninspected" if condition < 0 else str(condition), GameState.campaign_state.get_fleet_ship_modules(ship_id).size()])
-	lines.append("[R] Repair active ship   •   [N] Rename active ship   •   [B] Upgrades   •   [Esc] Close")
+	if is_active_ship_registered():
+		lines.append(get_repair_line())
+	if not InputBindings.using_pad:
+		lines.append("[R] Repair active ship   •   [N] Rename active ship   •   [B] Upgrades   •   [Esc] Close")
 	return "\n".join(lines)
 
 
@@ -180,15 +191,25 @@ func is_active_ship_registered() -> bool:
 	return world != null and is_instance_valid(world.player_ship) and world.player_ship != world.commandeered_prize
 
 
+func get_repair_line() -> String:
+	var cost := _get_repair_cost()
+	return "Repairing her hull costs %dg." % cost if cost > 0 else "Her hull is sound."
+
+
+func _get_repair_cost() -> int:
+	return _discounted(calculate_repair_cost(world.player_ship.stats.max_hp - world.player_ship.stats.current_hp, bool(GameState.story_state.get_flag(&"quince_repair_discount", false))))
+
+
 func repair_active_ship() -> int:
 	if not is_active_ship_registered():
 		return -1
 	var missing_hp: int = world.player_ship.stats.max_hp - world.player_ship.stats.current_hp
-	var cost := _discounted(calculate_repair_cost(missing_hp, bool(GameState.story_state.get_flag(&"quince_repair_discount", false))))
+	var cost := _get_repair_cost()
 	if GameState.gold < cost:
 		return -1
 	GameState.gold -= cost
 	world.player_ship.full_repair()
+	Events.ship_repaired.emit(missing_hp)
 	GameState.campaign_state.set_fleet_ship_condition(world.get_active_fleet_ship_id(), world.player_ship.stats.current_hp)
 	Events.gold_changed.emit(-cost)
 	return cost
@@ -244,7 +265,12 @@ func _ground_pieces(terrain: TerrainGenerator, yard_origin: Vector3, island_orig
 
 func _process(_delta: float) -> void:
 	if prompt:
-		prompt.visible = can_interact()
+		prompt.visible = can_interact() and not WorldMapUI.someone_talks(world.player)
+		var mara = world.story_director.mara if world.get("story_director") else null
+		if prompt.visible and is_instance_valid(mara) and mara.prompt.visible:
+			var memories = world.get("memory_quest_director")
+			prompt.visible = is_instance_valid(memories) and memories.mara_has_business() and campaign_director.rooke_is_nearer_than_mara()
+			mara.set_interaction_available(not prompt.visible)
 
 
 func _build_physical_yard() -> void:

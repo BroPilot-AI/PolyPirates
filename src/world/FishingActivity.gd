@@ -26,6 +26,14 @@ const CATCH_SCENES: Dictionary = {
 	"goblin_shark": preload("res://Assets/Quaternius/AnimatedFishBundle/Goblin Shark.glb"),
 }
 
+## What the dock sells, in the order it is offered.
+const SUPPLIES: Array[Dictionary] = [
+	{"id": "bait_shrimp", "count": 3, "price": 12},
+	{"id": "fishing_rod_ashwood", "count": 1, "price": 85},
+	{"id": "bait_glow_worm", "count": 2, "price": 28},
+	{"id": "fishing_rod_ivory", "count": 1, "price": 220},
+]
+
 const CAST_SPEED := 1.25
 ## Seconds into the cast when the bobber leaves the rod and when it lands.
 const CAST_LEAVES := 1.1
@@ -45,6 +53,8 @@ var last_catch_id: String = ""
 var last_catch_name: String = ""
 var last_sale_total: int = 0
 var last_sale_count: int = 0
+## The supply on show while the state is offer.
+var _offer: Dictionary = {}
 var spot_id: StringName = &"port_royal"
 var spot_name: String = "Port Royal Inshore"
 var catch_table: Array[Dictionary] = DEFAULT_CATCH_TABLE.duplicate(true)
@@ -160,6 +170,11 @@ func can_interact() -> bool:
 	return fish_school == null or fish_school.get_fish_count() > 0
 
 
+## True where E does something here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return can_interact() and _state != &"sold"
+
+
 func try_interact() -> bool:
 	if not can_interact():
 		return false
@@ -172,6 +187,8 @@ func try_interact() -> bool:
 		&"caught", &"missed":
 			reset_activity()
 			return start_cast()
+		&"offer":
+			return try_restock_supplies()
 	return false
 
 
@@ -225,7 +242,7 @@ func advance_activity(delta: float) -> void:
 	elif _state == &"bite" and _state_timer <= 0.0:
 		_state_timer = result_display_seconds
 		_set_state(&"missed")
-	elif (_state == &"caught" or _state == &"missed" or _state == &"sold") and _state_timer <= 0.0:
+	elif (_state == &"caught" or _state == &"missed" or _state == &"sold" or _state == &"offer") and _state_timer <= 0.0:
 		reset_activity()
 
 
@@ -264,53 +281,52 @@ func try_sell_catches() -> bool:
 		return false
 	if sell_all_catches() > 0:
 		return true
-	return try_restock_supplies()
+	# With the line out the next E belongs to the fish.
+	if _state in [&"waiting", &"bite"]:
+		return true
+	_offer = _next_supply()
+	if _offer.is_empty():
+		return false
+	_state_timer = result_display_seconds
+	_set_state(&"offer")
+	return true
+
+
+## The first of the supplies he lacks and can pay for, or empty.
+func _next_supply() -> Dictionary:
+	for supply in SUPPLIES:
+		if not GameState.has_item(supply.id) and GameState.gold >= int(supply.price):
+			return supply
+	return {}
+
+
+func _offer_text() -> String:
+	return "%d × %s" % [_offer.count, ItemDatabase.get_item(_offer.id).get("name", _offer.id)]
 
 
 func try_restock_supplies() -> bool:
-	## When the dock has no fish to sell, F buys the next useful supply tier.
 	_ensure_starter_rod()
-	if not GameState.has_item("bait_shrimp") and GameState.gold >= 12:
-		GameState.gold -= 12
-		GameState.add_item("bait_shrimp", 3)
-		Events.gold_changed.emit(-12)
-		Events.item_collected.emit("bait_shrimp", 3)
-		last_sale_total = -12
-		last_sale_count = 3
-		_state_timer = result_display_seconds
-		_set_state(&"sold")
+	var supply := _offer
+	if supply.is_empty():
+		return false
+	# Wages may go out while he reads: he buys what is on show, or sees the next offer.
+	if GameState.gold < int(supply.price) or GameState.has_item(supply.id):
+		_offer = _next_supply()
+		if _offer.is_empty():
+			reset_activity()
+		else:
+			_state_timer = result_display_seconds
+			_set_state(&"offer")
 		return true
-	if not GameState.has_item("fishing_rod_ashwood") and GameState.gold >= 85:
-		GameState.gold -= 85
-		GameState.add_item("fishing_rod_ashwood", 1)
-		Events.gold_changed.emit(-85)
-		Events.item_collected.emit("fishing_rod_ashwood", 1)
-		last_sale_total = -85
-		last_sale_count = 1
-		_state_timer = result_display_seconds
-		_set_state(&"sold")
-		return true
-	if not GameState.has_item("bait_glow_worm") and GameState.gold >= 28:
-		GameState.gold -= 28
-		GameState.add_item("bait_glow_worm", 2)
-		Events.gold_changed.emit(-28)
-		Events.item_collected.emit("bait_glow_worm", 2)
-		last_sale_total = -28
-		last_sale_count = 2
-		_state_timer = result_display_seconds
-		_set_state(&"sold")
-		return true
-	if not GameState.has_item("fishing_rod_ivory") and GameState.gold >= 220:
-		GameState.gold -= 220
-		GameState.add_item("fishing_rod_ivory", 1)
-		Events.gold_changed.emit(-220)
-		Events.item_collected.emit("fishing_rod_ivory", 1)
-		last_sale_total = -220
-		last_sale_count = 1
-		_state_timer = result_display_seconds
-		_set_state(&"sold")
-		return true
-	return false
+	GameState.gold -= int(supply.price)
+	GameState.add_item(supply.id, supply.count)
+	Events.gold_changed.emit(-int(supply.price))
+	Events.item_collected.emit(supply.id, supply.count)
+	last_sale_total = -int(supply.price)
+	last_sale_count = supply.count
+	_state_timer = result_display_seconds
+	_set_state(&"sold")
+	return true
 
 
 func get_inventory_fish_value() -> int:
@@ -328,6 +344,7 @@ func get_objective_text() -> String:
 		&"bite": return "FISHING — HOOK IT NOW!"
 		&"caught": return "CAUGHT: %s" % last_catch_name.to_upper()
 		&"missed": return "THE FISH GOT AWAY"
+		&"offer": return "%s — %d GOLD" % [_offer_text().to_upper(), _offer.price]
 		&"sold": return "SUPPLIES BOUGHT — %d GOLD" % -last_sale_total if last_sale_total < 0 else "FISH SOLD — +%d GOLD" % last_sale_total
 	return spot_name.to_upper()
 
@@ -338,6 +355,7 @@ func get_status_text() -> String:
 		&"bite": return "Press E to hook  •  %.1f seconds" % maxf(_state_timer, 0.0)
 		&"caught": return "%s worth %dG  •  F sell fish  •  E cast again" % [last_catch_name, int(ItemDatabase.get_item(last_catch_id).get("base_price", 0))]
 		&"missed": return "Missed  •  E cast again"
+		&"offer": return "No fish to sell  •  E buy %s for %dG  •  You have %dG" % [_offer_text(), _offer.price, GameState.gold]
 		&"sold":
 			if last_sale_total < 0:
 				return "Supplies bought  •  %dG spent  •  Total %dG" % [-last_sale_total, GameState.gold]
@@ -347,7 +365,7 @@ func get_status_text() -> String:
 	var gear := String(mods.rod_id).replace("fishing_rod_", "").replace("_", " ")
 	if String(mods.bait_id) != "":
 		gear += " + bait"
-	return "E cast  •  F sell/buy supplies  •  %s  •  Fishing %d%s" % [
+	return "E cast  •  F sell fish / see supplies  •  %s  •  Fishing %d%s" % [
 		gear,
 		GameState.campaign_state.get_livelihood_level(&"fishing"),
 		" (%dG ready)" % inventory_value if inventory_value > 0 else "",
@@ -426,7 +444,7 @@ func _update_angler() -> void:
 			motion.play_activity("fish_cast", to_global(bobber_rest), CAST_SPEED)
 		&"caught", &"missed":
 			motion.play_activity("fish_reel", to_global(bobber_rest))
-		&"idle", &"sold":
+		&"idle", &"sold", &"offer":
 			if _angling:
 				_angling = false
 				motion.stop_activity()
@@ -462,11 +480,15 @@ func _update_prompt() -> void:
 	if not prompt.visible:
 		return
 	match _state:
-		&"idle": prompt.text = "%s\nE CAST  •  F SELL / SUPPLIES" % spot_name.to_upper()
+		&"idle":
+			var world := _find_world()
+			var key := "" if world and world.has_method("is_key_taken_before") and world.is_key_taken_before(self) else "E CAST  •  "
+			prompt.text = "%s\n%sF SELL / SUPPLIES" % [spot_name.to_upper(), key]
 		&"waiting": prompt.text = "WAIT FOR THE BITE..."
 		&"bite": prompt.text = "E  HOOK NOW!"
 		&"caught": prompt.text = "CAUGHT %s — %dG\nE AGAIN  •  F SELL" % [last_catch_name.to_upper(), int(ItemDatabase.get_item(last_catch_id).get("base_price", 0))]
 		&"missed": prompt.text = "MISSED  •  E TRY AGAIN"
+		&"offer": prompt.text = "%s\nE BUY — %dG" % [_offer_text().to_upper(), _offer.price]
 		&"sold": prompt.text = "SUPPLIES BOUGHT — %dG" % -last_sale_total if last_sale_total < 0 else "SOLD %d FISH — +%dG" % [last_sale_count, last_sale_total]
 
 

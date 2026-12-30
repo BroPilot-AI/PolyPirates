@@ -104,6 +104,10 @@ func get_cooldown() -> float:
 	return _cooldown
 
 
+func takes_interact() -> bool:
+	return _active_id != &"" and _near_prop()
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
@@ -134,6 +138,7 @@ func _process(delta: float) -> void:
 				_abandon()
 			else:
 				recovery.update_marker(tracker, world.player_aboard, world.player.is_swimming)
+		_label_prop()
 		return
 	if not world.player_aboard or not is_instance_valid(world.player_ship):
 		return
@@ -210,14 +215,7 @@ func _spawn_prop_for(encounter_id: StringName) -> void:
 	var ship: Ship = world.player_ship
 	var forward := ship.get_forward_direction()
 	var lateral := Vector3(-forward.z, 0.0, forward.x)
-	var offset := forward * 42.0 + lateral * 12.0
-	var at := Vector3.INF
-	for turn in [0.0, PI / 2, -PI / 2, PI]:
-		var point := ship.global_position + offset.rotated(Vector3.UP, turn)
-		var shore := ship._sample_shore(point)
-		if not shore.found or float(shore.seabed_y) < -5.6:
-			at = point
-			break
+	var at := ship.find_open_water(forward * 42.0 + lateral * 12.0)
 	if not at.is_finite():
 		return
 	if encounter_id in Recovery.KINDS:
@@ -250,8 +248,21 @@ func _spawn_prop_for(encounter_id: StringName) -> void:
 	label.font_size = 26
 	label.outline_size = 8
 	label.no_depth_test = true
-	label.text = "SEA ENCOUNTER\n[E] APPROACH"
 	_prop_root.add_child(label)
+	_label_prop()
+
+
+## The key is named only where it works.
+func _label_prop() -> void:
+	if not is_instance_valid(_prop_root) or not _prop_root.has_node("Prompt"):
+		return
+	var hint := ""
+	if _near_prop():
+		hint = "\n[E] APPROACH"
+		var boat := world.get_boat_taking_interact()
+		if recovery == null and boat:
+			hint = "\nRAISE ANCHOR TO APPROACH" if world.player_aboard else "\nLEAVE THE %s BEHIND TO APPROACH" % boat
+	(_prop_root.get_node("Prompt") as Label3D).text = "SEA ENCOUNTER" + hint
 
 
 func _find_combatants(id: StringName) -> bool:

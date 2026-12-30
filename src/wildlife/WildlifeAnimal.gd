@@ -29,6 +29,8 @@ var was_harmed: bool = false
 var is_dead: bool = false
 ## The placement pass's map of visible things, once the world is built.
 var solids
+## Holds the game day another animal takes its place, once it is hunted.
+var hunted_flag: StringName = &""
 var attacks_landed: int = 0
 
 var _entry: Dictionary = {}
@@ -94,6 +96,8 @@ func take_damage(amount: int, attacker: Node = null) -> bool:
 		_play(&"Idle_HitReact1", 0.04)
 		return false
 	is_dead = true
+	if hunted_flag != &"":
+		GameState.story_state.set_flag(hunted_flag, GameState.world_time + Catalog.DAYS_AWAY)
 	velocity = Vector3.ZERO
 	_play(StringName(_entry.get("death_animation", &"Death")), 0.08)
 	collision_layer = 0

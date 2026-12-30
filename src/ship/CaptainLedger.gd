@@ -30,7 +30,7 @@ static func read(id: StringName) -> Dictionary:
 	var fate := StringName(story.get_flag(PrizeCaptainOutcomes.fate_flag(id), ""))
 	if fate not in [&"spared", &"ransomed"] or not TEMPER.has(id):
 		return {}
-	if id == &"mourning_star" and story.get_flag(&"crew_nyx_marrow", false):
+	if id == &"mourning_star" and (story.get_flag(&"crew_nyx_marrow", false) or story.get_flag(&"nyx_resolution", "") in ["truth", "duel"]):
 		return {}
 	var rows: Dictionary = story.get_flag(KEY, {})
 	if rows.has(id):
@@ -135,6 +135,6 @@ static func journal() -> Array[String]:
 			continue
 		var def := LegendaryShipCatalog.get_ship(id)
 		lines.append("%s • %s %s • %s" % [def.captain_name, TEMPER[id], String(def.faction).capitalize(), "Rival" if row.relation < 0 else "Ally"])
-		var destination: String = "your ship, " + String(TACTICS[TEMPER[id]].label) if row.activity == "Pursuing" else String(row.destination).capitalize()
+		var destination: String = "your ship, " + String(TACTICS[TEMPER[id]].label) if row.activity == "Pursuing" else IslandBiomeCatalog.shown_name(StringName(row.destination))
 		lines.append("%s • %d hands • %s → %s • %s" % [row.ship, row.crew, row.activity, destination, " / ".join(row.recent)])
 	return lines

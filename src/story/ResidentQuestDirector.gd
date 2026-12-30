@@ -95,6 +95,8 @@ func setup(owner_world: WorldGame) -> void:
 		var data := load(String(entry.resource)) as QuestData
 		quest_manager.register_quest(data)
 		residents[island_id] = world.town_population.get_person_by_display_name(String(entry.resident))
+		if residents[island_id]:
+			residents[island_id].set_meta(&"has_own_key", true)
 		var target := _spawn_target(island_id, entry, false)
 		targets[island_id] = target
 	for island_id in GRADUATION_QUESTS:
@@ -117,6 +119,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif active_choice_island.is_empty() and key in [KEY_ENTER, KEY_SPACE, KEY_ESCAPE]:
 		_close_dialogue()
 		get_viewport().set_input_as_handled()
+
+
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return residents.values().any(func(npc: Node3D) -> bool: return is_instance_valid(npc) and _near(npc)) \
+			or RESIDENT_QUESTS.keys().any(func(id: Variant) -> bool: return _can_recover(targets.get(id) as Node3D, RESIDENT_QUESTS[id])) \
+			or GRADUATION_QUESTS.keys().any(func(id: Variant) -> bool: return _can_recover(graduation_targets.get(id) as Node3D, GRADUATION_QUESTS[id]))
+
+
+func _can_recover(target: Node3D, entry: Dictionary) -> bool:
+	return is_instance_valid(target) and target.visible and _near(target) and GameState.campaign_state.get_quest_stage(StringName(entry.quest_id)) == entry.target
 
 
 func try_interact() -> bool:
@@ -176,7 +189,7 @@ func get_objective_text() -> String:
 
 
 func get_status_text() -> String:
-	return "%d island residents offer first stories; %d personal graduations unlock after each first choice." % [RESIDENT_QUESTS.size(), GRADUATION_QUESTS.size()]
+	return "%d islanders have work for you. %d of them ask for more once the first job is settled." % [RESIDENT_QUESTS.size(), GRADUATION_QUESTS.size()]
 
 
 func _interact_resident(island_id: StringName, entry: Dictionary) -> void:
@@ -220,7 +233,7 @@ func _try_start_or_progress_graduation(island_id: StringName) -> bool:
 		var gdata := load(String(gentry.resource)) as QuestData
 		if quest_manager.accept_quest(gdata):
 			quest_manager.progress_objective(String(gquest_id), "talk", String(gdata.objectives[0].target_id))
-			_show(String(gentry.resident).to_upper(), _grad_intro_text(island_id), "A personal second quest has been added to the Captain's Log.")
+			_show(String(gentry.resident).to_upper(), _grad_intro_text(island_id), "Added to the Captain's Log.")
 			return true
 		return false
 	var stage := GameState.campaign_state.get_quest_stage(gquest_id)
@@ -232,10 +245,10 @@ func _try_start_or_progress_graduation(island_id: StringName) -> bool:
 		var choices: Array[String] = []
 		choices.assign(choice_data.choices)
 		dialogue_open = true
-		dialogue_panel.show_message(String(gentry.resident).to_upper(), choice_data.body, "A second personal choice for this resident.", choices)
+		dialogue_panel.show_message(String(gentry.resident).to_upper(), choice_data.body, "Choose with care. There is no taking it back.", choices)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return true
-	_show(String(gentry.resident).to_upper(), _grad_intro_text(island_id), "Recover the marked second evidence first.")
+	_show(String(gentry.resident).to_upper(), _grad_intro_text(island_id), "Your Captain's Log says where to look.")
 	return true
 
 
@@ -262,7 +275,7 @@ func _resolve_choice(index: int) -> void:
 	var result_text := _result_text(choice_id)
 	active_choice_island = &""
 	active_choice_is_graduation = false
-	_show("ISLAND STORY COMPLETE", result_text, "The choice is saved in this resident's history.")
+	_show("ISLAND STORY COMPLETE", result_text, "The island will remember it.")
 
 
 func _apply_outcome(choice_id: StringName) -> void:
@@ -327,13 +340,16 @@ func _process(_delta: float) -> void:
 		var target := targets.get(island_id) as Node3D
 		var prompt := target.get_node_or_null("Prompt") as Label3D if is_instance_valid(target) else null
 		if prompt:
-			prompt.visible = not dialogue_open and target.visible and _near(target) and GameState.campaign_state.get_quest_stage(StringName(entry.quest_id)) == entry.target
+			prompt.visible = not dialogue_open and _can_recover(target, entry)
 	for island_id in GRADUATION_QUESTS:
 		var gentry: Dictionary = GRADUATION_QUESTS[island_id]
 		var gtarget := graduation_targets.get(island_id) as Node3D
 		var gprompt := gtarget.get_node_or_null("Prompt") as Label3D if is_instance_valid(gtarget) else null
 		if gprompt:
-			gprompt.visible = not dialogue_open and gtarget.visible and _near(gtarget) and GameState.campaign_state.get_quest_stage(StringName(gentry.quest_id)) == gentry.target
+			gprompt.visible = not dialogue_open and _can_recover(gtarget, gentry)
+	for resident: Node3D in residents.values():
+		if is_instance_valid(resident):
+			resident.set_interaction_available(_near(resident) and not dialogue_open and not world.is_key_taken_before(self))
 	if is_instance_valid(world.day_night):
 		process_aftermath_cycle(world.day_night.completed_cycles)
 
@@ -387,7 +403,7 @@ func _choice_ids(island_id: StringName) -> Array[StringName]:
 
 func _intro_text(island_id: StringName) -> String:
 	return {
-		&"port_royal": "A dockworker's medicine parcel was taken to the outer pilings. Bring it back before the next shift.",
+		&"port_royal": "A dockworker's medicine parcel was taken and hidden among the town houses. Bring it back before the next shift.",
 		&"tortuga": "My last Crown pardon is hidden where I left the privateering life. Find it before someone sells my name twice.",
 		&"skull_cove": "A marked rigging crate went down beside the broken dock. Retrieve it and I will owe your hull one honest favor.",
 		&"fortaleza": "The cell key changes hands at shift bell. Find the spare, then decide whether a hungry deserter belongs to the Crown.",
@@ -422,7 +438,7 @@ func _post_quest_text(island_id: StringName) -> String:
 		&"quince_cosmetic": "Quince's crooked-chart stern pennant is reserved for your fleet.",
 		&"coates_free": "Tom now works Tortuga's docks as a free sailor.",
 		&"reliquary_return": "Perpetua's blessing follows your crew into deep water.",
-		&"julian_lend": "Julian promises a profitable favor after the next full day.",
+		&"julian_lend": "Julian promises a profitable favor after midnight.",
 		&"julian_refuse": "Julian no longer mistakes your purse for affection.",
 		&"tem_restore": "Every chart in your fleet now names this island Tidewatch.",
 	}
@@ -461,12 +477,12 @@ func _show(title: String, body: String, hint: String) -> void:
 
 func _grad_intro_text(island_id: StringName) -> String:
 	return {
-		&"port_royal": "Someone took the dock's spare shift lantern. Without it the night pier goes dark. Find it on the outer pilings.",
-		&"tortuga": "My privateer colors hang in a loft I no longer climb. Bring them before a souvenir monger claims the past.",
+		&"port_royal": "Someone took the dock's spare shift lantern. Without it the night pier goes dark. Find it by the path to Rooke's workshop.",
+		&"tortuga": "My privateer colors stand behind the shanties, below a loft I no longer climb. Bring them before a souvenir monger claims the past.",
 		&"skull_cove": "One of my charts finally told the truth about the channel. Recover the soundings before a rival sells the water.",
 		&"fortaleza": "If I am free, I need an honest work ticket. The spare was left near the fort stores—bring it, then choose how clean my name should be.",
 		&"isla_perdita": "The vigil oil is gone from the ruin stair. Recover it so the dead keep their hour, then decide whether the light is shared.",
-		&"mansion_isle": "I left a second note under the estate steps. If staff sell it, the scandal is theirs. If you find it first, the choice is yours.",
+		&"mansion_isle": "I left a second note behind the estate tower. If staff sell it, the scandal is theirs. If you find it first, the choice is yours.",
 		&"cannibal_cay": "A shell token names this place for the young scouts. Recover it so they learn Tidewatch before any colonial chart.",
 	}[island_id]
 

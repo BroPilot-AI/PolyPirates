@@ -17,7 +17,7 @@ description = "Mark the nursery reef and leave it untouched."
 script = ExtResource("2")
 objective_type = "wait"
 target_id = "reef_watch_cycle"
-description = "Let one complete day and night pass without disturbing the reef."
+description = "Let midnight pass without disturbing the reef."
 [sub_resource type="Resource" id="shot"]
 script = ExtResource("2")
 objective_type = "interact"

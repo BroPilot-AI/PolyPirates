@@ -41,6 +41,8 @@ var world: WorldGame
 var dialogue_panel: DialoguePanel
 var dialogue_open := false
 var dialogue_mode: StringName = &""
+## Purse and stash as the open chest shows them.
+var _stash_quote := Vector2i.ZERO
 var haven_root: Node3D
 var claim_marker: Node3D
 var rest_marker: Node3D
@@ -115,7 +117,12 @@ func get_status_text() -> String:
 
 func _process(_delta: float) -> void:
 	if not Catalog.is_claimed():
+		var claim_label := claim_marker.get_child(0) as Label3D
+		claim_label.text = "DERELICT COVE\n[E] CLAIM HAVEN" if _can_offer_claim() else "DERELICT COVE"
 		return
+	# Wages at midnight change the purse while the chest stands open.
+	if dialogue_open and dialogue_mode == &"stash" and _stash_quote != _get_stash_sums():
+		_open_stash()
 	var newly := Catalog.evaluate_unlocks()
 	for structure_id in newly:
 		_place_structure(structure_id)
@@ -190,7 +197,7 @@ func _spawn_haven_site() -> void:
 	world.add_child(haven_root)
 	haven_root.global_position = Grounding.ground_island_offset(island, Vector3(-16.0, 0.0, 18.0), 1.0)
 
-	claim_marker = _prompt_node("ClaimMarker", "DERELICT COVE\n[E] CLAIM HAVEN", Vector3(0, 2.2, 0))
+	claim_marker = _prompt_node("ClaimMarker", "DERELICT COVE", Vector3(0, 2.2, 0))
 	haven_root.add_child(claim_marker)
 	rest_marker = _prompt_node("RestMarker", "HAVEN REST\n[E] SLEEP", Vector3(3, 1.8, -2))
 	haven_root.add_child(rest_marker)
@@ -364,16 +371,25 @@ func _rest() -> void:
 	dialogue_panel.show_message("HAVEN REST", "You sleep under your own flag. Health and breath restored.", "[Enter] Rise")
 
 
+func _get_stash_sums() -> Vector2i:
+	return Vector2i(GameState.gold, int(GameState.story_state.get_flag(&"haven_stash_gold", 0)))
+
+
 func _open_stash() -> void:
-	var gold := int(GameState.story_state.get_flag(&"haven_stash_gold", 0))
+	_stash_quote = _get_stash_sums()
+	var purse := _stash_quote.x
+	var gold := _stash_quote.y
 	dialogue_mode = &"stash"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_panel.show_message(
 		"HAVEN STASH",
-		"Stashed: %dG  •  Purse: %dG" % [gold, GameState.gold],
+		"Stashed: %dG  •  Purse: %dG" % [gold, purse],
 		"Deposit or withdraw.",
-		["1  DEPOSIT 50G", "2  WITHDRAW 50G"],
+		[
+			"1  DEPOSIT %dG" % mini(50, purse) if purse > 0 else "1  NO GOLD TO DEPOSIT",
+			"2  WITHDRAW %dG" % mini(50, gold) if gold > 0 else "2  NOTHING TO WITHDRAW",
+		],
 	)
 
 
@@ -414,7 +430,7 @@ func _refresh_workbench_dialogue() -> void:
 	else:
 		lines.append("Repair workshop: %s." % ("keel clamps ready — press 1 to build" if Catalog.can_build(Catalog.REPAIR_WORKSHOP) else "requires salvaged keel clamps from The Widow's Keel"))
 	if bell_built:
-		lines.append("Bell tower: built. Future fleet dispatches are 25% faster.")
+		lines.append("Bell tower: built. Future fleet dispatches take 25% less time.")
 	else:
 		lines.append("Bell tower: %s." % ("bronze bell ready — press 2 to build" if Catalog.can_build(Catalog.BELL_TOWER) else "requires the bronze bell from The Bell Below"))
 	var workshop_choice := "1  REPAIR ACTIVE SHIP — 1 TIMBER" if workshop_built else "1  BUILD REPAIR WORKSHOP"
@@ -445,7 +461,9 @@ func _workbench_workshop() -> void:
 	if ship == null:
 		lines.append("No registered active ship at anchor — hull restoration skipped.")
 	else:
+		var missing_hp := ship.stats.max_hp - ship.stats.current_hp
 		ship.full_repair()
+		Events.ship_repaired.emit(missing_hp)
 		var active_id: StringName = world.get_active_fleet_ship_id()
 		var fitted := _grant_reinforced_hull(ship, active_id)
 		GameState.campaign_state.set_fleet_ship_condition(active_id, ship.stats.current_hp)
@@ -518,7 +536,9 @@ func _repair_active_ship_with_timber() -> void:
 		_workbench_message("REPAIR WORKSHOP", "Repairing the hull needs 1 timber.", "[Enter] Back")
 		return
 	GameState.remove_item("timber", 1)
+	var missing_hp := ship.stats.max_hp - ship.stats.current_hp
 	ship.full_repair()
+	Events.ship_repaired.emit(missing_hp)
 	var active_id: StringName = world.get_active_fleet_ship_id()
 	GameState.campaign_state.set_fleet_ship_condition(active_id, ship.stats.current_hp)
 	Journal.record("Skull Cove repair workshop restored the hull for 1 timber.")
@@ -638,6 +658,12 @@ func _bring_home(port: StringName, _item: String) -> void:
 			story.set_flag(&"haven_rescue_lead", String(id))
 			break
 	Events.toast_requested.emit("CREW RETURNED", "%s's missing hands were aboard the brig at %s." % [lead.capitalize(), String(port).capitalize()])
+
+
+## A returned ship can sail again even while the report still waits at the board.
+func is_ship_away(ship_id: StringName) -> bool:
+	var data = GameState.story_state.get_flag(Catalog.dispatch_state_key(ship_id), {})
+	return data is Dictionary and not data.get("collected", false) and float(data.get("returns_at", 0.0)) > Time.get_unix_time_from_system()
 
 
 func _is_ship_dispatched(ship_id: StringName) -> bool:

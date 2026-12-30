@@ -30,6 +30,20 @@ const CaptainProgress := preload("res://src/player/CaptainProgress.gd")
 const PRIZE_DELIVERY_RANGE := 100.0
 ## Berths lie 20 m apart.
 const BERTH_CLEARANCE := 15.0
+const FLEET_ANCHORAGE := "port_royal_fleet_anchorage"
+## The berths face this island: a straight first sail passes Port Royal and finds it.
+const FIRST_LANDFALL := "skull_cove"
+## Keeps a jump pressed as he falls from choosing an answer.
+const DEATH_FOCUS_DELAY := 0.8
+## Steps he can take from where he began a talk before he has left it.
+const TALK_REACH := 4.0
+const PRIZE_ANSWERS := [
+	["1  OFFER QUARTER — spare the captain, take the helm (+Honor; may return as rival)", &"quarter"],
+	["2  DRAW CUTLASS — defeat the captain and seize the ship", &"duel"],
+	["3  DEMAND RANSOM — take ship and chest; captain walks free as a rival", &"ransom"],
+	["4  PRESS INTO SERVICE — force the captain under your flag (no personal rival)", &"press"],
+	["5  WALK THE PLANK — heavy evil; heat if witnessed; sharks may attend", &"plank"],
+]
 
 const FISHING_PROFILES: Dictionary = {
 	&"harbor": [
@@ -157,6 +171,12 @@ var wildlife_director: Node
 var synty_dressing: Node
 var placement_pass := preload("res://src/world/PlacementPass.gd").new()
 var last_interaction_handler: StringName = &""
+## Everyone who may take E in the order they are asked, and the place of the one who does. Worked out once a frame.
+var _key_hosts: Array[Node] = []
+var _key_taker := 0
+var _key_frame := -1
+## Where he stood when he began the open talk. INF when it began by itself, or none is open.
+var _talk_spot := Vector3.INF
 var guidance: GuidanceSystem
 var _departure_saved: bool = false
 var _sailing_onboarding_panel: PanelContainer
@@ -291,10 +311,13 @@ func _apply_pending_node_save_data() -> void:
 	_loaded_from_save = manager.apply_pending_node_save_data()
 	manager.free()
 	if _loaded_from_save:
+		_restore_other_ships(data.other_ships)
+		_restore_story_ships(data.story_ships)
 		dinghy_director.restore(data.dinghy)
 		harbor_craft_director.restore(data.harbor_launch)
 		pirate_haven_director.step_out_of_workshop()
 		checkpoint_keeper.at_sea = data.at_sea
+		_restore_mooring(data.ship_port, data.player_aboard)
 	if _loaded_from_save and data.player_aboard:
 		_board_ship()
 		# Loading a save at sea again and again must not fill the list with copies of it.
@@ -302,6 +325,20 @@ func _apply_pending_node_save_data() -> void:
 	elif not _loaded_from_save:
 		# Without it an early death would load the last voyage's checkpoint.
 		Events.checkpoint_requested.emit("New game")
+
+
+## Every ship under the captain starts out moored. Older saves do not say whether she was, so there the place decides.
+func _restore_mooring(port: String, aboard: bool) -> void:
+	if port == SaveData.PORT_UNKNOWN:
+		var at_berth := player_ship.global_position.distance_to(_berth(0).origin) < BERTH_CLEARANCE
+		port = "skull_cove_haven" if haven_launch_dock() else (FLEET_ANCHORAGE if at_berth or can_land_at_port_royal() else "")
+		# 1.0 moored her with her bow to the empty sea.
+		if at_berth and not aboard:
+			player_ship.global_rotation = _berth(0).basis.get_euler()
+	if port.is_empty():
+		player_ship.undock()
+	else:
+		player_ship.dock(port)
 
 
 ## Prizes taken at sea but not yet registered at the yard when the game was saved.
@@ -317,6 +354,38 @@ func _restore_unregistered_prizes(data: SaveData) -> void:
 			player_ship = prize
 			GameState.ship_ref = prize
 			commandeered_prize = prize
+
+
+## His own ships he is not aboard and the prizes still to be taken, by id.
+func get_other_ships() -> Dictionary:
+	var ships := {&"starter_sloop": fleet_ship_nodes.get(&"starter_sloop")}
+	for prize in legendary_prize_ships:
+		ships[prize.prize_id] = prize
+	for id: StringName in ships.keys():
+		if not is_instance_valid(ships[id]) or ships[id] == player_ship:
+			ships.erase(id)
+	return ships
+
+
+func _restore_other_ships(conditions: Dictionary) -> void:
+	var ships := get_other_ships()
+	for id: StringName in ships:
+		if conditions.has(String(id)):
+			ships[id].restore_condition(conditions[String(id)])
+
+
+## Errand ships at sea, which a load must not send back to where they began.
+func get_story_ships() -> Dictionary:
+	if faction_leader_director == null or faction_chain_director == null:
+		return {}
+	return {"convoy": faction_leader_director.get_convoy_state(), "powder_ship": faction_chain_director.get_powder_ship_state()}
+
+
+func _restore_story_ships(ships: Dictionary) -> void:
+	if ships.is_empty():
+		return
+	faction_leader_director.restore_convoy(ships.convoy)
+	faction_chain_director.restore_powder_ship(ships.powder_ship)
 
 
 func _spawn_town_population() -> void:
@@ -926,6 +995,7 @@ func _spawn_offshore_shark() -> void:
 	var shore_x := start_island.definition.island_size * 0.42
 	offshore_shark = shark_encounter_scene.instantiate() as Node3D
 	offshore_shark.name = "OffshoreShark"
+	offshore_shark.hunted_flag = &"hunted_offshore_shark"
 	# Patrol beyond the sandy shelf. Swimmers remain safe around the beach and
 	# dock, but entering open water makes this shark a real encounter.
 	offshore_shark.position = start_island.position + Vector3(shore_x + 68.0, -1.25, 5.0)
@@ -942,14 +1012,10 @@ func _spawn_ship() -> void:
 		return
 	player_ship = ship_scene.instantiate() as Ship
 	player_ship.name = "PlayerShip"
-	var shore_x := start_island.definition.island_size * 0.42
-	player_ship.position = start_island.position + Vector3(shore_x + 420.0, -SHIP_WATERLINE_DEPTH, -7.0)
-	# The Synty hull's authored bow is local +Z. Face it away from Port Royal so
-	# raising sail departs the dock bow-first into open water.
-	player_ship.rotation.y = PI * 0.5
+	player_ship.transform = _berth(0)
 	player_ship.is_player_controlled = false
 	add_child(player_ship)
-	player_ship.dock("port_royal_fleet_anchorage")
+	player_ship.dock(FLEET_ANCHORAGE)
 	GameState.ship_ref = player_ship
 	_restore_fleet_ship_record(&"starter_sloop", player_ship)
 	fleet_ship_nodes[&"starter_sloop"] = player_ship
@@ -1136,7 +1202,7 @@ func _update_board_prompt() -> void:
 		return
 	if is_instance_valid(starter_dock_board_prompt):
 		starter_dock_board_prompt.text = "E  TAKE THE HARBOR LAUNCH"
-		starter_dock_board_prompt.visible = _near_port_royal_launch()
+		starter_dock_board_prompt.visible = _near_port_royal_launch() and get_boat_taking_interact().is_empty()
 
 
 func can_land_at_port_royal() -> bool:
@@ -1256,6 +1322,7 @@ func _process(_delta: float) -> void:
 		_close_prize_confrontation()
 	_update_board_prompt()
 	_check_ship_lost()
+	_watch_for_walking_off()
 	if is_instance_valid(captain_opponent) and is_instance_valid(_duel_ship) \
 			and (has_left_the_duel(player, _duel_ship) or has_left_the_duel(captain_opponent, _duel_ship)):
 		_clear_prize_captain_duel(true)
@@ -1265,6 +1332,34 @@ func _process(_delta: float) -> void:
 			_departure_saved = true
 			Events.checkpoint_requested.emit(CheckpointKeeper.SET_SAIL)
 	_tick_sailing_onboarding()
+
+
+func _note_talk_spot() -> void:
+	_talk_spot = player.global_position if WorldMapUI.someone_talks(player) else Vector3.INF
+
+
+func _watch_for_walking_off() -> void:
+	if not _talk_spot.is_finite() or not is_instance_valid(player):
+		return
+	if not WorldMapUI.someone_talks(player):
+		_talk_spot = Vector3.INF
+	elif not player_aboard and player.global_position.distance_to(_talk_spot) > TALK_REACH:
+		_leave_talk()
+
+
+## Esc leaves any talk he began, except Mara's. The pause menu must not hear it.
+func _leave_talk() -> void:
+	if not _talk_spot.is_finite():
+		return
+	_talk_spot = Vector3.INF
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	for talker in get_children():
+		# A page inside the yard goes back to the yard first.
+		for page in 3:
+			if talker.get("dialogue_open") == true:
+				talker._unhandled_input(escape)
 
 
 ## A captain at the wheel goes down with the ship. A ship left alone just stays afloat.
@@ -1282,7 +1377,7 @@ func _check_ship_lost() -> void:
 
 ## The death screen's keys come before those of a conversation still open under it.
 func _input(event: InputEvent) -> void:
-	if prize_confrontation_open and event.is_action_pressed("toggle_pause"):
+	if prize_confrontation_open and (event.is_action_pressed("toggle_pause") or event.is_action_pressed("ui_cancel")):
 		_close_prize_confrontation()
 		get_viewport().set_input_as_handled()
 		return
@@ -1292,14 +1387,9 @@ func _input(event: InputEvent) -> void:
 	if key not in [KEY_1, KEY_2, KEY_3]:
 		return
 	get_viewport().set_input_as_handled()
-	# Without STAND AGAIN the other two move up one.
-	var choice := key - KEY_1 + (1 if _ship_lost else 0)
-	if choice == 0:
-		_continue_after_death()
-	elif choice == 1:
-		_load_checkpoint_after_death()
-	elif choice == 2:
-		_open_autosaves_after_death()
+	var shown := _shown_death_buttons()
+	if key - KEY_1 < shown.size():
+		shown[key - KEY_1].pressed.emit()
 
 
 func _is_dead_key(event: InputEvent) -> bool:
@@ -1311,34 +1401,34 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if prize_confrontation_open and event is InputEventKey and event.is_pressed() and not event.is_echo():
-		var choice_key: Key = event.keycode if event.keycode != 0 else event.physical_keycode
-		if choice_key == KEY_1:
-			_resolve_prize_outcome(&"quarter")
-			get_viewport().set_input_as_handled()
-		elif choice_key == KEY_2:
-			_start_prize_captain_duel()
-			get_viewport().set_input_as_handled()
-		elif choice_key == KEY_3:
-			_resolve_prize_outcome(&"ransom")
-			get_viewport().set_input_as_handled()
-		elif choice_key == KEY_4:
-			_resolve_prize_outcome(&"press")
-			get_viewport().set_input_as_handled()
-		elif choice_key == KEY_5:
-			_resolve_prize_outcome(&"plank")
+		var choice: int = (event.keycode if event.keycode != 0 else event.physical_keycode) - KEY_1
+		if choice >= 0 and choice < PRIZE_ANSWERS.size():
+			_answer_prize(PRIZE_ANSWERS[choice][1])
 			get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(player) and player.is_reading():
 		return
 	if InputBindings.pressed_once(event, &"sell_catch"):
+		if WorldMapUI.someone_talks(player):
+			return
 		var selling_spot := get_nearby_fishing_activity()
 		if selling_spot and selling_spot.try_sell_catches():
+			get_viewport().set_input_as_handled()
+		elif deck_dice_director and deck_dice_director.has_method("try_interact") and deck_dice_director.try_interact():
+			last_interaction_handler = &"deck_dice"
 			get_viewport().set_input_as_handled()
 		return
 	if not InputBindings.pressed_once(event, &"interact"):
 		return
-	# One talk at a time. Only a talk with Mara ends when the captain has walked off.
+	# One talk at a time. A talk with Mara ends here when the captain has walked off.
 	if WorldMapUI.someone_talks(player) and not (story_director and story_director.dialogue_open and not story_director.try_interact()):
+		return
+	_note_talk_spot.call_deferred()
+	# A line in the water, a catch or an offer on show has the key before anyone near the pier.
+	var rod := get_nearby_fishing_activity()
+	if rod and rod.is_active() and rod.try_interact():
+		last_interaction_handler = &"fishing"
+		get_viewport().set_input_as_handled()
 		return
 	if player_aboard and sandbox_toys_director and not DialoguePanel.is_any_open(get_tree()) \
 			and not can_land_at_port_royal() and not haven_launch_dock():
@@ -1353,14 +1443,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	if player_aboard and is_instance_valid(commandeered_prize) and _try_register_commandeered_prize():
 		last_interaction_handler = &"commandeered_prize"
-		get_viewport().set_input_as_handled()
-		return
-	if crew_duty_system and crew_duty_system.has_method("try_interact") and crew_duty_system.try_interact():
-		last_interaction_handler = &"crew_duty"
-		get_viewport().set_input_as_handled()
-		return
-	if deck_dice_director and deck_dice_director.has_method("try_interact") and deck_dice_director.try_interact():
-		last_interaction_handler = &"deck_dice"
 		get_viewport().set_input_as_handled()
 		return
 	if fort_capture_director and fort_capture_director.has_method("try_interact") and fort_capture_director.try_interact():
@@ -1633,6 +1715,10 @@ func _place_player_at_helm() -> void:
 		helm_model.rotation.y = player_ship.global_rotation.y
 
 
+func is_captain_fighting() -> bool:
+	return checkpoint_keeper != null and checkpoint_keeper.is_fighting()
+
+
 ## From the helm the ship itself has to be close: the captain stands high and far aft.
 func is_at_helm_beside(target: Node3D) -> bool:
 	return player_aboard and is_instance_valid(player_ship) \
@@ -1662,6 +1748,7 @@ func _take_prize_helm(prize) -> void:
 		previous_ship.current_sail = 0.0
 		# Left behind with open leaks she would go on flooding.
 		previous_ship.patch_up()
+		_record_hull(previous_ship)
 	player_ship = prize
 	GameState.ship_ref = prize
 	commandeered_prize = prize
@@ -1671,13 +1758,28 @@ func _take_prize_helm(prize) -> void:
 func begin_prize_confrontation(prize) -> bool:
 	if prize_confrontation_open or not is_instance_valid(prize) or not prize.can_be_captured(player.global_position):
 		return false
+	# Nyx Marrow's fate is told in her own story, never in the captain's menu.
+	if prize.prize_id == &"mourning_star":
+		if not _commandeer_prize_ship(prize):
+			return false
+		Events.toast_requested.emit("THE MOURNING STAR", "Her hands know Nyx Marrow and strike the colours. The ship is yours." if GameState.story_state.get_flag(&"crew_nyx_marrow", false) else "Nyx Marrow leaves the deck without a fight. The ship is yours.")
+		return true
 	pending_prize = prize
 	prize_confrontation_open = true
 	prize_title.text = "%s — %s" % [prize.ship_name.to_upper(), prize.captain_name.to_upper()]
-	prize_body.text = "%s\n\n[1] OFFER QUARTER — spare the captain, take the helm (+Honor; may return as rival)\n[2] DRAW CUTLASS — defeat the captain and seize the ship\n[3] DEMAND RANSOM — take ship and chest; captain walks free as a rival\n[4] PRESS INTO SERVICE — force the captain under your flag (no personal rival)\n[5] WALK THE PLANK — heavy evil; heat if witnessed; sharks may attend\n[Esc] LEAVE HER" % prize.history
+	prize_body.text = prize.history
 	prize_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if InputBindings.using_pad:
+		DialoguePanel.walk_list(prize_panel)
 	return true
+
+
+func _answer_prize(outcome_id: StringName) -> void:
+	if outcome_id == &"duel":
+		_start_prize_captain_duel()
+	else:
+		_resolve_prize_outcome(outcome_id)
 
 
 func _resolve_prize_bargain() -> bool:
@@ -1823,9 +1925,7 @@ func _apply_prize_captain_outcome(prize, outcome_id: StringName) -> void:
 		# Witnessed crime rules: reduce heat if no traffic witnesses nearby.
 		var witnessed := true
 		if sea_traffic and sea_traffic.has_method("get_witness_snapshots") and is_instance_valid(prize):
-			var snaps: Array = sea_traffic.get_witness_snapshots(prize) if prize is SeaTrafficShip else []
-			if snaps is Array:
-				witnessed = SeaTrafficShip.is_attack_witnessed(&"outlaw", snaps as Array)
+			witnessed = SeaTrafficShip.is_attack_witnessed(&"outlaw", sea_traffic.get_witness_snapshots(prize))
 		var Toys = load("res://src/sandbox/SandboxToysCatalog.gd")
 		if Toys:
 			heat = Toys.plank_heat(witnessed)
@@ -1903,8 +2003,10 @@ func _build_prize_confrontation_ui() -> void:
 	prize_panel = PanelContainer.new()
 	prize_panel.visible = false
 	prize_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	prize_panel.position = Vector2(-520.0, -285.0)
+	prize_panel.position = Vector2(-520.0, -330.0)
 	prize_panel.size = Vector2(1040.0, 310.0)
+	prize_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	prize_panel.add_to_group(DialoguePanel.LIST_GROUP)
 	PirateTheme.apply(prize_panel)
 	layer.add_child(prize_panel)
 	var margin := MarginContainer.new()
@@ -1923,10 +2025,22 @@ func _build_prize_confrontation_ui() -> void:
 	prize_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prize_body.add_theme_font_size_override("font_size", 18)
 	box.add_child(prize_body)
+	for answer: Array in PRIZE_ANSWERS:
+		_add_prize_button(box, answer[0], _answer_prize.bind(answer[1]))
+	_add_prize_button(box, "LEAVE HER  [Esc]", _close_prize_confrontation)
+
+
+func _add_prize_button(box: VBoxContainer, text: String, act: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(act)
+	box.add_child(button)
 
 
 func switch_active_fleet_ship(ship_id: StringName) -> bool:
-	if player_aboard:
+	if player_aboard or (pirate_haven_director and pirate_haven_director.is_ship_away(ship_id)):
 		return false
 	_cull_freed_fleet_ship_nodes()
 	var next_ship = fleet_ship_nodes.get(ship_id)
@@ -1959,14 +2073,19 @@ func _get_ship_near(spot: Vector3, except: Node):
 	return null
 
 
+## The Synty hull's bow is local +Z. The other berths lie abeam and a little astern, clear of the course out.
+func _berth(index: int) -> Transform3D:
+	var start_island := islands[starting_island] as Island
+	var first := start_island.position + Vector3(start_island.definition.island_size * 0.42 + 420.0, -SHIP_WATERLINE_DEPTH, -7.0)
+	var course := (islands[FIRST_LANDFALL] as Island).position - first
+	var facing := Basis(Vector3.UP, atan2(course.x, course.z))
+	return Transform3D(facing, first + facing * Vector3(-18.0, 0.0, -9.5) * index)
+
+
 ## Berth 0 belongs to the active ship: whoever lies there makes way. Any other ship takes the first free berth from berth_index on.
 func _store_ship_at_berth(ship_node, berth_index: int) -> void:
-	var start_island := islands.get(starting_island) as Island
-	if start_island == null:
-		return
-	var shore_x := start_island.definition.island_size * 0.42
-	var berth := start_island.global_position + Vector3(shore_x + 420.0 + berth_index * 9.5, -SHIP_WATERLINE_DEPTH, -7.0 - berth_index * 18.0)
-	var occupant = _get_ship_near(berth, ship_node)
+	var berth := _berth(berth_index)
+	var occupant = _get_ship_near(berth.origin, ship_node)
 	if occupant and berth_index > 0:
 		_store_ship_at_berth(ship_node, berth_index + 1)
 		return
@@ -1974,16 +2093,28 @@ func _store_ship_at_berth(ship_node, berth_index: int) -> void:
 		_store_ship_at_berth(occupant, 1)
 	# Moored with open leaks she would go on flooding.
 	ship_node.patch_up()
-	var ship_id := _fleet_id_for_node(ship_node)
-	if ship_id != &"":
-		GameState.campaign_state.set_fleet_ship_condition(ship_id, ship_node.stats.current_hp)
+	_record_hull(ship_node)
 	ship_node.is_player_controlled = false
 	ship_node.current_sail = 0.0
 	ship_node.linear_velocity = Vector3.ZERO
 	ship_node.angular_velocity = Vector3.ZERO
-	ship_node.global_position = berth
-	ship_node.global_rotation = Vector3(0.0, PI * 0.5, 0.0)
-	ship_node.dock("port_royal_fleet_anchorage")
+	ship_node.global_position = berth.origin
+	ship_node.global_rotation = berth.basis.get_euler()
+	ship_node.dock(FLEET_ANCHORAGE)
+
+
+## Shots already in flight can hit after the captain changes ships.
+func fleet_hull(ship_id: StringName, fallback: int) -> int:
+	var ship = fleet_ship_nodes.get(ship_id)
+	if is_instance_valid(ship) and is_instance_valid(ship.stats):
+		return ship.stats.current_hp
+	return fallback
+
+
+func _record_hull(ship_node: Node) -> void:
+	var ship_id := _fleet_id_for_node(ship_node)
+	if ship_id != &"":
+		GameState.campaign_state.set_fleet_ship_condition(ship_id, ship_node.stats.current_hp)
 
 
 func _fleet_id_for_node(ship_node: Node) -> StringName:
@@ -2059,7 +2190,7 @@ func _disembark_to_pier() -> void:
 	if can_land_at_port_royal() or haven:
 		player_ship.linear_velocity = Vector3.ZERO
 		player_ship.angular_velocity = Vector3.ZERO
-		player_ship.dock("skull_cove_haven" if haven else "port_royal_fleet_anchorage")
+		player_ship.dock("skull_cove_haven" if haven else FLEET_ANCHORAGE)
 		var head := haven.launch_head() if haven else starter_dock.to_global(Vector3.RIGHT * DOCK_MODULE_SPACING * 2.0)
 		player.global_position = head + Vector3.UP * 0.12
 		player.velocity = Vector3.ZERO
@@ -2132,10 +2263,12 @@ func _setup_guidance() -> void:
 	guidance.setup(self)
 
 
-func _checkpoint(reason: String) -> void:
+## Returns whether it was written.
+func _checkpoint(reason: String) -> bool:
 	var manager := SaveManager.new()
-	manager.autosave(reason)
+	var saved := manager.autosave(reason)
 	manager.free()
+	return saved
 
 
 
@@ -2155,7 +2288,8 @@ func _show_sailing_onboarding() -> void:
 		return
 	var layer := CanvasLayer.new()
 	layer.name = "SailingOnboardingUI"
-	layer.layer = 20
+	# Over the ship's readings, under the chart and every other screen.
+	layer.layer = 8
 	add_child(layer)
 	_sailing_onboarding_panel = PanelContainer.new()
 	_sailing_onboarding_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -2196,6 +2330,11 @@ func _respawn_player() -> void:
 
 
 func _show_death_screen() -> void:
+	# A wager goes down with the ship and costs nothing.
+	if deck_dice_director and deck_dice_director.dialogue_open:
+		deck_dice_director._close()
+	_leave_talk()
+	_show_open_talks(false)
 	# Both the first death (panel built below) and every later one must freeze the
 	# player — otherwise the reuse path leaves them walking behind the panel.
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -2236,7 +2375,6 @@ func _show_death_screen() -> void:
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
 	_death_continue_btn = Button.new()
-	_death_continue_btn.text = "1  STAND AGAIN"
 	_death_continue_btn.pressed.connect(_continue_after_death)
 	row.add_child(_death_continue_btn)
 	_death_load_btn = Button.new()
@@ -2245,17 +2383,64 @@ func _show_death_screen() -> void:
 	_death_older_btn = Button.new()
 	_death_older_btn.pressed.connect(_open_autosaves_after_death)
 	row.add_child(_death_older_btn)
+	_death_panel.add_to_group(DialoguePanel.LIST_GROUP)
+	if pause_menu:
+		pause_menu.visibility_changed.connect(_clear_death_screen_for_menus)
+		pause_menu.closed.connect(_focus_death_buttons)
 	_write_death_screen()
 
 
 func _write_death_screen() -> void:
 	_death_title.text = "YOUR SHIP WENT DOWN" if _ship_lost else "YOU FELL"
-	_death_body.text = "She took her captain with her.\nStart again from your last checkpoint." if _ship_lost \
-		else "The sea does not mourn. Stand again on Port Royal sand,\nor load your last checkpoint."
-	_death_continue_btn.visible = not _ship_lost
-	_death_load_btn.text = "1  LOAD CHECKPOINT" if _ship_lost else "2  LOAD CHECKPOINT"
-	_death_older_btn.text = "2  OLDER CHECKPOINTS" if _ship_lost else "3  OLDER CHECKPOINTS"
+	var manager := SaveManager.new()
+	var has_checkpoint := manager.newest_slot_of_this_voyage() != -1
+	manager.free()
+	if not has_checkpoint:
+		_death_body.text = "This voyage has no checkpoint yet.\nStand again on Port Royal sand."
+	elif _ship_lost:
+		_death_body.text = "She took her captain with her.\nStart again from your last checkpoint."
+	else:
+		_death_body.text = "The sea does not mourn. Stand again on Port Royal sand,\nor load your last checkpoint."
+	_death_continue_btn.visible = not _ship_lost or not has_checkpoint
+	_death_continue_btn.text = "STAND AGAIN"
+	_death_load_btn.visible = has_checkpoint
+	_death_load_btn.text = "LOAD CHECKPOINT"
+	_death_older_btn.text = "OLDER CHECKPOINTS"
+	var shown := _shown_death_buttons()
+	for i in shown.size():
+		shown[i].text = "%d  %s" % [i + 1, shown[i].text]
 	_death_panel.visible = true
+	get_tree().create_timer(DEATH_FOCUS_DELAY).timeout.connect(_focus_death_buttons)
+
+
+## In the order of their number keys.
+func _shown_death_buttons() -> Array[Button]:
+	var shown: Array[Button] = []
+	for button: Button in [_death_continue_btn, _death_load_btn, _death_older_btn]:
+		if button.visible:
+			shown.append(button)
+	return shown
+
+
+func _focus_death_buttons() -> void:
+	if not InputBindings.using_pad or not _death_panel.is_visible_in_tree():
+		return
+	DialoguePanel.walk_list(_death_panel, DialoguePanel.get_chosen(_death_panel))
+
+
+## A menu opened from the death screen stands alone.
+func _clear_death_screen_for_menus() -> void:
+	(_death_panel.get_parent() as CanvasLayer).visible = not (pause_menu and pause_menu.is_open()) \
+			and not (_autosave_menu and _autosave_menu.is_open())
+
+
+## A talk he fell in waits out of sight behind the death screen.
+func _show_open_talks(shown: bool) -> void:
+	for talker in get_open_dialogue_directors():
+		for part in ["dialogue_panel", "dialogue_layer", "dialog", "panel"]:
+			var panel = get_node(talker).get(part)
+			if panel:
+				panel.visible = shown
 
 
 func _continue_after_death() -> void:
@@ -2267,6 +2452,7 @@ func _continue_after_death() -> void:
 		return
 	# An offer made before he fell is back on the screen, with buttons to click.
 	if WorldMapUI.someone_talks(player):
+		_show_open_talks(true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var shore_x := start_island.definition.island_size * 0.40
 	var y := 1.2
@@ -2302,7 +2488,7 @@ func _load_checkpoint_after_death() -> void:
 		_death_panel.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var manager := SaveManager.new()
-	if manager.load_autosave():
+	if manager.load_game(manager.newest_slot_of_this_voyage()):
 		# Reload scene so world state matches the checkpoint cleanly.
 		GameState.pending_node_save_data = manager.get_save_info(0)
 		get_tree().reload_current_scene()
@@ -2316,6 +2502,8 @@ func _open_autosaves_after_death() -> void:
 		_autosave_menu = AutosaveMenu.new()
 		_autosave_menu.name = "AutosaveMenu"
 		add_child(_autosave_menu)
+		_autosave_menu.visibility_changed.connect(_clear_death_screen_for_menus)
+		_autosave_menu.closed.connect(_focus_death_buttons)
 	_autosave_menu.open_menu()
 
 
@@ -2433,6 +2621,51 @@ func get_fishing_activity_for_island(island_id: String) -> FishingActivity:
 		if is_instance_valid(activity) and String(activity.get_meta("island_id", "")) == island_id:
 			return activity
 	return null
+
+
+## Counters, stalls and passers-by up to this rank (GuidanceSystem) stay silent: E is answered before it reaches them.
+func get_silent_prompt_rank() -> int:
+	var at_the_yard: bool = campaign_director and is_instance_valid(campaign_director.shipyard) and campaign_director.shipyard.can_interact()
+	if at_the_yard or is_key_taken_before(market_stall_director):
+		return 88
+	if appearance_shop_director and appearance_shop_director.takes_interact():
+		return 87
+	if mentor_director and mentor_director.takes_interact():
+		return 86
+	return 0
+
+
+## True where someone _unhandled_input() asks earlier than the asker takes E: the asker's own label then stays hidden.
+func is_key_taken_before(asker: Node) -> bool:
+	if _key_frame != Engine.get_process_frames():
+		_key_frame = Engine.get_process_frames()
+		_find_key_taker()
+	var place := _key_hosts.find(asker)
+	return _key_taker < (_key_hosts.size() if place < 0 else place)
+
+
+func _find_key_taker() -> void:
+	var lesson_first: bool = mentor_director != null and mentor_director.should_prioritize_nearby_mentor()
+	var rod := get_nearby_fishing_activity()
+	_key_hosts = [rod if rod and rod.is_active() else null, sandbox_toys_director, dinghy_director, harbor_craft_director, get_node_or_null("ShipsDogDirector"), coldwater_curse_director, faction_quest_director,
+			faction_work_director, side_story_director, long_vision_director, armoury_director, faction_leader_director,
+			crew_recruitment_director, resident_quest_director, tortuga_hub_director, mentor_director if lesson_first else null,
+			livelihood_system, sandbox_reaction_system, safehouse_director, market_stall_director, appearance_shop_director, rod, mentor_director]
+	# A host may ask is_key_taken_before() itself: nobody ahead of it took the key, or this would have stopped.
+	_key_taker = _key_hosts.size()
+	for place in _key_hosts.size():
+		if _key_hosts[place] and _key_hosts[place].takes_interact():
+			_key_taker = place
+			return
+
+
+## E goes to a small boat first, so nothing beside one may name the key. Empty when no boat takes it.
+func get_boat_taking_interact() -> String:
+	if dinghy_director and dinghy_director.takes_interact():
+		return "DINGHY"
+	if harbor_craft_director and harbor_craft_director.takes_interact():
+		return "LAUNCH"
+	return ""
 
 
 func get_nearby_claimable_prize():

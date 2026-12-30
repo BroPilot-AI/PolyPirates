@@ -25,6 +25,8 @@ var shop_title: Label
 var shop_status: Label
 var stock_list: VBoxContainer
 var active_market: StringName = &""
+## The arms on the open list. The day may turn while he reads.
+var _on_show: Array[StringName] = []
 
 
 func setup(owner_world: WorldGame) -> void:
@@ -37,6 +39,9 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
 	var shop_open := is_instance_valid(shop_panel) and shop_panel.visible
+	if shop_open and shop_status.text.begins_with("Gold: ") and not shop_status.text.begins_with("Gold: %d " % GameState.gold):
+		# Wages fell due while he reads.
+		_refresh_shop()
 	legal_vendor.set_interaction_available(not shop_open and _near(legal_vendor))
 	black_market_vendor.set_interaction_available(not shop_open and _near(black_market_vendor))
 
@@ -50,10 +55,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var index := int(key) - int(KEY_1)
-	var stock := _current_stock(active_market)
-	if index >= 0 and index < stock.size():
-		purchase(stock[index], active_market)
+	if index >= 0 and index < _on_show.size():
+		purchase(_on_show[index], active_market)
 		get_viewport().set_input_as_handled()
+
+
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _near(legal_vendor) or _near(black_market_vendor)
 
 
 func try_interact() -> bool:
@@ -208,6 +217,7 @@ func _build_shop_ui() -> void:
 	shop_panel.custom_minimum_size = Vector2(720.0, 480.0)
 	shop_panel.visible = false
 	shop_panel.add_to_group(DialoguePanel.OPEN_GROUP)
+	shop_panel.add_to_group(DialoguePanel.LIST_GROUP)
 	PirateTheme.apply(shop_panel)
 	center.add_child(shop_panel)
 	var margin := MarginContainer.new()
@@ -236,6 +246,7 @@ func _build_shop_ui() -> void:
 
 func _open_market(market: StringName) -> void:
 	active_market = market
+	_on_show = _current_stock(market)
 	shop_layer.visible = true
 	shop_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -243,6 +254,7 @@ func _open_market(market: StringName) -> void:
 
 
 func _refresh_shop(message: String = "") -> void:
+	var chosen := DialoguePanel.get_chosen(shop_panel)
 	for child in stock_list.get_children():
 		child.queue_free()
 	var legal := active_market == &"legal"
@@ -256,9 +268,8 @@ func _refresh_shop(message: String = "") -> void:
 		shop_status.text = "Crown heat or hostile Navy standing has closed this counter. Reduce your heat or trade in Tortuga."
 	else:
 		shop_status.text = "Gold: %d   •   %s standing: %+d   •   Purchased arms equip immediately." % [GameState.gold, String(faction).capitalize(), reputation]
-	var stock := _current_stock(active_market)
-	for index in stock.size():
-		var item_id := stock[index]
+	for index in _on_show.size():
+		var item_id := _on_show[index]
 		var item := ItemDatabase.get_item(String(item_id))
 		var price := Catalog.get_price(item_id, active_market, reputation)
 		var button := Button.new()
@@ -266,6 +277,8 @@ func _refresh_shop(message: String = "") -> void:
 		button.disabled = locked or GameState.has_item(String(item_id)) or GameState.gold < price
 		button.pressed.connect(purchase.bind(item_id, active_market))
 		stock_list.add_child(button)
+	if InputBindings.using_pad:
+		DialoguePanel.walk_list(shop_panel, chosen)
 
 
 func _close_shop() -> void:

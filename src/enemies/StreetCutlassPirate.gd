@@ -20,11 +20,13 @@ const FEEL_SECONDS := 0.1
 const FEEL_RANGE := 0.9
 const FEEL_LIFT := 0.35
 const FEEL_ANGLES: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 105.0, -105.0, 140.0, -140.0]
+## Rather than turn any further than this, a fighter asks the man ahead to move.
+const ASK_ANGLE := 35.0
 ## Stepping out of a fighter's way: to either side first, then on ahead of him.
 const ASIDE_STEP := 1.2
 const ASIDE_SPEED := 2.2
 const ASIDE_SECONDS := 1.5
-const ASIDE_ANGLES: Array[float] = [90.0, -90.0, 45.0, -45.0, 0.0]
+const ASIDE_ANGLES: Array[float] = [90.0, -90.0, 70.0, -70.0, 45.0, -45.0, 20.0, -20.0, 10.0, -10.0, 0.0]
 
 ## Standing about, he turns to watch the captain only within this many metres.
 var watch_range := INF
@@ -198,18 +200,21 @@ func _head(direction: Vector3, speed: float) -> void:
 ## Asks any man at ease that he has run into to let him by.
 func _ask_way() -> void:
 	for index in get_slide_collision_count():
-		var man := get_slide_collision(index).get_collider() as StreetCutlassPirate
-		if man and not man.combat_enabled and not man.is_defeated:
-			man.make_way(self)
+		_ask(get_slide_collision(index).get_collider(), -global_basis.z)
 
 
-## Walks a step out of `fighter`'s path, where there is dry, level room for it.
-func make_way(fighter: StreetCutlassPirate) -> void:
+func _ask(body: Object, path: Vector3) -> void:
+	var man := body as StreetCutlassPirate
+	if man and not man.combat_enabled and not man.is_defeated:
+		man.make_way(self, path)
+
+
+## Walks a step out of `fighter`'s `path`, where there is dry, level room for it.
+func make_way(fighter: StreetCutlassPirate, path: Vector3) -> void:
 	if _aside != Vector3.INF or _stun_timer > 0.0:
 		return
 	var island: Island = walk_island if walk_island else fighter.walk_island
 	var from := _feel_from()
-	var path := -fighter.global_basis.z
 	path = Vector3(path.x, 0.0, path.z).normalized()
 	var offset := global_position - fighter.global_position
 	var side := 1.0 if offset.dot(path.rotated(Vector3.UP, PI / 2.0)) >= 0.0 else -1.0
@@ -273,16 +278,22 @@ func _feel_from() -> Transform3D:
 
 
 ## The smallest turn that leads past the people in the way, never into something
-## solid. With no room at all he may have to wait.
+## solid. A fighter with no easy way round asks the man ahead to let him by.
+## With no room at all he may have to wait.
 func _open_turn(direction: Vector3) -> float:
 	var from := _feel_from()
 	var hit := KinematicCollision3D.new()
+	var ahead: Object = null
 	_waiting = false
 	for angle in FEEL_ANGLES:
 		var turn := deg_to_rad(angle)
+		if combat_enabled and absf(angle) > ASK_ANGLE:
+			_ask(ahead, direction)
 		if not test_move(from, direction.rotated(Vector3.UP, turn) * FEEL_RANGE, hit) \
 				or (turn == 0.0 and not hit.get_collider() is CharacterBody3D):
 			return turn
+		if turn == 0.0:
+			ahead = hit.get_collider()
 	_waiting = _is_behind_a_fighter(from, direction)
 	return 0.0
 

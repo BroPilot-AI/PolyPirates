@@ -24,8 +24,11 @@ const LAND_RANGE := 28.0
 ## below it starved. The fort sits 17.2 m from its island origin, so that sphere
 ## covered the town.
 const FORT_OFFER_RANGE := 6.0
+const KEG_REACH := 2.2
 const COMMANDANT_RANGE := 5.0
 const SHORE_FIRE_INTERVAL := 4.5
+const DUEL_HP := 165
+const DUEL_DAMAGE := 18
 
 var world: WorldGame
 var dialogue_panel: DialoguePanel
@@ -81,6 +84,8 @@ func get_objective_text() -> String:
 				return "%s — CLEAR THE GARRISON" % name.to_upper()
 			&"commandant":
 				return "%s — CONFRONT THE COMMANDANT" % name.to_upper()
+			&"duel":
+				return "%s — BEAT THE COMMANDANT" % name.to_upper()
 			&"choose_banner":
 				return "%s — RAISE YOUR FLAG" % name.to_upper()
 	return ""
@@ -130,10 +135,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		&"commandant":
 			if key == KEY_1:
-				_resolve_commandant(true)
+				_accept_surrender(_active_fort)
 				get_viewport().set_input_as_handled()
 			elif key == KEY_2:
-				_resolve_commandant(false)
+				_close()
+				_spawn_duellist(_active_fort, DUEL_HP)
 				get_viewport().set_input_as_handled()
 		&"choose_banner":
 			if key == KEY_1:
@@ -181,7 +187,7 @@ func _spawn_fort(fort_id: StringName) -> void:
 
 	# Powder keg breach alternative (Initiative 9).
 	var KegScript := load("res://src/combat/PowderKeg.gd")
-	if KegScript:
+	if KegScript and not bool(GameState.story_state.get_flag(StringName("fort_keg_breach_%s" % String(fort_id)), false)):
 		var keg = KegScript.new()
 		keg.name = "FortPowderKeg"
 		keg.fort_id = fort_id
@@ -277,14 +283,33 @@ func _apply_flag_mesh(fort_id: StringName, owner: StringName) -> void:
 
 func _restore_stage(fort_id: StringName) -> void:
 	var stage := _get_stage(fort_id)
-	if Catalog.is_player_held(fort_id):
-		_set_stage(fort_id, &"held")
+	# Saves from before 1.2 do not know their guards: those assaults start afresh.
+	var hit_points: Array = GameState.story_state.get_flag(Catalog.guards_flag_key(fort_id), [])
+	var held := Catalog.is_player_held(fort_id)
+	if held:
 		_apply_flag_mesh(fort_id, StringName(String(GameState.story_state.get_flag(StringName("fort_banner_%s" % String(fort_id)), "player"))))
-		return
-	if stage in [&"land_assault", &"commandant", &"choose_banner", &"sea_soften"]:
-		# Don't auto-resume combat mid-assault on load — reset to idle offer.
+	else:
+		_apply_flag_mesh(fort_id, Catalog.resolve_owner_from_state(fort_id))
+	if stage == &"land_assault" and not hit_points.is_empty():
+		_spawn_garrison(fort_id, hit_points)
+	elif held:
+		_set_stage(fort_id, &"held")
+	elif stage == &"duel" and not hit_points.is_empty():
+		_spawn_duellist(fort_id, int(hit_points[0]))
+	elif stage == &"commandant":
+		(fort_commandants[fort_id] as Node3D).visible = true
+	elif stage in [&"land_assault", &"duel", &"sea_soften"]:
 		_set_stage(fort_id, &"idle")
-	_apply_flag_mesh(fort_id, Catalog.resolve_owner_from_state(fort_id))
+
+
+## The keg within the captain's reach, while blowing it still opens the fort.
+func _keg_in_reach(fort_id: StringName) -> PowderKeg:
+	if Catalog.is_player_held(fort_id) or not _get_stage(fort_id) in [&"idle", &"sea_soften", &"land_assault"]:
+		return null
+	var keg := (fort_roots[fort_id] as Node3D).get_node_or_null("FortPowderKeg") as PowderKeg
+	if keg == null or not keg.armed or world.player.global_position.distance_to(keg.global_position) > KEG_REACH:
+		return null
+	return keg
 
 
 func _try_interact_fort(fort_id: StringName) -> bool:
@@ -293,6 +318,9 @@ func _try_interact_fort(fort_id: StringName) -> bool:
 		return false
 	var stage := _get_stage(fort_id)
 	var dist := world.player.global_position.distance_to(root.global_position)
+	var keg := _keg_in_reach(fort_id)
+	if keg != null:
+		return keg.try_detonate(world.player)
 	if stage == &"idle" and dist <= FORT_OFFER_RANGE and not Catalog.is_player_held(fort_id) \
 			and not bool(_offer_declined.get(fort_id, false)):
 		_active_fort = fort_id
@@ -369,7 +397,7 @@ func _open_garrison_management(fort_id: StringName) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_panel.show_message(
 		"FORT GARRISON",
-		"%d/%d guards hold these walls. Payroll: %dG each world day. Staffed forts delay and absorb recapture waves." % [staff, GarrisonRules.MAX_STAFF, wage],
+		"%d/%d guards hold these walls. Payroll: %dG a day. Staffed forts delay and absorb recapture waves." % [staff, GarrisonRules.MAX_STAFF, wage],
 		"Signing a new guard costs 25G. [Esc] closes.",
 		["1  HIRE ONE GUARD", "2  RELEASE ONE GUARD"],
 	)
@@ -384,7 +412,7 @@ func _offer_assault(fort_id: StringName) -> void:
 	_active_fort = fort_id
 	dialogue_panel.show_message(
 		String(def.get("display_name", "FORT")).to_upper(),
-		"The %s still flies over %s. Soften the shore guns from the water if you can, then cut through the garrison and face %s." % [
+		"The %s still flies over %s. Its guns fire on your ship. Cut through the garrison, then face %s." % [
 			String(owner),
 			String(def.get("display_name", "this fort")),
 			String(def.get("commandant", "the commandant")),
@@ -420,7 +448,8 @@ func _begin_assault(fort_id: StringName) -> void:
 	)
 
 
-func _spawn_garrison(fort_id: StringName) -> void:
+## hit_points: what a save says each guard had left, 0 for a beaten one. Empty for a fresh garrison.
+func _spawn_garrison(fort_id: StringName, hit_points: Array = []) -> void:
 	_clear_garrison(fort_id)
 	var def := Catalog.get_fort(fort_id)
 	var root: Node3D = fort_roots.get(fort_id) as Node3D
@@ -428,10 +457,16 @@ func _spawn_garrison(fort_id: StringName) -> void:
 		return
 	var count := int(def.get("garrison_count", 3))
 	# Forts are held by whoever flies the flag, so the guards must match it —
-	# a navy citadel defended by cutlass pirates read as a bug.
+	# a navy citadel defended by cutlass pirates read as a bug. Those who come to
+	# take it back from the captain are the old owners.
 	var owner := Catalog.resolve_owner_from_state(fort_id)
+	if Catalog.is_player_held(fort_id):
+		owner = StringName(def.get("default_owner", &"navy"))
 	var units: Array = []
 	for i in count:
+		if i < hit_points.size() and int(hit_points[i]) <= 0:
+			units.append(null)
+			continue
 		var enemy := GARRISON_SCENE.instantiate() as Node
 		if enemy == null:
 			continue
@@ -449,28 +484,58 @@ func _spawn_garrison(fort_id: StringName) -> void:
 				0.1,
 				float(i / 2) * -2.5 - 1.0,
 			)
-		if enemy.has_signal("defeated"):
-			enemy.defeated.connect(_on_garrison_defeated.bind(fort_id))
-		elif enemy.has_signal("enemy_died"):
-			enemy.enemy_died.connect(_on_garrison_defeated.bind(fort_id))
+		if i < hit_points.size():
+			enemy.health.set_hp(int(hit_points[i]))
 		units.append(enemy)
 	fort_garrisons[fort_id] = units
 	_set_stage(fort_id, &"land_assault")
+	_record_guards(fort_id)
 
 
-func _on_garrison_defeated(fort_id: StringName, _enemy: Variant = null) -> void:
-	_tick_garrison(fort_id)
+## The commandant himself, blade in hand, where he stood waiting.
+func _spawn_duellist(fort_id: StringName, hit_points: int) -> void:
+	_clear_garrison(fort_id)
+	var commandant := fort_commandants[fort_id] as Node3D
+	commandant.visible = false
+	var duellist := GARRISON_SCENE.instantiate() as CutlassPirate
+	duellist.garrison_owner = Catalog.resolve_owner_from_state(fort_id)
+	duellist.equipped_weapon_path = GarrisonLoadout.weapon_scene_for(&"pirates")
+	duellist.max_hp = DUEL_HP
+	duellist.attack_damage = DUEL_DAMAGE
+	CharacterFactory.dress_combat_body(duellist, String(Catalog.get_fort(fort_id).get("commandant_character", "")))
+	duellist.force_hostile()
+	world.add_child(duellist)
+	duellist.add_to_group("bosses")
+	duellist.global_position = commandant.global_position + Vector3.UP * 0.1
+	duellist.health.set_hp(hit_points)
+	fort_garrisons[fort_id] = [duellist]
+	_set_stage(fort_id, &"duel")
+	_record_guards(fort_id)
+
+
+## Kept in the save, so that a load neither revives the beaten nor heals the rest.
+func _record_guards(fort_id: StringName) -> void:
+	GameState.story_state.set_flag(Catalog.guards_flag_key(fort_id), _guard_hit_points(fort_id))
+
+
+func _guard_hit_points(fort_id: StringName) -> Array:
+	return (fort_garrisons.get(fort_id, []) as Array).map(func(unit: Variant) -> int:
+		return unit.health.current_hp if is_instance_valid(unit) else 0)
+
+
+## The dead lie about for a while; they no longer count.
+func _count_guards(fort_id: StringName) -> int:
+	return _guard_hit_points(fort_id).filter(func(left: int) -> bool: return left > 0).size()
 
 
 func _tick_garrison(fort_id: StringName) -> void:
-	if _get_stage(fort_id) != &"land_assault":
+	if _get_stage(fort_id) not in [&"land_assault", &"duel"]:
 		return
-	var units: Array = fort_garrisons.get(fort_id, []) as Array
-	var alive := 0
-	for unit in units:
-		if is_instance_valid(unit):
-			alive += 1
-	if alive > 0:
+	_record_guards(fort_id)
+	if _count_guards(fort_id) > 0:
+		return
+	if _get_stage(fort_id) == &"duel":
+		_win_duel(fort_id)
 		return
 	# Recapture defense: already player-held, re-secure without commandant.
 	if Catalog.is_player_held(fort_id) and bool(GameState.story_state.get_flag(StringName("fort_captured_%s" % String(fort_id)), false)):
@@ -487,7 +552,7 @@ func _tick_garrison(fort_id: StringName) -> void:
 func _tick_shore_fire(fort_id: StringName, delta: float) -> void:
 	var stage := _get_stage(fort_id)
 	if stage not in [&"sea_soften", &"land_assault", &"idle"] and not stage.is_empty():
-		if stage in [&"held", &"commandant", &"choose_banner"]:
+		if stage in [&"held", &"commandant", &"duel", &"choose_banner"]:
 			return
 	if Catalog.is_player_held(fort_id):
 		return
@@ -536,18 +601,21 @@ func _open_commandant(fort_id: StringName) -> void:
 	)
 
 
-func _resolve_commandant(surrender: bool) -> void:
-	var fort_id := _active_fort
-	if surrender:
-		GameState.story_state.adjust_morality(5, "fort_commandant_surrender")
-		Events.morality_changed.emit(GameState.story_state.morality, GameState.story_state.get_morality_tier(), "fort_commandant_surrender")
-		GameState.campaign_state.reduce_navy_heat(5)
-	else:
-		GameState.story_state.adjust_morality(-3, "fort_commandant_duel")
-		Events.morality_changed.emit(GameState.story_state.morality, GameState.story_state.get_morality_tier(), "fort_commandant_duel")
-		GameState.gold += 40
-		Events.gold_changed.emit(40)
-	GameState.story_state.set_flag(StringName("fort_commandant_%s" % String(fort_id)), "surrender" if surrender else "duel")
+func _win_duel(fort_id: StringName) -> void:
+	GameState.story_state.adjust_morality(-3, "fort_commandant_duel")
+	Events.morality_changed.emit(GameState.story_state.morality, GameState.story_state.get_morality_tier(), "fort_commandant_duel")
+	GameState.gold += 40
+	Events.gold_changed.emit(40)
+	GameState.story_state.set_flag(StringName("fort_commandant_%s" % String(fort_id)), "duel")
+	_set_stage(fort_id, &"choose_banner")
+	Events.toast_requested.emit("COMMANDANT BEATEN", "His purse holds 40G. Raise your flag at the gate.")
+
+
+func _accept_surrender(fort_id: StringName) -> void:
+	GameState.story_state.adjust_morality(5, "fort_commandant_surrender")
+	Events.morality_changed.emit(GameState.story_state.morality, GameState.story_state.get_morality_tier(), "fort_commandant_surrender")
+	GameState.campaign_state.reduce_navy_heat(5)
+	GameState.story_state.set_flag(StringName("fort_commandant_%s" % String(fort_id)), "surrender")
 	var cmd: Node3D = fort_commandants.get(fort_id) as Node3D
 	if is_instance_valid(cmd):
 		cmd.visible = false
@@ -674,6 +742,9 @@ func _launch_recapture_wave(fort_id: StringName) -> void:
 			var delay := float(Catalog.get_fort(fort_id).get("recapture_delay_sec", 180.0)) * GarrisonRules.recapture_delay_multiplier(survivors)
 			_recapture_timers[fort_id] = delay
 			GameState.story_state.set_flag(Catalog.recapture_flag_key(fort_id), delay)
+			# Any who still stood at the walls from the wave before are driven off with them.
+			_clear_garrison(fort_id)
+			_set_stage(fort_id, &"held")
 			Events.toast_requested.emit("FORT HOLDS", "%d garrison guards survive the recovery wave." % survivors)
 			return
 	# Player absent: fort flips back to default owner.
@@ -722,23 +793,26 @@ func _update_prompts(fort_id: StringName) -> void:
 			# Gated on the reach, not LAND_RANGE: promising "[E] ASSAULT" from
 			# 28 m when the key does nothing until 6 m is just a lie.
 			if not Catalog.is_player_held(fort_id) and dist < FORT_OFFER_RANGE \
-					and not bool(_offer_declined.get(fort_id, false)):
+					and not bool(_offer_declined.get(fort_id, false)) and _keg_in_reach(fort_id) == null:
 				text = "%s\n[E] ASSAULT" % String(Catalog.get_fort(fort_id).get("display_name", "Fort")).to_upper()
 		&"land_assault":
-			var alive := 0
-			for unit in fort_garrisons.get(fort_id, []):
-				if is_instance_valid(unit):
-					alive += 1
-			text = "GARRISON %d REMAINING" % alive
+			text = "GARRISON %d REMAINING" % _count_guards(fort_id)
+		&"duel":
+			text = "BEAT THE COMMANDANT"
 		&"commandant":
-			text = "COMMANDANT\n[E] CONFRONT"
+			var cmd: Node3D = fort_commandants.get(fort_id) as Node3D
+			var near := is_instance_valid(cmd) and world.player.global_position.distance_to(cmd.global_position) <= COMMANDANT_RANGE
+			text = "COMMANDANT\n[E] CONFRONT" if near else "THE COMMANDANT WAITS"
 		&"choose_banner":
-			text = "[E] RAISE FLAG"
+			text = "[E] RAISE FLAG" if dist <= FORT_OFFER_RANGE else "NO FLAG FLIES HERE"
 		&"held":
 			if dist < FORT_OFFER_RANGE:
 				text = "HELD TERRITORY  •  GARRISON %d/%d\n[E] MANAGE" % [get_garrison_staff(fort_id), GarrisonRules.MAX_STAFF]
 	prompt.text = text
 	prompt.visible = not text.is_empty() and not dialogue_open
+	var keg := (fort_roots[fort_id] as Node3D).get_node_or_null("FortPowderKeg") as PowderKeg
+	if keg != null:
+		keg.offer(not dialogue_open and _keg_in_reach(fort_id) == keg)
 
 
 func _get_stage(fort_id: StringName) -> StringName:
@@ -751,7 +825,7 @@ func _set_stage(fort_id: StringName, stage: StringName) -> void:
 
 func _any_assault_live() -> bool:
 	for fort_id in Catalog.get_fort_ids():
-		if _get_stage(fort_id) in [&"sea_soften", &"land_assault", &"commandant", &"choose_banner"]:
+		if _get_stage(fort_id) in [&"sea_soften", &"land_assault", &"commandant", &"duel", &"choose_banner"]:
 			return true
 	return false
 

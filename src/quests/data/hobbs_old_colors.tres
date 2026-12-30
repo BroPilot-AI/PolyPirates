@@ -17,6 +17,6 @@ target_id = "hobb_colors_choice"
 script = ExtResource("1")
 quest_id = "hobbs_old_colors"
 title = "Old Colors"
-description = "Hobb wants his privateer colors recovered from a Tortuga shanty loft before someone sells them as a novelty."
+description = "Hobb wants his privateer colors recovered from behind Tortuga's shanties before someone sells them as a novelty."
 objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
 required_quests = Array[String](["hobbs_last_pardon"])

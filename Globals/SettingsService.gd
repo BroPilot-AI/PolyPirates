@@ -20,6 +20,13 @@ const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(2560, 1440),
 	Vector2i(3840, 2160),
 ]
+## The largest window the screens are laid out for.
+const DRAWN_FOR := Vector2i(1920, 1080)
+
+## The controller's buttons as characters, for every text on the screen.
+const PAD_ICONS := "res://Assets/kenney/input_prompts/controller_icons.ttf"
+## The same in one colour, for texts in the world. Those tint an icon like a letter, and a blue X came out green.
+const PAD_ICONS_PLAIN := "res://Assets/kenney/input_prompts/controller_icons_plain.ttf"
 
 var _fullscreen: bool = false
 var _resolution: Vector2i = Vector2i(1152, 648)
@@ -29,6 +36,7 @@ var _fps_cap: int = 0
 var _bus_volumes: Dictionary = {"Master": 1.0}
 var _overrides: Dictionary = {}   # StringName -> {"kind": "key"|"mouse"|"none", "code": int}
 var _pad_overrides: Dictionary = {}   # Separate so legacy [input] keeps its meaning.
+var _key_names := KeyNames.new()
 
 signal fullscreen_changed(on: bool)
 
@@ -36,8 +44,29 @@ signal fullscreen_changed(on: bool)
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_settings()
+	get_tree().root.size_changed.connect(_fit_screens_to_window)
+	_fit_screens_to_window()
+	var icons := load(PAD_ICONS) as Font
+	var fallbacks: Array[Font] = ThemeDB.fallback_font.fallbacks
+	if icons not in fallbacks:
+		var world_font := FontVariation.new()
+		world_font.base_font = ThemeDB.fallback_font
+		world_font.fallbacks = fallbacks + ([load(PAD_ICONS_PLAIN)] as Array[Font])
+		ThemeDB.get_default_theme().set_font(&"font", &"Label3D", world_font)
+		ThemeDB.fallback_font.fallbacks = fallbacks + ([icons] as Array[Font])
+	InputBindings.using_pad_changed.connect(_update_key_names)
 	if not is_headless():
 		apply_all()
+
+
+## The screens are laid out for windows up to DRAWN_FOR. A larger one shows them
+## larger, or their text would shrink to a few millimetres on a 4K monitor.
+func _fit_screens_to_window() -> void:
+	var window := get_tree().root
+	var fit := Vector2(window.size) / Vector2(DRAWN_FOR)
+	var factor := maxf(minf(fit.x, fit.y), 1.0)
+	if not is_equal_approx(window.content_scale_factor, factor):
+		window.content_scale_factor = factor
 
 
 ## F11 and Alt+Enter are handled here, before _unhandled_input, so the Enter in it never
@@ -278,42 +307,83 @@ func get_binding_text(action: StringName) -> String:
 	return _event_label(event)
 
 
-func rebind_action(action: StringName, event: InputEvent) -> bool:
-	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
-		var binding: Dictionary
-		if event is InputEventJoypadButton:
-			binding = {"kind": "button", "code": event.button_index}
-		elif event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and event.axis_value >= 0.5:
-			binding = {"kind": "trigger", "code": event.axis}
-		else:
-			return false
-		if not _apply_pad_binding(action, binding):
-			return false
-		_pad_overrides[action] = binding
-		save_settings()
+## Only actions in separate contexts can keep the same control.
+const SHIP_ACTIONS := [&"cannon_fire", &"anchor_toggle", &"repair_ship", &"bail_water"]
+const FOOT_ACTIONS := [&"jump", &"swim_down", &"sprint", &"reload", &"shoot", &"block", &"melee_attack"]
+
+
+func _can_share(a: StringName, b: StringName) -> bool:
+	if a in SHIP_ACTIONS and b in FOOT_ACTIONS or b in SHIP_ACTIONS and a in FOOT_ACTIONS:
 		return true
-	if not (event is InputEventKey or event is InputEventMouseButton):
-		return false
-	var new_event := _normalize_event(event)
-	for other_action in get_rebindable_actions():
-		if other_action == action:
+	# Gun and sword modes, and the default D-pad Down on shore and underwater.
+	return (a == &"shoot" and b == &"block") or (a == &"block" and b == &"shoot") \
+		or (a == &"sell_catch" and b == &"swim_down") or (a == &"swim_down" and b == &"sell_catch")
+
+
+func _binding(event: InputEvent) -> Dictionary:
+	if event is InputEventJoypadButton and event.button_index >= 0 and event.button_index < JOY_BUTTON_MAX:
+		return {"kind": "button", "code": event.button_index}
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and event.axis_value >= 0.5:
+		return {"kind": "trigger", "code": event.axis}
+	if event is InputEventKey or event is InputEventMouseButton:
+		return _event_to_dict(_normalize_event(event))
+	return {}
+
+
+func _bindings(action: StringName, pad: bool) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for event in InputMap.action_get_events(action):
+		if pad != (event is InputEventJoypadButton or event is InputEventJoypadMotion):
 			continue
-		for existing_event in InputMap.action_get_events(other_action):
-			if _events_equal(existing_event, new_event):
-				# Steal only when the victim keeps another key/mouse binding.
-				# Defaults intentionally share keys across contexts
-				# (jump/cannon_fire on Space): silently unbinding the
-				# victim would strip its control with no warning, so
-				# shared keys stay shared instead.
-				if _key_mouse_event_count(other_action) <= 1:
-					continue
-				InputMap.action_erase_event(other_action, existing_event)
-				_record_override_after_steal(other_action)
-	_erase_key_mouse_events(action)
-	InputMap.action_add_event(action, new_event)
-	_overrides[action] = _event_to_dict(new_event)
+		var entry := _binding(event)
+		if not entry.is_empty():
+			result.append(entry)
+	return result
+
+
+func rebind_action(action: StringName, event: InputEvent) -> bool:
+	var actions := get_rebindable_actions()
+	var wanted := _binding(event)
+	if action not in actions or wanted.is_empty() or _reserved(wanted):
+		return false
+	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	var old := _bindings(action, pad)
+	# Plan the whole change before editing the map. A shared button can
+	# displace more than one action, and the return key may itself be taken.
+	var changes := {action: wanted}
+	for other in actions:
+		if action == other or _can_share(action, other):
+			continue
+		var existing := _bindings(other, pad)
+		if wanted not in existing:
+			continue
+		existing.erase(wanted)
+		if existing.is_empty() and old.is_empty():
+			return false
+		changes[other] = old[0] if existing.is_empty() else existing[0]
+	for changed in changes:
+		for other in actions:
+			if changed == other or _can_share(changed, other):
+				continue
+			if other in changes:
+				if changes[changed] == changes[other]:
+					return false
+			elif changes[changed] in _bindings(other, pad):
+				return false
+	for changed in changes:
+		if pad:
+			_pad_overrides[changed] = changes[changed]
+			_apply_pad_binding(changed, changes[changed])
+		else:
+			_overrides[changed] = changes[changed]
+			_apply_desktop_binding(changed, changes[changed])
 	save_settings()
+	_update_key_names()
 	return true
+
+
+func _reserved(binding: Dictionary) -> bool:
+	return (binding.kind == "key" and binding.code in [KEY_NONE, KEY_ESCAPE, KEY_F11]) or (binding.kind == "button" and binding.code == JOY_BUTTON_START)
 
 
 func reset_bindings_to_defaults() -> void:
@@ -322,28 +392,61 @@ func reset_bindings_to_defaults() -> void:
 	InputMap.load_from_project_settings()
 	InputBindings.apply_default_bindings()
 	save_settings()
+	_update_key_names()
+
+
+func _apply_desktop_binding(action: StringName, binding: Dictionary) -> void:
+	_erase_key_mouse_events(action)
+	match String(binding.get("kind", "none")):
+		"key":
+			var key_event := InputEventKey.new()
+			key_event.physical_keycode = int(binding.get("code", 0))
+			InputMap.action_add_event(action, key_event)
+		"mouse":
+			var mouse_event := InputEventMouseButton.new()
+			mouse_event.button_index = int(binding.get("code", 0))
+			InputMap.action_add_event(action, mouse_event)
 
 
 func _apply_input_overrides() -> void:
 	for action in _overrides:
-		if not InputMap.has_action(action):
-			continue
-		_erase_key_mouse_events(action)
-		var override: Dictionary = _overrides[action]
-		match String(override.get("kind", "none")):
-			"key":
-				var key_event := InputEventKey.new()
-				key_event.physical_keycode = int(override.get("code", 0))
-				InputMap.action_add_event(action, key_event)
-			"mouse":
-				var mouse_event := InputEventMouseButton.new()
-				mouse_event.button_index = int(override.get("code", 0))
-				InputMap.action_add_event(action, mouse_event)
-			_:
-				pass   # "none" — leave the action with its key/mouse events erased.
+		if InputMap.has_action(action):
+			_apply_desktop_binding(action, _overrides[action])
 	for action in _pad_overrides:
 		if InputMap.has_action(action):
 			_apply_pad_binding(action, _pad_overrides[action])
+	# Older settings could leave Interact and Sell on the same key or button.
+	# Move Sell to the first unused default if the saved map still conflicts.
+	for pad in [false, true]:
+		var sell := _bindings(&"sell_catch", pad)
+		var interact := _bindings(&"interact", pad)
+		if sell.is_empty() or sell != interact:
+			continue
+		for fallback in ([JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_X, JOY_BUTTON_DPAD_RIGHT] if pad else [KEY_F, KEY_E, KEY_V]):
+			var candidate := {"kind": "button" if pad else "key", "code": fallback}
+			if get_rebindable_actions().any(func(other: StringName) -> bool:
+				return not _can_share(&"sell_catch", other) and candidate in _bindings(other, pad)):
+				continue
+			if pad:
+				_pad_overrides[&"sell_catch"] = candidate
+				_apply_pad_binding(&"sell_catch", candidate)
+			else:
+				_overrides[&"sell_catch"] = candidate
+				_apply_desktop_binding(&"sell_catch", candidate)
+			break
+	_update_key_names()
+
+
+func _update_key_names() -> void:
+	TranslationServer.remove_translation(_key_names)
+	if InputBindings.using_pad:
+		_key_names.show_pad(true)
+	else:
+		_key_names.show_keys(_overrides.keys(), get_binding_text)
+	if InputBindings.using_pad or not _overrides.is_empty():
+		TranslationServer.add_translation(_key_names)
+	if is_inside_tree():
+		get_tree().root.propagate_notification(NOTIFICATION_TRANSLATION_CHANGED)
 
 
 func _apply_pad_binding(action: StringName, binding: Dictionary) -> bool:
@@ -365,22 +468,6 @@ func _apply_pad_binding(action: StringName, binding: Dictionary) -> bool:
 	return true
 
 
-func _record_override_after_steal(action: StringName) -> void:
-	var remaining := _first_key_mouse_event(action)
-	if remaining:
-		_overrides[action] = _event_to_dict(remaining)
-	else:
-		_overrides[action] = {"kind": "none"}
-
-
-func _key_mouse_event_count(action: StringName) -> int:
-	var count := 0
-	for event in InputMap.action_get_events(action):
-		if event is InputEventKey or event is InputEventMouseButton:
-			count += 1
-	return count
-
-
 func _first_key_mouse_event(action: StringName) -> InputEvent:
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey or event is InputEventMouseButton:
@@ -392,18 +479,6 @@ func _erase_key_mouse_events(action: StringName) -> void:
 	for event in InputMap.action_get_events(action):
 		if event is InputEventKey or event is InputEventMouseButton:
 			InputMap.action_erase_event(action, event)
-
-
-func _events_equal(a: InputEvent, b: InputEvent) -> bool:
-	if a is InputEventKey and b is InputEventKey:
-		var a_key := a as InputEventKey
-		var b_key := b as InputEventKey
-		var a_code: int = a_key.physical_keycode if a_key.physical_keycode != 0 else a_key.keycode
-		var b_code: int = b_key.physical_keycode if b_key.physical_keycode != 0 else b_key.keycode
-		return a_code == b_code
-	if a is InputEventMouseButton and b is InputEventMouseButton:
-		return (a as InputEventMouseButton).button_index == (b as InputEventMouseButton).button_index
-	return false
 
 
 func _normalize_event(event: InputEvent) -> InputEvent:

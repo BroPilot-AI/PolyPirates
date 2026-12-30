@@ -7,6 +7,12 @@ const Discovery := preload("res://src/world/IslandDiscoveryDirector.gd")
 const Grounding := preload("res://src/world/Grounding.gd")
 const MAP_MARGIN := Vector2(150.0, 85.0)
 const HINT_SIZE := 15
+const NAME_FONT_SIZE := 15
+## The outer ring round an island's middle, and the space between its coast and its name.
+const RING_RADIUS := 15.5
+const NAME_GAP := 6.0
+## Half of the diamond at your goal, and of the disc where you are, with its line.
+const MARK_RADIUS := 12.0
 
 var is_open: bool = false
 var legend_visible: bool = true
@@ -38,20 +44,30 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
-## Before the pause menu, which answers Esc too.
+## Before the pause menu, which answers Esc and Menu too.
 func _input(event: InputEvent) -> void:
-	if is_open and event.is_action_pressed("ui_cancel"):
+	if is_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause")):
 		close()
 		get_viewport().set_input_as_handled()
+
+
+## The hint is drawn, so it has to be drawn again when its keys change.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if InputBindings.pressed_once(event, &"toggle_map") and (is_open or not someone_talks(self)):
 		toggle()
 		get_viewport().set_input_as_handled()
-	elif is_open and event is InputEventKey and event.is_pressed() and not event.is_echo() and event.keycode == KEY_L:
+	elif is_open and (_is_legend_key(event) or InputBindings.pressed_once(event, &"switch_weapon")):
 		toggle_legend()
 		get_viewport().set_input_as_handled()
+
+
+func _is_legend_key(event: InputEvent) -> bool:
+	return event is InputEventKey and event.is_pressed() and not event.is_echo() and event.keycode == KEY_L
 
 
 func open() -> void:
@@ -89,6 +105,19 @@ func toggle() -> void:
 		close()
 	else:
 		open()
+
+
+## The top left corner of an island's name: past its coast on the right, or on the first other side
+## where neither your goal nor you are drawn over it.
+static func place_name(island: Vector2, reach: float, name_size: Vector2, marks: Array[Vector2], area: Rect2) -> Vector2:
+	var middle := island - name_size * 0.5
+	var beside := name_size * 0.5 + Vector2.ONE * (reach + NAME_GAP)
+	var right := middle + Vector2(beside.x, 0.0)
+	for place: Vector2 in [right, middle - Vector2(beside.x, 0.0), middle + Vector2(0.0, beside.y), middle - Vector2(0.0, beside.y)]:
+		var name_rect := Rect2(place, name_size)
+		if area.encloses(name_rect) and not marks.any(func(mark: Vector2) -> bool: return name_rect.grow(MARK_RADIUS).has_point(mark)):
+			return place
+	return right
 
 
 func toggle_legend() -> void:
@@ -134,7 +163,7 @@ func _draw() -> void:
 	draw_rect(_map_rect, Color(0.86, 0.7, 0.32, 0.9), false, 2.0)
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(_map_rect.position.x + 8.0, _map_rect.position.y + 28.0), "ARCHIPELAGO CHART", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Color(1.0, 0.79, 0.3))
-	draw_multiline_string(font, Vector2(_map_rect.position.x, _map_rect.end.y + 24.0), hint(), HORIZONTAL_ALIGNMENT_LEFT, side, HINT_SIZE, -1, Color(0.78, 0.86, 0.88))
+	draw_multiline_string(font, Vector2(_map_rect.position.x, _map_rect.end.y + 24.0), tr(hint()), HORIZONTAL_ALIGNMENT_LEFT, side, HINT_SIZE, -1, Color(0.78, 0.86, 0.88))
 
 	# Discovered minor sites only — never show fog-hidden texture.
 	if world.minor_site_director and world.minor_site_director.has_method("get_discovered_ids"):
@@ -146,6 +175,15 @@ func _draw() -> void:
 			if legend_visible:
 				draw_string(font, site_marker + Vector2(8.0, 3.0), String(site_id).replace("_", " ").capitalize(), HORIZONTAL_ALIGNMENT_LEFT, 120.0, 12, Color(0.78, 0.88, 0.9))
 
+	# Your goal shows through the cover, or nobody could find a place they have never been.
+	var goal := world.get_guidance_waypoint()
+	var tracked: Node3D = world.player_ship if world.player_aboard else world.player
+	var marks: Array[Vector2] = []
+	if goal != Vector3.ZERO:
+		marks.append(_world_to_map_position(goal))
+	if is_instance_valid(tracked):
+		marks.append(_world_to_map_position(tracked.global_position))
+
 	for island_value in world.islands.values():
 		var island := island_value as Island
 		if not should_render_island(island.definition.island_id, GameState.discovered_islands, world.starting_island):
@@ -155,8 +193,13 @@ func _draw() -> void:
 		var island_color := GarrisonLoadout.owner_chart_color(owner_id)
 		draw_circle(marker, 10.0, island_color)
 		draw_circle(marker, 13.0, Color(0.05, 0.08, 0.07), false, 2.0)
-		draw_circle(marker, 15.5, island_color, false, 2.0)
-		draw_string(font, marker + Vector2(15.0, 5.0), island.definition.display_name, HORIZONTAL_ALIGNMENT_LEFT, 150.0, 15, Color(0.92, 0.9, 0.76))
+		draw_circle(marker, RING_RADIUS, island_color, false, 2.0)
+		var reach := RING_RADIUS
+		for point: Vector3 in _shores[island.definition.island_id]:
+			reach = maxf(reach, marker.distance_to(_world_to_map_position(point)))
+		var name_size := font.get_string_size(island.definition.display_name, HORIZONTAL_ALIGNMENT_LEFT, 150.0, NAME_FONT_SIZE)
+		var name_at := place_name(marker, reach, name_size, marks, _map_rect) + Vector2(0.0, font.get_ascent(NAME_FONT_SIZE))
+		draw_string(font, name_at, island.definition.display_name, HORIZONTAL_ALIGNMENT_LEFT, 150.0, NAME_FONT_SIZE, Color(0.92, 0.9, 0.76))
 		if legend_visible:
 			var glyph := GarrisonLoadout.owner_chart_glyph(owner_id)
 			if glyph != "":
@@ -185,12 +228,9 @@ func _draw() -> void:
 				var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 				var left := mark.x + 11 if mark.x + width + 15 < _map_rect.end.x else mark.x - width - 11
 				draw_string(font, Vector2(left, mark.y - 10), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ink)
-	# Your goal shows through the cover, or nobody could find a place they have never been.
-	var goal := world.get_guidance_waypoint()
 	if goal != Vector3.ZERO:
 		var goal_marker := _world_to_map_position(goal)
 		draw_polyline(PackedVector2Array([goal_marker + Vector2(0, -11), goal_marker + Vector2(11, 0), goal_marker + Vector2(0, 11), goal_marker + Vector2(-11, 0), goal_marker + Vector2(0, -11)]), Color.GOLD, 2.5)
-	var tracked: Node3D = world.player_ship if world.player_aboard else world.player
 	if is_instance_valid(tracked):
 		var player_marker := _world_to_map_position(tracked.global_position)
 		draw_circle(player_marker, 6.0, Color(0.15, 0.8, 1.0))
@@ -229,8 +269,16 @@ func _draw() -> void:
 	_draw_compass_rose(font)
 
 
+## L, unless he gave L to a screen of his own choice.
+func _legend_key_name() -> String:
+	for action: StringName in [&"toggle_map", &"toggle_inventory", &"toggle_crew"]:
+		if SettingsService.get_binding_text(action) == "L":
+			return SettingsService.get_binding_text(&"switch_weapon")
+	return "L"
+
+
 func hint() -> String:
-	return "M / ESC close  •  L legend%s" % ("  •  you  •  ⚓ fish  •  ◦ minor  •  ▣ fort  •  colored rings = owner  •  X treasure  •  gold diamond = your goal" if legend_visible else "")
+	return "%s / ESC close  •  %s legend%s" % [SettingsService.get_binding_text(&"toggle_map"), _legend_key_name(), "  •  you  •  ⚓ fish  •  ◦ minor  •  ▣ fort  •  colored rings = owner  •  X treasure  •  gold diamond = your goal" if legend_visible else ""]
 
 
 func _draw_land() -> void:

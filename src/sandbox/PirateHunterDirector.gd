@@ -155,7 +155,9 @@ func _spawn_hunter_ship(scarred: bool) -> void:
 	var player_ship: Ship = world.player_ship
 	var forward := player_ship.get_forward_direction() if player_ship.has_method("get_forward_direction") else -player_ship.global_transform.basis.z
 	var lateral := Vector3(-forward.z, 0.0, forward.x)
-	var origin := player_ship.global_position - forward * 110.0 + lateral * 40.0
+	var origin := player_ship.find_open_water(lateral * 40.0 - forward * 110.0)
+	if not origin.is_finite():
+		return
 	var route: Array[Vector3] = [
 		origin,
 		player_ship.global_position + forward * 40.0,
@@ -167,6 +169,7 @@ func _spawn_hunter_ship(scarred: bool) -> void:
 	world.add_child(hunter_ship)
 	hunter_ship.configure(Catalog.PROFILE_ID, profile, route)
 	hunter_ship.global_position = origin
+	hunter_ship.rotation.y = atan2(route[1].x - origin.x, route[1].z - origin.z)
 	hunter_ship.hostile_by_default = true
 	hunter_ship.disable_instead_of_sink = true
 	hunter_ship.disabled_threshold_ratio = 0.2

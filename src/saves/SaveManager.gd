@@ -4,8 +4,10 @@ const SAVE_DIR: String = "user://saves/"
 const SAVE_EXT: String = ".tres"
 const CAMPAIGN_STATE_SCRIPT := preload("res://src/campaign/CampaignState.gd")
 const CaptainProgress := preload("res://src/player/CaptainProgress.gd")
-## A checkpoint made in a losing fight must not load as a ship that is already sinking.
+## Up to 1.1 the game also saved ships that were going down. Those must not load as already sinking.
 const MIN_LOADED_HULL := 0.25
+## Water in the hold, of 100. More would sink her before the captain can bail.
+const MAX_LOADED_FLOOD := 50.0
 ## Autosaves live in slots 0 to 7, newest first.
 const AUTOSAVE_COUNT := 8
 const PAUSE_REASON := "Paused"
@@ -34,6 +36,8 @@ func save_game(slot: int) -> void:
 
 func build_save_data() -> SaveData:
 	var data := SaveData.new()
+	data.format = SaveData.FORMAT
+	data.complete = true
 	data.gold = GameState.gold
 	data.player_level = GameState.player_level
 	data.player_xp = GameState.player_xp
@@ -43,6 +47,7 @@ func build_save_data() -> SaveData:
 	data.completed_quests = GameState.completed_quests.duplicate()
 	data.reputation = GameState.reputation.duplicate()
 	data.discovered_islands = GameState.discovered_islands.duplicate()
+	data.voyage = GameState.voyage
 	data.world_time = GameState.world_time
 	data.morality = GameState.story_state.morality
 	for memory_id in GameState.story_state.unlocked_memories:
@@ -80,15 +85,27 @@ func build_save_data() -> SaveData:
 		data.current_hp = p.stats.current_hp
 		data.max_hp = p.stats.max_hp
 		data.player_position = p.global_position
+		data.player_breath = p.current_breath
+		data.player_stamina = p.stats.current_stamina
 		data.equipment = p.inventory.equipment.duplicate()
+		data.gun_loads = p.animation_controller.get_gun_loads()
+		data.drawn_weapon = "" if p.animation_controller.weapon_mode == &"unarmed" else String(p.get_equipped_weapon_id())
 
 	if GameState.ship_ref:
 		var s: Ship = GameState.ship_ref as Ship
 		data.ship_hp = s.stats.current_hp
 		data.ship_position = s.global_position
 		data.ship_heading = s.rotation.y
+		data.ship_breaches = s.breach_count
+		data.ship_flood = s.flood_level
+		data.ship_rig_damage = s.get_damage_stage()
+		data.ship_fire = s.get_fire_size()
+		data.ship_sail = s.current_sail
+		data.ship_broadside = s.active_broadside
+		data.ship_reloads = s.get_reloads()
 		data.player_aboard = s.is_player_controlled
 		data.ship_anchored = s.is_anchored
+		data.ship_port = s.current_port_id
 		var dinghy_director := s.get_tree().get_first_node_in_group(DinghyDirector.GROUP) as DinghyDirector
 		if dinghy_director != null:
 			data.dinghy = dinghy_director.get_save_state()
@@ -98,6 +115,10 @@ func build_save_data() -> SaveData:
 		var keeper := s.get_tree().get_first_node_in_group(CheckpointKeeper.GROUP) as CheckpointKeeper
 		if keeper != null:
 			data.at_sea = keeper.at_sea
+			var others: Dictionary = keeper.world.get_other_ships()
+			for id: StringName in others:
+				data.other_ships[String(id)] = others[id].get_condition()
+			data.story_ships = keeper.world.get_story_ships()
 		if s.get("is_captured") == true and s.get("is_registered") == false:
 			data.commandeered_prize_id = String(s.get("prize_id"))
 		for other in s.get_tree().get_nodes_in_group(Ship.GROUP):
@@ -120,7 +141,9 @@ func load_game(slot: int) -> bool:
 		if err != OK:
 			push_error("Autosave rotation failed for slot %d: %s" % [slot, error_string(err)])
 			return false
-		_put_first(slot)
+		if not _put_first(slot):
+			push_error("Autosave rotation failed for slot %d" % slot)
+			return false
 
 	apply_save_data(data)
 	Events.game_loaded.emit(slot)
@@ -146,6 +169,7 @@ func apply_global_save_data(data: SaveData) -> void:
 	GameState.completed_quests = data.completed_quests.duplicate()
 	GameState.reputation = data.reputation.duplicate()
 	GameState.discovered_islands = data.discovered_islands.duplicate()
+	GameState.voyage = data.voyage
 	GameState.world_time = data.world_time
 	GameState.story_state.morality = data.morality
 	GameState.story_state.unlocked_memories.clear()
@@ -181,6 +205,7 @@ func apply_global_save_data(data: SaveData) -> void:
 	GameState.campaign_state.island_owners = data.island_owners.duplicate(true) if data.island_owners else {}
 	GameState.campaign_state.war_strength_bonus = data.war_strength_bonus.duplicate(true) if data.war_strength_bonus else {}
 	GameState.campaign_state.war_ticks_completed = maxi(data.war_ticks_completed, 0)
+	PrizeCaptainOutcomes.settle_nyx()
 	GameState.sync_campaign_views()
 
 	GameState.get_inventory().items.clear()
@@ -199,21 +224,33 @@ func apply_node_save_data(data: SaveData) -> bool:
 			player.stats.current_hp = maxi(data.current_hp, 1)
 			player.stats.max_hp = data.max_hp
 			player.global_position = data.player_position
+			player.current_breath = minf(data.player_breath, player.max_breath) if data.player_breath >= 0.0 else player.max_breath
+			if data.player_stamina >= 0:
+				player.stats.restore_stamina(data.player_stamina)
 			player.inventory.equipment = data.equipment.duplicate()
+			player.animation_controller.restore_gun_loads(data.gun_loads)
+			player.restore_weapon(data.drawn_weapon)
 			applied = true
 
 	if is_instance_valid(GameState.ship_ref):
 		var ship := GameState.ship_ref as Ship
 		if ship != null:
-			ship.stats.current_hp = maxi(data.ship_hp, ceili(float(ship.stats.max_hp) * MIN_LOADED_HULL))
 			ship.global_position = data.ship_position
 			if is_finite(data.ship_heading):
 				ship.rotation.y = data.ship_heading
 			if ship.is_anchored != data.ship_anchored:
 				ship.toggle_anchor()
+			ship.current_sail = data.ship_sail
 			# Only the first sloop: a prize gets her own modules from the fleet records.
 			if ship.get("prize_id") == null:
 				ship.restore_modules(GameState.campaign_state.installed_ship_modules)
+			# After the modules: they change her strength and put new guns aboard.
+			var is_old := data.format < SaveData.FORMAT
+			ship.stats.current_hp = clampi(data.ship_hp, ceili(float(ship.stats.max_hp) * MIN_LOADED_HULL) if is_old else 1, ship.stats.max_hp)
+			ship.restore_leaks(data.ship_breaches, minf(data.ship_flood, MAX_LOADED_FLOOD) if is_old else data.ship_flood)
+			ship.restore_battery(data.ship_broadside, data.ship_reloads)
+			if is_instance_valid(ship.damage_presentation):
+				ship.damage_presentation.restore(data.ship_rig_damage, data.ship_fire)
 			applied = true
 	return applied
 
@@ -227,12 +264,17 @@ func apply_pending_node_save_data() -> bool:
 
 
 
+## Null when the file is damaged. One that was cut off can still load, with everything after
+## the cut at its default, but then it has lost its last line (up to 1.1: the timestamp near its end).
 func get_save_info(slot: int) -> SaveData:
 	var path := _slot_path(slot)
 	if not FileAccess.file_exists(path):
 		return null
 	# Autosaves change slots, so a cached copy could be the wrong one.
-	return ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as SaveData
+	var data := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as SaveData
+	if data == null or data.timestamp.is_empty() or (data.format >= SaveData.FORMAT and not data.complete):
+		return null
+	return data
 
 
 func delete_save(slot: int) -> void:
@@ -259,19 +301,23 @@ func get_slot_count() -> int:
 	return count
 
 
-func autosave(reason: String = "Autosave") -> void:
+## Returns whether the save is on the disk as the newest one.
+func autosave(reason: String = "Autosave") -> bool:
 	# Pausing on the death screen must not replace the checkpoint with a dead captain.
 	if is_instance_valid(GameState.player_ref) and GameState.player_ref.stats.current_hp <= 0:
-		return
+		return false
 	var data := build_save_data()
 	data.reason = reason
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var err := ResourceSaver.save(data, TEMP_PATH)
 	if err != OK:
 		push_error("Autosave failed: %s" % error_string(err))
-		return
-	_put_first(_slot_to_replace(reason))
+		return false
+	if not _put_first(_slot_to_replace(reason)):
+		push_error("Autosave failed: the save files could not be moved")
+		return false
 	Events.game_saved.emit(0)
+	return true
 
 
 ## Pausing often must not push the checkpoints out, so the list holds one pause at most.
@@ -287,14 +333,35 @@ func _slot_to_replace(reason: String) -> int:
 
 
 ## Moves the file at TEMP_PATH to slot 0; slots before `last` move one back and `last` is overwritten.
-func _put_first(last: int) -> void:
+## A file that will not move ends it: the new one then takes the free slot, so none is lost.
+func _put_first(last: int) -> bool:
 	for slot in range(last, 0, -1):
-		DirAccess.rename_absolute(_slot_path(slot - 1), _slot_path(slot))
-	DirAccess.rename_absolute(TEMP_PATH, _slot_path(0))
+		if slot_exists(slot - 1) and DirAccess.rename_absolute(_slot_path(slot - 1), _slot_path(slot)) != OK:
+			DirAccess.rename_absolute(TEMP_PATH, _slot_path(slot))
+			return false
+	return DirAccess.rename_absolute(TEMP_PATH, _slot_path(0)) == OK
 
 
+## -1 when there is no save that can be read.
+func newest_readable_slot() -> int:
+	for slot in AUTOSAVE_COUNT:
+		if get_save_info(slot) != null:
+			return slot
+	return -1
+
+
+## A death must not carry on another captain's voyage. -1 when this one has no save.
+func newest_slot_of_this_voyage() -> int:
+	for slot in AUTOSAVE_COUNT:
+		var data := get_save_info(slot)
+		if data != null and data.voyage == GameState.voyage:
+			return slot
+	return -1
+
+
+## A damaged newest file must not hide the older ones.
 func load_autosave() -> bool:
-	return load_game(0)
+	return load_game(newest_readable_slot())
 
 
 func load_into_new_scene(slot: int, tree: SceneTree) -> bool:

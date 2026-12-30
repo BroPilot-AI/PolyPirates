@@ -17,6 +17,9 @@ const FRENCH_FLAG_SCENE := preload("res://Assets/models/flags/flag_french.tscn")
 const INTERACT_RANGE := 4.5
 const SHIP_INTERACT_RANGE := 8.0
 const ESCORT_RANGE := 125.0
+## Sea marks that take the levy ship round the shoals of Fortaleza, Skull Cove and Port Royal.
+const CONVOY_MARKS: Array[Vector3] = [Vector3(0.0, 0.0, 700.0), Vector3(355.0, 0.0, 300.0), Vector3(800.0, 0.0, 140.0)]
+const CONVOY_MARK_RANGE := 45.0
 
 const HEADQUARTERS: Dictionary = {
 	&"voss": {
@@ -131,6 +134,8 @@ func setup(owner_world: WorldGame) -> void:
 	_spawn_convoy()
 	_spawn_salvage_evidence()
 	_spawn_price_ledgers()
+	quest_manager.restore_taken_items(VALE_ID, &"salvage_evidence", salvage_evidence)
+	quest_manager.restore_taken_items(KANE_ID, &"ring_price_ledgers", price_ledgers)
 
 
 func _process(_delta: float) -> void:
@@ -154,6 +159,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_resolve_choice(&"pricing_expose" if key == KEY_1 else &"pricing_buy")
 	elif dialogue_mode == &"message" and key in [KEY_ENTER, KEY_SPACE]:
 		_close_dialogue()
+
+
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _near(voss) or _near(vale) or _near(kane)
 
 
 func try_interact() -> bool:
@@ -189,7 +199,10 @@ func get_objective_text() -> String:
 	match GameState.campaign_state.get_quest_stage(VOSS_ID):
 		&"voss_briefing": return "THE CROWN'S DUE — SPEAK WITH VOSS"
 		&"convoy_muster": return "THE CROWN'S DUE — MUSTER WITH THE LEVY SHIP"
-		&"convoy_arrival": return "THE CROWN'S DUE — ESCORT THE CONVOY TO PORT ROYAL"
+		&"convoy_arrival":
+			if is_instance_valid(escort_convoy) and escort_convoy.freeze:
+				return "THE CROWN'S DUE — REJOIN THE LEVY SHIP OFF FORTALEZA"
+			return "THE CROWN'S DUE — ESCORT THE CONVOY TO PORT ROYAL"
 	match GameState.campaign_state.get_quest_stage(VALE_ID):
 		&"vale_briefing": return "LAW OF THE WRECK — SPEAK WITH VALE"
 		&"salvage_evidence": return "LAW OF THE WRECK — INSPECT THREE WRECK CLUES"
@@ -203,7 +216,9 @@ func get_objective_text() -> String:
 
 func get_status_text() -> String:
 	if GameState.campaign_state.is_quest_active(VOSS_ID):
-		return "Crown levy ship: %s" % ("afloat" if _convoy_is_afloat() else "lost")
+		if not _convoy_is_afloat():
+			return "Crown levy ship: lost"
+		return "Crown levy ship: %s" % ("waiting off Fortaleza" if escort_convoy.freeze else "afloat")
 	if GameState.campaign_state.is_quest_active(VALE_ID):
 		return "Wreck evidence: %d/3" % _collected_count(salvage_evidence)
 	if GameState.campaign_state.is_quest_active(KANE_ID):
@@ -322,12 +337,15 @@ func _update_escort() -> void:
 		escort_raiders.clear()
 		_spawn_convoy()
 		return
+	var next_mark := escort_convoy.route_index
+	if next_mark <= CONVOY_MARKS.size() and escort_convoy.global_position.distance_to(escort_convoy.route_points[next_mark]) < CONVOY_MARK_RANGE:
+		escort_convoy.route_index += 1
 	var escort_position := world.player.global_position
 	if is_instance_valid(world.player_ship) and world.player_aboard:
 		escort_position = world.player_ship.global_position
 	if escort_position.distance_to(escort_convoy.global_position) > ESCORT_RANGE:
 		return
-	# After loading a save she waits at the muster until the captain is back beside her.
+	# Saves up to 1.1 did not say how far she had come: there she waits at the muster for him.
 	if escort_convoy.freeze:
 		_set_convoy_sailing()
 	if escort_convoy.global_position.distance_to(escort_destination) <= 36.0:
@@ -338,6 +356,25 @@ func _update_escort() -> void:
 		for raider in escort_raiders:
 			if is_instance_valid(raider):
 				raider.queue_free()
+
+
+## How far the levy ship has come and the raiders still after her, for a save.
+func get_convoy_state() -> Dictionary:
+	if not _convoy_is_afloat():
+		return {}
+	var raiders: Array[Dictionary] = []
+	for raider in escort_raiders:
+		if is_instance_valid(raider) and raider.stats.current_hp > 0:
+			raiders.append(raider.get_condition().merged({"route": raider.route_points}))
+	return {"ship": escort_convoy.get_condition(), "raiders": raiders}
+
+
+func restore_convoy(state: Dictionary) -> void:
+	if state.is_empty() or not is_instance_valid(escort_convoy):
+		return
+	escort_convoy.restore_condition(state.ship)
+	for saved: Dictionary in state.raiders:
+		_spawn_raider(saved.route).restore_condition(saved)
 
 
 func _resolve_choice(choice: StringName) -> void:
@@ -375,8 +412,7 @@ func _try_collect(nodes: Array[Node3D], quest_id: StringName, target_id: StringN
 		return false
 	for prop in nodes:
 		if not bool(prop.get_meta("collected", false)) and _near(prop):
-			prop.set_meta("collected", true)
-			prop.visible = false
+			quest_manager.take_item(target_id, nodes, prop)
 			quest_manager.progress_objective(String(quest_id), "interact", String(target_id))
 			return true
 	return false
@@ -660,7 +696,12 @@ func _spawn_convoy() -> void:
 	escort_convoy = TRAFFIC_SHIP_SCENE.instantiate() as SeaTrafficShip
 	escort_convoy.name = "VossLevyConvoy"
 	world.add_child(escort_convoy)
-	escort_convoy.configure(&"voss_levy_convoy", profile, route)
+	var course: Array[Vector3] = [route[0]]
+	course.append_array(CONVOY_MARKS)
+	course.append(route[1])
+	escort_convoy.configure(&"voss_levy_convoy", profile, course)
+	# She lies off the harbour until her captain is there to see her in.
+	escort_convoy.port_wait_seconds = INF
 	escort_convoy.place_frozen_at_route_waterline(route[0])
 	escort_convoy.route_index = 1
 	escort_convoy.freeze = true
@@ -673,16 +714,18 @@ func _spawn_escort_raiders() -> void:
 	if not escort_raiders.is_empty():
 		return
 	var midpoint := escort_convoy.global_position.lerp(escort_destination, 0.5)
-	var profile := TrafficCatalog.get_profile(&"unaffiliated_raider")
-	for index in range(2):
-		var side := -1.0 if index == 0 else 1.0
-		var raider := TRAFFIC_SHIP_SCENE.instantiate() as SeaTrafficShip
-		raider.name = "ConvoyRaider%02d" % (index + 1)
-		world.add_child(raider)
-		var route: Array[Vector3] = [midpoint + Vector3(0.0, 0.0, side * 48.0), midpoint + Vector3(30.0, 0.0, side * 30.0)]
-		raider.configure(&"convoy_raider", profile, route)
-		raider.global_position = route[0]
-		escort_raiders.append(raider)
+	for side: float in [-1.0, 1.0]:
+		_spawn_raider([midpoint + Vector3(0.0, 0.0, side * 48.0), midpoint + Vector3(30.0, 0.0, side * 30.0)])
+
+
+func _spawn_raider(route: Array[Vector3]) -> SeaTrafficShip:
+	var raider := TRAFFIC_SHIP_SCENE.instantiate() as SeaTrafficShip
+	raider.name = "ConvoyRaider%02d" % (escort_raiders.size() + 1)
+	world.add_child(raider)
+	raider.configure(&"convoy_raider", TrafficCatalog.get_profile(&"unaffiliated_raider"), route)
+	raider.global_position = route[0]
+	escort_raiders.append(raider)
+	return raider
 
 
 func _spawn_salvage_evidence() -> void:

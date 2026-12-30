@@ -11,6 +11,8 @@ const PartScript := preload("res://src/world/KrakenPart.gd")
 const Blend := preload("res://src/world/VisualBlend.gd")
 
 const RETREAT_DISTANCE := 175.0
+## How far from the keel her arms rise.
+const REACH := 80.0
 const ATTACK_TELEGRAPH_SECONDS := 0.85
 
 var world: WorldGame
@@ -105,10 +107,10 @@ func _conditions_ok() -> bool:
 			and world.sea_encounter_director.has_method("get_active_encounter_id") \
 			and world.sea_encounter_director.get_active_encounter_id() != &"":
 		return false
-	for island_value in world.islands.values():
-		var island := island_value as Island
-		if ship.global_position.distance_to(island.global_position) < 180.0:
-			return false
+	for reach: float in [REACH / 2.0, REACH]:
+		for turn in 16:
+			if not ship.is_open_water(ship.global_position + Vector3(reach, 0.0, 0.0).rotated(Vector3.UP, TAU * turn / 16.0)):
+				return false
 	var night := false
 	if is_instance_valid(world.day_night):
 		var time_of_day: float = world.day_night.time_of_day

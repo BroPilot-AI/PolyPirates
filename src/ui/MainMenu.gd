@@ -11,6 +11,7 @@ const MENU_TUNE := preload("res://Assets/music/sailors_chant.ogg")
 @onready var how_to_play_button: Button = $VBox/HowToPlay
 @onready var credits_button: Button = $VBox/Credits
 @onready var quit_button: Button = $VBox/Quit
+@onready var notice: Label = $Notice
 
 var _settings_menu: SettingsMenu
 var _autosave_menu: AutosaveMenu
@@ -28,14 +29,22 @@ func _ready() -> void:
 	how_to_play_button.connect("pressed", Callable(self, "_on_how_to_play"))
 	credits_button.connect("pressed", Callable(self, "_on_credits"))
 	quit_button.connect("pressed", Callable(self, "_on_quit"))
-	var manager := SaveManager.new()
-	continue_button.disabled = not manager.slot_exists(0)
-	load_button.disabled = not manager.slot_exists(0)
-	manager.free()
+	_offer_saves()
 	(new_game_button if continue_button.disabled else continue_button).grab_focus()
 	MusicPlayer.play_context_music(&"ambient_menu", MENU_TUNE, 1.5)
 	if not SplashScreen.seen:
 		add_child(SplashScreen.new())
+
+
+func _offer_saves() -> void:
+	var manager := SaveManager.new()
+	var newest := manager.newest_readable_slot()
+	continue_button.disabled = newest < 0
+	load_button.disabled = newest < 0
+	if newest != 0 and manager.slot_exists(0):
+		notice.text = "The newest checkpoint is damaged. " + ("No older one can be read." if newest < 0 else "Continue uses the one before it.")
+		notice.show()
+	manager.free()
 
 
 func _on_new_game() -> void:
@@ -45,12 +54,16 @@ func _on_new_game() -> void:
 
 
 func _on_continue() -> void:
-	MusicPlayer.stop_music(0.6)
 	# SaveManager is a Node, so load_autosave is not static — calling it on the
 	# class was a parse error that stripped the script off the whole menu.
 	var manager := SaveManager.new()
-	manager.load_autosave()
+	var loaded := manager.load_autosave()
 	manager.free()
+	if not loaded:
+		notice.text = "The checkpoint could not be loaded."
+		notice.show()
+		return
+	MusicPlayer.stop_music(0.6)
 	_open_world()
 
 

@@ -27,15 +27,20 @@ func setup(owner_world: WorldGame) -> void:
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
+	if not takes_interact():
+		return false
+	_offer_dog()
+	return true
+
+
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
 	if not is_instance_valid(tavern_dog) or not is_instance_valid(world.player):
 		return false
 	if world.interior_director and not world.interior_director.get_service_interior().is_empty():
 		return false
 	var distance: float = world.player.global_position.distance_to(tavern_dog.global_position)
-	if distance >= DOG_REACH or _station_is_nearer(distance):
-		return false
-	_offer_dog()
-	return true
+	return distance < DOG_REACH and not _station_is_nearer(distance)
 
 
 ## The dog wanders among the tavern's tables and boards: whatever the player stands closer to gets the key.
@@ -45,6 +50,8 @@ func _station_is_nearer(dog_distance: float) -> bool:
 
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(tavern_dog):
+		(tavern_dog.get_node("Prompt") as Label3D).visible = not dialogue_open and takes_interact() and not world.is_key_taken_before(self)
 	if not is_instance_valid(deck_dog) or not is_instance_valid(world.player_ship):
 		return
 	if bool(GameState.story_state.get_flag(&"has_ships_dog", false)):
@@ -89,6 +96,16 @@ func _spawn_tavern_dog() -> void:
 	tavern_dog.name = "TavernDog"
 	world.add_child(tavern_dog)
 	tavern_dog.global_position = Grounding.ground_island_offset(tortuga, Vector3(4.0, 0.0, -3.0), 1.1)
+	var prompt := Label3D.new()
+	prompt.name = "Prompt"
+	prompt.position = Vector3.UP * 1.4
+	prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	prompt.font_size = 30
+	prompt.outline_size = 8
+	prompt.no_depth_test = true
+	prompt.text = "TAVERN DOG\n[E] PET"
+	prompt.visible = false
+	tavern_dog.add_child(prompt)
 
 
 func _spawn_deck_dog() -> void:

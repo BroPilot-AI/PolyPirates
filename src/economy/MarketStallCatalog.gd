@@ -230,7 +230,7 @@ static func _legacy_sell(item_id: String) -> int:
 	return PortUI.calculate_sale_revenue(
 		maxi(int(float(base) * 0.6), 1),
 		bool(GameState.story_state.get_flag(&"smuggler_manifest_market", false)),
-		bool(GameState.story_state.get_flag(&"merchant_compact_monopoly", false)),
+		bool(GameState.story_state.get_flag(&"merchant_monopoly", false)),
 	)
 
 

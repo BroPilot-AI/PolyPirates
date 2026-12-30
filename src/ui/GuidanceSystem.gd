@@ -15,6 +15,7 @@ var world: WorldGame
 var interact_prompt: Label3D
 var labels: WorldLabels
 var last_prompt_text: String = ""
+var offers_passer_by := false
 var last_waypoint := Vector3.ZERO
 
 
@@ -52,6 +53,10 @@ func get_objective_bundle() -> Dictionary:
 	if world == null:
 		return {"objective": "", "status": "", "tier": &"none"}
 
+	# A paid offer can own Interact even with the pier behind the camera.
+	var rod := world.get_nearby_fishing_activity()
+	if rod and rod.get_state() == &"offer" and rod.can_interact():
+		return {"objective": rod.get_objective_text(), "status": rod.get_status_text(), "tier": &"fishing"}
 	var overlay := _urgent_sailing_overlay()
 	if not overlay.is_empty():
 		return overlay
@@ -118,6 +123,8 @@ func get_objective_bundle() -> Dictionary:
 			"tier": &"campaign",
 		}
 
+	if _crew_at_ship():
+		return {"objective": "TWO FLAGS ABOARD", "status": "E hear Nell and Coop  •  [Esc] to put it off", "tier": &"side"}
 	if not world.player_aboard and world.player.has_method("is_in_water") and world.player.is_in_water():
 		var climb := "Space climb onto pier" if world.player.has_method("can_climb_out_nearby") and world.player.can_climb_out_nearby() else "Space rise / climb out"
 		return {
@@ -211,6 +218,13 @@ func get_objective_bundle() -> Dictionary:
 	if not world.player_aboard and is_instance_valid(world.player_ship):
 		var distance := world.player.global_position.distance_to(world.player_ship.global_position)
 		if distance <= BOARD_RANGE:
+			var boat := world.get_boat_taking_interact()
+			if boat:
+				return {
+					"objective": "BOARD YOUR SHIP",
+					"status": "Leave the %s behind, then E board" % boat.to_lower(),
+					"tier": &"board",
+				}
 			return {
 				"objective": "BOARD YOUR SHIP",
 				"status": "E board now (%.0f m)  •  W raise sail once aboard" % distance,
@@ -278,14 +292,21 @@ func get_waypoint_world() -> Vector3:
 	return Vector3.ZERO
 
 
+func _crew_at_ship() -> bool:
+	return world.long_vision_director and world.long_vision_director.can_hear_crew() and not world.is_key_taken_before(world.long_vision_director)
+
+
 func get_best_interact() -> Dictionary:
 	## Returns {text, position} for the single world prompt, or empty.
 	if world == null or not is_instance_valid(world.player) or world.player_aboard:
 		return {}
-	if world.prize_confrontation_open or (world.dinghy_director and world.dinghy_director.aboard_dinghy):
+	if world.prize_confrontation_open or (world.dinghy_director and world.dinghy_director.aboard_dinghy) \
+			or (world.harbor_craft_director and world.harbor_craft_director.is_active()):
 		return {}
 	var player_pos := world.player.global_position
 	var candidates: Array[Dictionary] = []
+	if _crew_at_ship():
+		candidates.append({"priority": 90, "text": "E  HEAR NELL AND COOP", "position": player_pos + Vector3.UP * 2.0})
 	if world.can_board_at_haven():
 		candidates.append({"priority": 60, "text": "E  TAKE LAUNCH TO SHIP", "position": player_pos + Vector3.UP * 2.0})
 	if world.dinghy_director and world.dinghy_director.can_board():
@@ -326,7 +347,7 @@ func get_best_interact() -> Dictionary:
 			if role == &"shop" or role == &"tavern":
 				var stand: Vector3 = room.get("stand", player_pos)
 				candidates.append({
-					"priority": 89,
+					"priority": 86,
 					"text": "E  BAR" if role == &"tavern" else "E  SHOP COUNTER",
 					"position": stand + Vector3.UP * 2.0,
 				})
@@ -344,7 +365,7 @@ func get_best_interact() -> Dictionary:
 		var launch: Node3D = world.harbor_craft_director.get_nearby_boat()
 		if is_instance_valid(launch):
 			candidates.append({
-				"priority": 86,
+				"priority": 89,
 				"text": "E  TAKE HARBOR LAUNCH",
 				"position": launch.global_position + Vector3.UP * 1.8,
 			})
@@ -403,8 +424,11 @@ func get_best_interact() -> Dictionary:
 	if GameState.story_state.get_flag(&"opening_complete", false):
 		var fishing = world.get_nearby_fishing_activity()
 		if fishing and player_pos.distance_to(fishing.global_position) <= fishing.interaction_range:
-			candidates.append({"priority": 40, "text": "E  FISHING DOCK", "position": fishing.global_position + Vector3.UP * 2.4})
+			candidates.append({"priority": 87, "text": "E  FISHING DOCK", "position": fishing.global_position + Vector3.UP * 2.4})
 
+	# The ranks follow the order in which World.gd answers E.
+	var silent: int = world.get_silent_prompt_rank()
+	candidates = candidates.filter(func(candidate: Dictionary) -> bool: return int(candidate.priority) > silent)
 	if candidates.is_empty():
 		return {}
 	candidates.sort_custom(func(a, b): return int(a.priority) > int(b.priority))
@@ -415,6 +439,7 @@ func _update_interact_prompt() -> void:
 	if not is_instance_valid(interact_prompt):
 		return
 	var best := get_best_interact()
+	offers_passer_by = int(best.get("priority", 0)) == 82
 	if best.is_empty():
 		interact_prompt.visible = false
 		last_prompt_text = ""
@@ -457,7 +482,6 @@ func _urgent_sailing_overlay() -> Dictionary:
 			if pdist <= 140.0:
 				objective = "LEGENDARY PRIZE — %s" % String(near_prize.ship_name).to_upper()
 				prize_line = near_prize.get_capture_status_text() + "  •  %.0f m" % pdist
-				action = "E confront when disabled" if bool(near_prize.is_disabled) else action
 		if objective.is_empty() and world.sea_encounter_director \
 				and world.sea_encounter_director.has_method("get_active_encounter_id"):
 			var enc_id: StringName = world.sea_encounter_director.get_active_encounter_id()
@@ -468,7 +492,7 @@ func _urgent_sailing_overlay() -> Dictionary:
 				var EncounterCatalog = load("res://src/world/SeaEncounterCatalog.gd")
 				var enc: Dictionary = EncounterCatalog.get_encounter(enc_id)
 				objective = "SEA ENCOUNTER — %s" % String(enc.get("title", enc_id)).to_upper()
-				action = "E approach when near"
+				action = action if world.player_ship.is_anchored else "E approach when near"
 				prize_line = String(enc.get("summary", ""))
 	if objective.is_empty():
 		return {}
@@ -507,7 +531,7 @@ func _active_contract_bundle() -> Dictionary:
 	var entry: Dictionary = Catalog.get_contract(contract_id)
 	if entry.is_empty():
 		return {}
-	var progress := int(GameState.story_state.get_flag(&"rotating_contract_progress", 0))
+	var progress := RotatingContractSystem.get_progress()
 	var amount := int(entry.get("amount", 1))
 	var reward := int(entry.get("reward", 0))
 	return {

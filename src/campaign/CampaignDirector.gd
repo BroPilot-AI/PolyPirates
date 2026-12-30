@@ -6,6 +6,10 @@ const PirateTheme := preload("res://src/ui/PirateUITheme.gd")
 const SIDE_ENEMY_SCENE := preload("res://src/enemies/CutlassPirate.tscn")
 const MAIN_QUEST: StringName = &"letters_of_marque"
 const SIDE_QUEST: StringName = &"shipwrights_debt"
+const SHIP_NAMES: Array[String] = [
+	"Salt Widow", "Grey Heron", "Lucky Penny", "Black Marlin", "Storm Petrel",
+	"Last Laugh", "Silver Tern", "Wandering Star", "Morning Tide", "Stubborn Mule",
+]
 
 var world: Node
 var shipyard: Node3D
@@ -26,6 +30,7 @@ func setup(owner_world: Node) -> void:
 	_build_dialogue()
 	if not Events.story_mission_changed.is_connected(_on_story_mission_changed):
 		Events.story_mission_changed.connect(_on_story_mission_changed)
+	Events.gold_changed.connect(_on_gold_changed)
 	_register_early_quest_resources()
 	shipyard = ShipyardScript.new() as Node3D
 	shipyard.name = "PortRoyalShipyard"
@@ -55,11 +60,16 @@ func _process(_delta: float) -> void:
 	if world == null:
 		return
 	_start_follow_up_if_ready()
+	if dialogue_open and dialogue_mode == &"fleet":
+		var fleet: String = shipyard.get_fleet_text()
+		if body.text != fleet:
+			body.text = fleet
 	if is_instance_valid(world.story_director.mara):
 		var patron_choice_available: bool = GameState.campaign_state.get_quest_stage(MAIN_QUEST) == &"choose_patron" \
 			and is_instance_valid(world.player) \
 			and world.player.global_position.distance_to(world.story_director.mara.global_position) <= 4.0
-		world.story_director.mara.set_interaction_available(patron_choice_available and not dialogue_open)
+		if patron_choice_available and not dialogue_open:
+			world.story_director.mara.set_interaction_available(true)
 
 
 func _on_story_mission_changed(mission_id: StringName, stage: StringName) -> void:
@@ -108,12 +118,12 @@ func get_guidance_target() -> Vector3:
 			return world.story_director.mara.global_position + Vector3.UP * 1.6
 	match GameState.campaign_state.get_quest_stage(SIDE_QUEST):
 		&"speak_to_shipwright", &"return_to_shipwright":
-			if is_instance_valid(shipyard):
+			if is_instance_valid(shipyard) and shipyard.is_inside_tree():
 				return shipyard.global_position + Vector3.UP * 1.8
 		&"defeat_raider":
 			if is_instance_valid(side_quest_enemy):
 				return side_quest_enemy.global_position + Vector3.UP * 1.6
-	if is_instance_valid(shipyard) and GameState.campaign_state.shipyard_unlocked:
+	if is_instance_valid(shipyard) and shipyard.is_inside_tree() and GameState.campaign_state.shipyard_unlocked:
 		return shipyard.global_position + Vector3.UP * 1.8
 	return Vector3.ZERO
 
@@ -133,18 +143,21 @@ func try_interact() -> bool:
 			_open_patron_choice()
 			return true
 	var side_jobs = world.get("long_vision_director")
-	# Mara and Rooke stand under 4 m apart. The nearer one answers.
 	var memories = world.get("memory_quest_director")
-	if is_instance_valid(memories) and is_instance_valid(side_jobs) and memories.mara_has_business():
-		var rooke: Node3D = side_jobs._rooke()
-		var at: Vector3 = world.player.global_position
-		if is_instance_valid(rooke) and at.distance_to(world.story_director.mara.global_position) < at.distance_to(rooke.global_position):
-			return false
+	if is_instance_valid(memories) and memories.mara_has_business() and not rooke_is_nearer_than_mara():
+		return false
 	if is_instance_valid(side_jobs) and side_jobs.try_rooke_interact():
 		return true
 	if is_instance_valid(shipyard):
 		return shipyard.try_interact()
 	return false
+
+
+## They stand under 4 m apart. When Mara only has a memory to talk about, the nearer one answers.
+func rooke_is_nearer_than_mara() -> bool:
+	var rooke := shipyard.get_node_or_null("YardVisuals/MasterShipwrightElizaRooke") as Node3D
+	var at: Vector3 = world.player.global_position
+	return is_instance_valid(rooke) and at.distance_to(rooke.global_position) <= at.distance_to(world.story_director.mara.global_position)
 
 
 func interact_with_shipwright() -> bool:
@@ -259,11 +272,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		&"shop":
 			if event.keycode >= KEY_1 and event.keycode <= KEY_5:
 				_purchase_shop_slot(event.keycode - KEY_1)
-			elif event.keycode == KEY_LEFT:
+			elif event.keycode in [KEY_LEFT, KEY_PAGEUP]:
 				shipyard.change_shop_page(-1)
 				body.text = shipyard.get_shop_text()
 				_refresh_choices()
-			elif event.keycode == KEY_RIGHT:
+			elif event.keycode in [KEY_RIGHT, KEY_PAGEDOWN]:
 				shipyard.change_shop_page(1)
 				body.text = shipyard.get_shop_text()
 				_refresh_choices()
@@ -278,10 +291,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				hint.text = "Selected ships are moved to Rooke's active berth. Board outside when ready."
 			elif event.keycode == KEY_B:
 				_open_shop()
+			elif event.keycode == KEY_R and shipyard.is_active_ship_registered() and not body.text.contains(shipyard.get_repair_line()):
+				# A fire aboard burns on while he reads.
+				body.text = shipyard.get_fleet_text()
+				hint.text = "Her hull has changed. See the new price."
 			elif event.keycode == KEY_R:
 				var repair_cost: int = shipyard.repair_active_ship()
 				body.text = shipyard.get_fleet_text()
-				hint.text = "Hull fully restored for %dg." % repair_cost if repair_cost >= 0 else _yard_refusal("Not enough gold or no repair required.")
+				hint.text = "Hull fully restored for %dg." % repair_cost if repair_cost >= 0 else _yard_refusal("Not enough gold for the repair.")
 			elif event.keycode == KEY_N:
 				_begin_fleet_rename()
 			elif event.keycode == KEY_ESCAPE:
@@ -309,7 +326,9 @@ func _yard_refusal(reason: String) -> String:
 
 func _purchase_shop_slot(slot_index: int) -> void:
 	var paid: int = shipyard.purchase_shop_slot(slot_index)
-	hint.text = ("Installed for %dg. " % paid if paid >= 0 else _yard_refusal("Cannot fit or afford that module. ")) + "Use Left/Right for more hardpoints, F for Fleet, or Esc to close."
+	hint.text = "Installed for %dg. " % paid if paid >= 0 else _yard_refusal("Cannot fit or afford that module. ")
+	if not InputBindings.using_pad:
+		hint.text += "Use Left/Right for more hardpoints, F for Fleet, or Esc to close."
 	body.text = shipyard.get_shop_text()
 
 
@@ -337,6 +356,12 @@ func _open_message(title: String, message: String) -> void:
 	_open_dialogue(&"message", title, message, "[Enter] Close")
 
 
+## Wages fall due while he reads.
+func _on_gold_changed(_amount: int) -> void:
+	if dialogue_open and dialogue_mode == &"shop":
+		body.text = shipyard.get_shop_text()
+
+
 func _open_dialogue(mode: StringName, title: String, message: String, help: String) -> void:
 	dialogue_mode = mode
 	dialogue_open = true
@@ -352,9 +377,9 @@ func _open_dialogue(mode: StringName, title: String, message: String, help: Stri
 	panel.offset_top = -520.0 if management_screen else -270.0
 	panel.offset_bottom = -40.0 if management_screen else -45.0
 	body.add_theme_font_size_override("font_size", 16 if management_screen else 18)
+	panel.visible = true
 	if choices:
 		_refresh_choices()
-	panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -404,11 +429,13 @@ func _build_dialogue() -> void:
 	name_input.max_length = 28
 	name_input.placeholder_text = "Enter a ship name"
 	name_input.text_submitted.connect(_commit_fleet_rename)
+	name_input.gui_input.connect(_cancel_fleet_rename)
 	box.add_child(name_input)
 	choices = HFlowContainer.new()
 	choices.alignment = FlowContainer.ALIGNMENT_CENTER
 	choices.add_theme_constant_override("h_separation", 10)
 	choices.add_theme_constant_override("v_separation", 10)
+	choices.add_to_group(DialoguePanel.LIST_GROUP)
 	box.add_child(choices)
 
 
@@ -425,18 +452,21 @@ func _get_choices() -> Array:
 			var buttons := []
 			for index in shipyard.get_current_shop_stock().size():
 				buttons.append(["BUY %d" % (index + 1), KEY_1 + index])
-			return buttons + [["< PAGE", KEY_LEFT], ["PAGE >", KEY_RIGHT], ["FLEET", KEY_F], ["CLOSE", KEY_ESCAPE]]
+			# An arrow typed by a button would move a pad's choice to the next one.
+			return buttons + [["< PAGE", KEY_PAGEUP], ["PAGE >", KEY_PAGEDOWN], ["FLEET", KEY_F], ["CLOSE", KEY_ESCAPE]]
 		&"fleet":
 			var buttons := []
 			for index in mini(GameState.campaign_state.get_owned_fleet_ship_ids().size(), 9):
 				buttons.append(["SHIP %d" % (index + 1), KEY_1 + index])
 			return buttons + [["REPAIR", KEY_R], ["RENAME", KEY_N], ["UPGRADES", KEY_B], ["CLOSE", KEY_ESCAPE]]
 		&"fleet_rename":
-			return [["SAVE NAME", KEY_ENTER], ["CANCEL", KEY_ESCAPE]]
+			# Enter typed by a chosen button would press that button again, for ever.
+			return [["SAVE NAME", func() -> void: _commit_fleet_rename(name_input.text)], ["ANOTHER NAME", _suggest_ship_name], ["CANCEL", _open_fleet_anchorage]]
 	return [["CLOSE", KEY_ENTER]]
 
 
 func _refresh_choices() -> void:
+	var chosen := DialoguePanel.get_chosen(choices)
 	for old in choices.get_children():
 		choices.remove_child(old)
 		old.queue_free()
@@ -445,8 +475,11 @@ func _refresh_choices() -> void:
 		button.text = choice[0]
 		button.custom_minimum_size = Vector2(100.0, 38.0)
 		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(DialoguePanel.send_key.bind(choice[1]))
+		button.pressed.connect(choice[1] if choice[1] is Callable else DialoguePanel.send_key.bind(choice[1]))
 		choices.add_child(button)
+	# Any other question opens with nothing chosen, so that no answer is given by accident.
+	if InputBindings.using_pad and dialogue_mode in [&"shop", &"fleet"]:
+		DialoguePanel.walk_list(choices, chosen)
 
 
 func _begin_fleet_rename() -> void:
@@ -456,6 +489,21 @@ func _begin_fleet_rename() -> void:
 	name_input.visible = true
 	name_input.grab_focus()
 	_refresh_choices()
+	if InputBindings.using_pad:
+		hint.text = "Take a name from Rooke's list."
+		_suggest_ship_name()
+		DialoguePanel.walk_list(choices, "ANOTHER NAME")
+
+
+func _suggest_ship_name() -> void:
+	name_input.text = SHIP_NAMES[(SHIP_NAMES.find(name_input.text) + 1) % SHIP_NAMES.size()]
+
+
+## The box would keep the first Esc or B to itself.
+func _cancel_fleet_rename(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		name_input.accept_event()
+		_open_fleet_anchorage()
 
 
 func _commit_fleet_rename(new_name: String) -> void:

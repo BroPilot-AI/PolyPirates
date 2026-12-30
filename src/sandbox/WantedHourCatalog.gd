@@ -26,7 +26,7 @@ static func next_move() -> Dictionary:
 		return {
 			"kind": &"cove",
 			"objective": "HIDE AT THE RIVER COVE",
-			"status": "Cannibal Cay inlet. Crown glass cannot see it.",
+			"status": "Tidewatch Isle's inlet. Crown glass cannot see it.",
 		}
 	return {
 		"kind": &"run",

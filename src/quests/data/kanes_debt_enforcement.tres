@@ -13,7 +13,7 @@ description = "Hear Kane's debt-collection brief at Mansion Isle."
 script = ExtResource("2")
 objective_type = "talk"
 target_id = "port_royal_debtor"
-description = "Find the adult debtor on Port Royal's outer dock and hear their case."
+description = "Find the adult debtor by Port Royal's western houses and hear their case."
 
 [sub_resource type="Resource" id="verdict"]
 script = ExtResource("2")

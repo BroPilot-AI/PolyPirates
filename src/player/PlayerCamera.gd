@@ -53,8 +53,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var sens := GameSettings.get_effective_mouse_sensitivity()
 		var invert := -1.0 if GameSettings.invert_y else 1.0
-		_orbit_yaw -= event.relative.x * sens
-		spring_arm.rotation.x -= event.relative.y * sens * invert
+		# Not `relative`: that shrinks as the screens are shown larger (SettingsService).
+		_orbit_yaw -= event.screen_relative.x * sens
+		spring_arm.rotation.x -= event.screen_relative.y * sens * invert
 		spring_arm.rotation.x = clampf(spring_arm.rotation.x, deg_to_rad(-80.0), deg_to_rad(80.0))
 
 

@@ -140,7 +140,7 @@ func _accept_quest() -> void:
 func _open_choice() -> void:
 	dialogue_open = true
 	dialogue_mode = &"choice"
-	dialogue_panel.show_message("MEMORY FRAGMENT IV — THE FLAGSHIP AND CREW", "The storm returns with a face: someone shouting your old name, reaching for a line that snapped before either hand closed. Nyx and the Mourning Star are the surviving edge of that memory.", "Your stance changes the eventual confrontation.", ["1  BRING HER HOME", "2  BETWEEN US", "3  LEAVE THE GHOST LOST"])
+	dialogue_panel.show_message("MEMORY FRAGMENT IV — THE FLAGSHIP AND CREW", "The storm returns with a face: someone shouting your old name, reaching for a line that snapped before either hand closed. Nyx and the Mourning Star are the surviving edge of that memory.", "What you choose changes how you meet her in the end.", ["1  BRING HER HOME", "2  BETWEEN US", "3  LEAVE THE GHOST LOST"])
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _resolve_stance(index: int) -> void:

@@ -3,8 +3,8 @@ extends CanvasLayer
 
 const PirateTheme := preload("res://src/ui/PirateUITheme.gd")
 
-## Conversations read the keyboard. On a pad, A continues, B backs out and the
-## D-pad picks the first four choices, clockwise from the top.
+## Conversations read the keyboard. On a pad, A continues and B backs out. Where there
+## are buttons the D-pad walks them and A presses one; without any it types 1 to 4.
 const PAD_KEYS := {
 	JOY_BUTTON_A: KEY_ENTER,
 	JOY_BUTTON_B: KEY_ESCAPE,
@@ -17,7 +17,7 @@ const PAD_KEYS := {
 signal closed
 
 var _open := false
-var _saved := false
+var _save_note := ""
 var _previous_mouse_mode := Input.MOUSE_MODE_CAPTURED
 var _panel: PanelContainer
 var _title: Label
@@ -27,6 +27,8 @@ var _settings_menu: SettingsMenu
 var _autosave_menu: AutosaveMenu
 var _how_to_play: HowToPlay
 var _dialogue_press: InputEventJoypadButton
+var _hidden_talks: Array[CanvasLayer] = []
+var _previous_focus: Control
 
 
 func _ready() -> void:
@@ -43,24 +45,28 @@ func is_open() -> bool:
 func open_menu() -> void:
 	_open = true
 	_previous_mouse_mode = Input.mouse_mode
+	_hide_talks()
 	visible = true
-	_saved = _autosave()
+	_save_note = _autosave()
 	_refresh_root()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = true
 	PolishAudio.play_ui_confirm()
 
 
-## Not on the death screen: that save would undo the loss.
-func _autosave() -> bool:
+## Not on the death screen: that save would undo the loss. Not in a fight or a talk either:
+## it would load without them. Returns what the player is told.
+func _autosave() -> String:
 	var keeper := get_parent().get_node_or_null("CheckpointKeeper") as CheckpointKeeper
 	if keeper != null and keeper.is_lost():
-		return false
+		return ""
+	if keeper != null and not keeper.can_save():
+		return "Not saved in the middle of this: your last checkpoint stands. "
 	# SaveManager does not need to be in the tree for ResourceSaver I/O.
 	var manager := SaveManager.new()
-	manager.autosave(SaveManager.PAUSE_REASON)
+	var saved := manager.autosave(SaveManager.PAUSE_REASON)
 	manager.free()
-	return true
+	return "Autosaved. " if saved else "The game could not be saved: your last checkpoint stands. "
 
 
 func close_menu() -> void:
@@ -68,8 +74,28 @@ func close_menu() -> void:
 	visible = false
 	get_tree().paused = false
 	Input.mouse_mode = _previous_mouse_mode
+	_show_talks()
 	PolishAudio.play_ui_click()
 	closed.emit()
+
+
+## A talk waits out of sight behind this menu, and goes on where it was.
+func _hide_talks() -> void:
+	_previous_focus = get_viewport().gui_get_focus_owner()
+	for list: Control in get_tree().get_nodes_in_group(DialoguePanel.LIST_GROUP):
+		var talk := list.get_canvas_layer_node()
+		if talk != null and talk != self and talk.visible:
+			talk.visible = false
+			_hidden_talks.append(talk)
+
+
+func _show_talks() -> void:
+	for talk in _hidden_talks:
+		if is_instance_valid(talk):
+			talk.visible = true
+	_hidden_talks.clear()
+	if is_instance_valid(_previous_focus) and _previous_focus.is_visible_in_tree():
+		_previous_focus.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -82,6 +108,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _how_to_play and _how_to_play.is_open():
 		return
 	var button := event as InputEventJoypadButton
+	var list := DialoguePanel.get_open_list(get_tree())
+	if button != null and not _open and list and PAD_KEYS.has(button.button_index) and button.button_index != JOY_BUTTON_B:
+		# The death screen chooses by itself, after a moment.
+		var may_choose: bool = button.button_index != JOY_BUTTON_A or list != get_parent().get("_death_panel")
+		if may_choose and not get_viewport().gui_get_focus_owner() is BaseButton:
+			DialoguePanel.walk_list(list)
+		get_viewport().set_input_as_handled()
+		return
 	if button != null and not _open and PAD_KEYS.has(button.button_index) and not _get_open_dialogues().is_empty():
 		var death_panel := get_parent().get("_death_panel") as PanelContainer
 		if death_panel and death_panel.visible:
@@ -188,7 +222,7 @@ func _quit_to_menu() -> void:
 
 func _refresh_root() -> void:
 	_title.text = "PAUSED"
-	_body.text = ("Autosaved. " if _saved else "") + "The archipelago waits. Adjust the helm, or return to the title chart."
+	_body.text = _save_note + "The archipelago waits. Adjust the helm, or return to the title chart."
 	_panel.show()
 	_resume_button.grab_focus()
 

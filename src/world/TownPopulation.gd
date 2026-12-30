@@ -51,7 +51,7 @@ const AUTHORED_RESIDENTS: Dictionary = {
 	&"port_royal": [
 		{"name": "Bram Oswick", "character": "Character_Gentleman_01", "role": &"merchant", "lines": ["A ledger tells you what a captain bought. The dock tells you what they feared.", "I insure hulls, not consciences. Both spring leaks with age.", "Mara's foundling has become the harbor's favorite wager."], "state_line": "Your wake reaches Port Royal before your sails do, Captain."},
 		{"name": "Dockhand Sallie Vurn", "character": "Character_Female_Wench_01", "role": &"dockworker", "lines": ["I can lift a crate again. That is victory enough for one tide.", "A dock remembers every ship by the scars it leaves in the pilings.", "Finn in Tortuga says fish bite best for captains who can sit still."], "state_line": "Medicine or no, I remember who chose while the rest only watched."},
-		{"name": "Gaff Mercer", "character": "Character_Pirate_First_Mate_01", "role": &"sailor", "lines": ["I've swabbed this deck eleven years and still can't tell a nor'easter from a lie.", "Black sails east of Perdita. Too quick for a ghost, too quiet for Navy.", "The expensive ships always sink with the cheapest rope."], "state_line": "Even the gulls know whether your name means shelter or carrion."},
+		{"name": "Gaff Mercer", "character": "Character_Pirate_First_Mate_01", "role": &"sailor", "lines": ["I've swabbed this deck eleven years and still can't tell a nor'easter from a lie.", "Black sails west of Perdita. Too quick for a ghost, too quiet for Navy.", "The expensive ships always sink with the cheapest rope."], "state_line": "Even the gulls know whether your name means shelter or carrion."},
 	],
 	&"tortuga": [
 		{"name": "Retired Privateer Hobb", "character": "Character_Pirate_First_Mate_01", "role": &"free_captain", "lines": ["A pardon is a wanted poster signed on the other side.", "Coldwater lanterns burn where no anchorage is charted.", "I retired when the Navy started missing on purpose."], "state_line": "The room changes its story when a captain of your reputation walks in."},
@@ -920,19 +920,18 @@ func _update_interaction_target() -> void:
 	var nearest_distance := 3.25
 	if is_instance_valid(player):
 		for person in people:
-			if not is_instance_valid(person):
+			# ResidentQuestDirector answers for its own people.
+			if not is_instance_valid(person) or person.has_meta(&"has_own_key"):
 				continue
 			var distance := player.global_position.distance_to(person.global_position)
 			if distance < nearest_distance:
 				nearest_distance = distance
 				nearest = person
-	if nearest == _nearby_person:
-		return
-	if is_instance_valid(_nearby_person):
+	if nearest != _nearby_person and is_instance_valid(_nearby_person):
 		_nearby_person.set_interaction_available(false)
 	_nearby_person = nearest
 	if is_instance_valid(_nearby_person):
-		_nearby_person.set_interaction_available(true)
+		_nearby_person.set_interaction_available(world.get("guidance") == null or world.guidance.offers_passer_by)
 
 
 func _current_hour() -> int:
@@ -1232,7 +1231,7 @@ static func get_contextual_aftermath(island_id: StringName, flags: Dictionary) -
 	if island_id == &"mansion_isle":
 		if bool(flags.get(&"merchant_open_charter", false)):
 			return "Open-charter hulls crowd the roadstead, and ordinary prices are finally falling."
-		if bool(flags.get(&"merchant_compact_monopoly", false)):
+		if bool(flags.get(&"merchant_monopoly", false)):
 			return "The Compact has the market by the throat; members feast while every other stall counts coppers."
 	if island_id == &"cannibal_cay" and String(flags.get(&"coldwater_ending", "")) == "restitution":
 		return "Since the hoard came home, the reef nursery has brightened and the old songs carry farther."

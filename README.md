@@ -13,10 +13,10 @@ Built in **Godot 4.8** with **GDScript**. The whole story can be played from sta
 
 ## ✨ Features
 
-- **A map to uncover** — the chart starts blank and opens where you sail. Port Royal, Tortuga, Fortaleza, Skull Cove, Cannibal Cay and Isla Perdita are out there, with wrecks, coves and caves in between.
+- **A map to uncover** — the chart starts blank and opens where you sail. Port Royal, Tortuga, Fortaleza, Skull Cove, Tidewatch Isle and Isla Perdita are out there, with wrecks, coves and caves in between.
 - **Real sailing** — trim your sails, line up broadsides, then plank the leaks and bail before she goes under.
 - **Prizes** — board a beaten ship and deal with her captain: offer quarter, duel, demand a ransom, press them into service or send them down the plank. The ship joins your fleet.
-- **Fights on foot** — cutlass, pistol, musket and blunderbuss. Block and parry, and make every shot count: guns load from the muzzle here.
+- **Fights on foot** — cutlass, pistol and musket. Block and parry, and make every shot count: guns load from the muzzle here.
 - **Streets to take** — gangs hold the towns. Tear down their flag, fight off three waves and the street pays you.
 - **Five powers that remember** — Crown Navy, Free Captains, Merchants, Islanders and Smugglers change their prices, patrols and temper with what you do.
 - **A crew with opinions** — officers who talk on deck, sing shanties, play liar's dice and come ashore to fight beside you.
@@ -24,7 +24,7 @@ Built in **Godot 4.8** with **GDScript**. The whole story can be played from sta
 - **Music that follows you** — recorded tunes for the voyage, the towns and the tavern. Steel brings battle music, a boss speeds it up, and after dark everything turns slow and hollow.
 - **Something around every corner** — alley tolls, cutpurses, burning merchants, messages in bottles and shark frenzies.
 - **Big adventures** — forts to storm, legendary ships, a kraken, and a cursed night on Isla Perdita.
-- **Keyboard or controller** — sail, fight and run your ship with either, and change the buttons to suit you.
+- **Keyboard or controller** — sail, fight and run your ship with either. Prompts show the keys or buttons you are using, and you can change them to suit you.
 - **The pirate life** — dig up treasure, fish from the dock, dive on wrecks, race the Narrows, buy a parrot, build your own haven.
 
 ## 🎮 Controls
@@ -38,7 +38,7 @@ These are also in the game under **How to Play**, and you can change the keys an
 | **Jump**, or swim up | `Space` | `A` |
 | **Swim down** | `C` | D-pad down |
 | **Talk, use, dig, cast** | `E` | `X` |
-| **Sell your catch** at the fishing dock | `F` | D-pad down |
+| **Sell your catch**, or see what the fishing dock sells | `F` | D-pad down |
 | **Change weapon** | `Q` | `Y` |
 | **Shoot** | Left mouse | `RB` |
 | **Cutlass attack** | Right mouse | `B` |
@@ -62,13 +62,14 @@ These are also in the game under **How to Play**, and you can change the keys an
 | **Chart** | `M` | D-pad up |
 | **Crew** | `K` | D-pad left |
 | **Pause and settings**, or close a screen | `Esc` | Menu |
+| **Answer in a talk** | `1` to `9`, or click | D-pad, then `A` |
 | **Full screen** | `F11` | |
 
 ## 🧭 Your first hour
 
 1. Talk to **Mara** on the beach and choose what happens to the medicine chest.
 2. Beat the raiders, go back to Mara and pick a patron.
-3. Follow the gold diamond to **Rooke's yard** and earn your sloop.
+3. Take the launch at the **pier** out to your sloop. Follow the gold diamond to **Rooke's yard** too: help her, and she repairs and refits your ships.
 4. Raise the sail and go looking for trouble.
 
 ## 🚀 Play it
@@ -106,7 +107,7 @@ The `.godot/` import cache is regenerated automatically on first open and is int
 - **Buildings, ships, people and most props** — *POLYGON Pirates* by Synty Studios.
 - **Animals and fish** — Quaternius (CC0).
 - **Coral, kelp and seashore** — MiniPoly and Poly by Google, from Poly Pizza (CC-BY 3.0, recoloured).
-- **Interface art** — Kenney *UI Pack: RPG Expansion* (CC0).
+- **Interface art** — Kenney *UI Pack: RPG Expansion* and *Input Prompts* (CC0).
 - **Character animation** — Adobe Mixamo and our own.
 - **Music** — Matthew Pablo (*Blackmoor Tides*, CC-BY 3.0), RandomMind, Thimras, Spring Spring, TAD, yd, Tozan, the Old Guard Fife and Drum Corps and the U.S. Naval Academy Glee Club.
 - **Sound effects** — JC Sounds (*Pirate Pack Vol 1*, CC-BY 4.0), Kenney, rubberduck, untamedpixels, StarNinjas, qubodup, Thimras, yorgen and others (CC0).

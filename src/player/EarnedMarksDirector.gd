@@ -7,6 +7,7 @@ const Catalog := preload("res://src/player/EarnedMarksCatalog.gd")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 
 const NEAR_DEATH_FRACTION := 0.28
+const FOUNDERING_FLOOD := 55.0
 
 var world: WorldGame
 var dialogue_panel: DialoguePanel
@@ -15,7 +16,8 @@ var dialogue_mode: StringName = &""
 var _pending_mark: StringName = &""
 var _last_ship_hp_frac: float = 1.0
 var _pending_respawn_trigger: StringName = &""
-var _after_talk_trigger: StringName = &""
+## Dangers he came through, until there is a quiet moment to speak of them.
+var _waiting: Array[StringName] = []
 
 
 func setup(owner_world: WorldGame) -> void:
@@ -42,10 +44,8 @@ func is_active() -> bool:
 func _process(_delta: float) -> void:
 	if dialogue_open:
 		dialogue_panel.visible = not (_confrontation_open() or _death_screen_open())
-	elif _after_talk_trigger != &"" and not WorldMapUI.someone_talks(self):
-		var trigger := _after_talk_trigger
-		_after_talk_trigger = &""
-		_try_offer(trigger)
+	elif not _waiting.is_empty() and _is_quiet():
+		_offer(_waiting.pop_front())
 	if not is_instance_valid(world) or not is_instance_valid(world.player_ship):
 		return
 	var ship: Ship = world.player_ship
@@ -55,7 +55,7 @@ func _process(_delta: float) -> void:
 	# Surviving a near-sinking: flood high or hull critically low then recovered.
 	if _last_ship_hp_frac <= NEAR_DEATH_FRACTION and frac > 0.45:
 		_try_offer(&"sinking")
-	elif ship.flood_level >= 55.0 and frac <= NEAR_DEATH_FRACTION:
+	elif ship.flood_level >= FOUNDERING_FLOOD and frac <= NEAR_DEATH_FRACTION:
 		_try_offer(&"sinking")
 	_last_ship_hp_frac = frac
 
@@ -129,12 +129,19 @@ func _classify_trigger(attacker: Node) -> StringName:
 
 
 func _try_offer(trigger: StringName) -> void:
-	if dialogue_open:
-		return
-	# Both would read [1] and [2].
-	if WorldMapUI.someone_talks(self):
-		_after_talk_trigger = trigger
-		return
+	if not trigger in _waiting:
+		_waiting.append(trigger)
+
+
+## An offer takes his hands off the sword and the helm, and two talks would both read [1] and [2].
+func _is_quiet() -> bool:
+	var music := get_parent().get_node_or_null("AmbientMusicDirector")
+	if WorldMapUI.someone_talks(self) or (music and music.is_fighting()):
+		return false
+	return not (is_instance_valid(world) and world.player_aboard and world.player_ship.flood_level >= FOUNDERING_FLOOD)
+
+
+func _offer(trigger: StringName) -> void:
 	var mark_id := Catalog.mark_for_trigger(trigger)
 	if mark_id == &"":
 		return

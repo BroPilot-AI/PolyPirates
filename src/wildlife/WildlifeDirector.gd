@@ -13,15 +13,20 @@ const ISLAND_ROSTERS: Dictionary = {
 	&"cannibal_cay": [&"deer", &"fox", &"wolf"],
 }
 
+const OUT_OF_SIGHT := 60.0
+
 var world: Node3D
 var animals: Array[Node] = []
 var _rng := RandomNumberGenerator.new()
+## What lives where: each with its island, species, spot and flag.
+var _places: Array[Dictionary] = []
 
 
 func setup(owner_world: Node3D) -> void:
 	world = owner_world
 	_rng.seed = 981723
 	_spawn_island_animals()
+	Events.regional_day.connect(_refill_places)
 
 
 static func is_valid_spawn_site(height: float, settlement_distance: float, livestock: bool) -> bool:
@@ -77,12 +82,33 @@ func _spawn_animal(island: Island, species_id: StringName, index: int) -> void:
 	if spawn_position == Vector3.INF:
 		push_warning("No safe wildlife spawn found for %s on %s" % [species_id, island.definition.island_id])
 		return
+	var place := {"island": island, "species": species_id, "spot": spawn_position,
+		"flag": StringName("hunted_%s_%d" % [island.definition.island_id, index])}
+	_places.append(place)
+	if GameState.world_time >= float(GameState.story_state.get_flag(place.flag, 0.0)):
+		_fill(place)
+
+
+func _fill(place: Dictionary) -> Node:
+	var island: Island = place.island
+	GameState.story_state.story_flags.erase(place.flag)
 	var animal: Node = AnimalScript.new()
-	animal.configure(species_id, spawn_position, island.builder.terrain_generator, island.global_position)
+	animal.hunted_flag = place.flag
+	animal.configure(place.species, place.spot, island.builder.terrain_generator, island.global_position)
 	world.add_child(animal)
-	animal.global_position = spawn_position
+	animal.global_position = place.spot
 	animal._snap_to_terrain()
 	animals.append(animal)
+	return animal
+
+
+## Each new day, other animals take the places of those he hunted.
+func _refill_places() -> void:
+	for place in _places:
+		var back: Variant = GameState.story_state.get_flag(place.flag, null)
+		if back == null or GameState.world_time < back or world.player.global_position.distance_to(place.spot) < OUT_OF_SIGHT:
+			continue
+		_fill(place).settle(world.placement_pass.solids)
 
 
 func _find_spawn_position(island: Island, livestock: bool, index: int) -> Vector3:

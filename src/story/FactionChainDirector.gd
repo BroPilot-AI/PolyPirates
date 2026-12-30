@@ -109,8 +109,7 @@ func try_interact() -> bool:
 		_open_powder_fate()
 		return true
 	if GameState.campaign_state.get_quest_stage(KANE_ID) == &"drowned_manifest" and _near(drowned_manifest):
-		drowned_manifest.set_meta("collected", true)
-		drowned_manifest.visible = false
+		quest_manager.take_item(&"drowned_manifest", [drowned_manifest], drowned_manifest)
 		quest_manager.progress_objective(String(KANE_ID), "interact", "drowned_manifest")
 		return true
 	return false
@@ -173,7 +172,7 @@ func _interact_with_kane() -> void:
 	var stage := GameState.campaign_state.get_quest_stage(KANE_ID)
 	if _can_offer(KANE_DATA):
 		dialogue_mode = &"kane_offer"
-		_show("CHIEF FACTOR ODALYS KANE", "An underwriter drowned east of this island with every legitimate loss claim for the season. Recover the sealed manifest. Publish it, and ruined crews are paid. Sell its routes, and the right buyers pay you first.", "[Enter] Accept THE DROWNED MANIFEST")
+		_show("CHIEF FACTOR ODALYS KANE", "An underwriter drowned west of this island with every legitimate loss claim for the season. Recover the sealed manifest. Publish it, and ruined crews are paid. Sell its routes, and the right buyers pay you first.", "[Enter] Accept THE DROWNED MANIFEST")
 	elif stage == &"manifest_verdict":
 		dialogue_mode = &"manifest_verdict"
 		_show("CHIEF FACTOR ODALYS KANE", "The seals are intact. Sailors can recover their losses, or smugglers can inherit every route the wreck exposed. Which market do you wish to create?", "This choice changes morality, Merchant and Smuggler standing.", ["1  PUBLISH THE CLAIMS", "2  SELL THE ROUTES"])
@@ -323,10 +322,19 @@ func _restore_runtime_state() -> void:
 	if GameState.campaign_state.get_quest_stage(VALE_ID) == &"powder_ship_fate" and is_instance_valid(powder_ship):
 		powder_ship.restore_as_disabled()
 	if GameState.campaign_state.is_quest_complete(VALE_ID) and is_instance_valid(powder_ship):
-		powder_ship.visible = false
-		powder_ship.set_physics_process(false)
-	if GameState.campaign_state.is_quest_complete(KANE_ID) and is_instance_valid(drowned_manifest):
-		drowned_manifest.visible = false
+		powder_ship.restore_as_disabled()
+		_resolve_powder_ship_visual(StringName("powder_%s" % GameState.story_state.get_flag(&"vale_powder_verdict", "")))
+	quest_manager.restore_taken_items(VOSS_ID, &"corrupt_customs_records", customs_records)
+	quest_manager.restore_taken_items(KANE_ID, &"drowned_manifest", [drowned_manifest])
+
+
+func get_powder_ship_state() -> Dictionary:
+	return powder_ship.get_condition() if is_instance_valid(powder_ship) else {}
+
+
+func restore_powder_ship(saved: Dictionary) -> void:
+	if not saved.is_empty() and is_instance_valid(powder_ship):
+		powder_ship.restore_condition(saved)
 
 
 func _resolve_powder_ship_visual(choice: StringName) -> void:
@@ -337,6 +345,8 @@ func _resolve_powder_ship_visual(choice: StringName) -> void:
 		powder_ship.faction_id = &"pirates"
 		powder_ship.traffic_role = &"privateer"
 		powder_ship.set_meta("captured_for_free_captains", true)
+		powder_ship.identification_label.text = SeaTrafficShip.format_identification(powder_ship.display_name, powder_ship.faction_id, powder_ship.traffic_role)
+		powder_ship.identification_label.visible = true
 	else:
 		powder_ship.visible = false
 	powder_ship.set_physics_process(false)
@@ -347,8 +357,7 @@ func _try_collect(nodes: Array[Node3D], quest_id: StringName, target_id: StringN
 		return false
 	for prop in nodes:
 		if is_instance_valid(prop) and not bool(prop.get_meta("collected", false)) and _near(prop):
-			prop.set_meta("collected", true)
-			prop.visible = false
+			quest_manager.take_item(target_id, nodes, prop)
 			quest_manager.progress_objective(String(quest_id), "interact", String(target_id))
 			return true
 	return false

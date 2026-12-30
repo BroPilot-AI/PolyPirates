@@ -19,8 +19,8 @@ var discovered: bool = false
 func setup(owner_world: WorldGame) -> void:
 	world = owner_world
 	_build_dialogue()
-	_spawn_cove()
 	discovered = bool(GameState.story_state.get_flag(&"hidden_cove_discovered", false))
+	_spawn_cove()
 
 
 func get_cove_position() -> Vector3:

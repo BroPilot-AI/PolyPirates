@@ -43,6 +43,7 @@ func _physics_process(delta: float) -> void:
 		helm_input = 0.0
 		apply_buoyancy(delta)
 		_update_wake(current_sail)
+		_label_disabled()
 		return
 	advance_flooding(delta)
 	if _yield_if_beaten():
@@ -86,7 +87,8 @@ func _yield_if_beaten() -> bool:
 
 
 func can_be_captured(player_position: Vector3) -> bool:
-	return is_disabled and not is_captured and global_position.distance_to(player_position) <= capture_distance
+	return is_disabled and not is_captured and _duel_deck == null \
+		and global_position.distance_to(player_position) <= capture_distance
 
 
 ## The solid hull box is far below the drawn deck, so a duel gets a floor of its own. The gunners step aside.
@@ -170,8 +172,40 @@ func restore_as_owned() -> void:
 func restore_as_disabled() -> void:
 	is_disabled = true
 	current_sail = 0.0
-	if identity_prompt:
-		identity_prompt.text = "%s — DISABLED\n[E] BOARD  •  %s" % [ship_name.to_upper(), captain_name.to_upper()]
+	_label_disabled()
+
+
+## The key is named only where it works.
+func _label_disabled() -> void:
+	if identity_prompt == null:
+		return
+	var hint := _get_boarding_hint()
+	identity_prompt.text = "%s — DISABLED\n%s%s" % [ship_name.to_upper(), hint + "  •  " if hint else "", captain_name.to_upper()]
+
+
+## Beside her: the key, or what still takes it. Empty out of reach and during the duel.
+func _get_boarding_hint() -> String:
+	if not is_instance_valid(GameState.player_ref) or not can_be_captured(GameState.player_ref.global_position):
+		return ""
+	var world := get_parent() as WorldGame
+	if world and world.player_aboard:
+		return "LEAVE THE HELM TO BOARD"
+	if world and world.get_boat_taking_interact():
+		return "LEAVE THE %s BEHIND TO BOARD" % world.get_boat_taking_interact()
+	if world and world.sea_encounter_director and world.sea_encounter_director.takes_interact():
+		return "ANSWER THE SEA ENCOUNTER TO BOARD"
+	return "[E] BOARD"
+
+
+func get_condition() -> Dictionary:
+	return super().merged({"disabled": is_disabled, "patrol_index": patrol_index})
+
+
+func restore_condition(saved: Dictionary) -> void:
+	super(saved)
+	patrol_index = clampi(saved.patrol_index, 0, maxi(patrol_points.size() - 1, 0))
+	if saved.disabled:
+		restore_as_disabled()
 
 
 ## Bought modules stand where the old captain stood.
@@ -189,9 +223,12 @@ func get_capture_status_text() -> String:
 	if is_captured:
 		return "%s seized  •  sail it to Rooke's yard to register" % ship_name
 	if is_disabled and not is_captured:
-		return "HULL DISABLED  •  approach within %.0fm  •  [E] confront captain" % capture_distance
+		if _duel_deck:
+			return "Capt. %s fights for the ship" % captain_name
+		var hint := _get_boarding_hint()
+		return "HULL DISABLED  •  %s" % (hint if hint else "approach within %.0fm" % capture_distance)
 	var threshold := maxi(1, ceili(float(stats.max_hp) * 0.15))
-	return "Disable to ~%d HP (now %d/%d)  •  then approach  •  E confront  •  Capt. %s" % [
+	return "Disable to ~%d HP (now %d/%d)  •  then board her  •  Capt. %s" % [
 		threshold, stats.current_hp, stats.max_hp, captain_name,
 	]
 

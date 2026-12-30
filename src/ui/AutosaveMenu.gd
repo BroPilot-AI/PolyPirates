@@ -96,7 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if event.is_echo():
 		return
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause"):
 		close_menu()
 	elif event is InputEventKey:
 		var key: Key = event.keycode if event.keycode != 0 else event.physical_keycode

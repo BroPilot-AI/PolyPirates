@@ -3,6 +3,8 @@ extends RefCounted
 
 const ASSET_ROOT := "res://Assets/Quaternius/UltimateAnimatedAnimals"
 
+const DAYS_AWAY := 2.0 ## Game days until another animal takes the place of a hunted one.
+
 const SPECIES: Dictionary = {
 	&"deer": {
 		"id": &"deer", "display_name": "Deer", "model_path": ASSET_ROOT + "/Deer.gltf",

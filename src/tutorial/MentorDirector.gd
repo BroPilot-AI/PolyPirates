@@ -31,8 +31,9 @@ var body: Label
 var hint: Label
 var dialogue_pages_override: Array = []
 
-var _started_lessons: Dictionary = {}
-var _current_lesson_id: StringName = &""
+var _current_lesson_id: StringName:
+	get: return GameState.story_state.get_flag(&"mentor_lesson", &"")
+	set(lesson_id): GameState.story_state.set_flag(&"mentor_lesson", lesson_id)
 var _lesson_complete_name: String = ""
 var _lesson_complete_timer: float = 0.0
 var _move_walked := false
@@ -89,6 +90,11 @@ func get_status_text() -> String:
 	return _objective_hint_for(_current_lesson_id)
 
 
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _find_interactable_mentor() != &""
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
@@ -107,7 +113,7 @@ func has_nearby_mentor() -> bool:
 
 func should_prioritize_nearby_mentor() -> bool:
 	var nearest_id := _find_interactable_mentor()
-	return nearest_id != &"" and not bool(_started_lessons.get(nearest_id, false))
+	return nearest_id != &"" and not _has_started(nearest_id)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -121,18 +127,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _find_interactable_mentor() -> StringName:
+	var nearest := &""
+	var best := PROXIMITY_RANGE
 	for lesson_id in mentors.keys():
 		var mentor: Node3D = mentors[lesson_id]
-		if is_instance_valid(mentor) and world.player.global_position.distance_to(mentor.global_position) <= PROXIMITY_RANGE:
-			return lesson_id
-	return &""
+		var distance: float = world.player.global_position.distance_to(mentor.global_position) if is_instance_valid(mentor) else INF
+		if distance <= best:
+			best = distance
+			nearest = lesson_id
+	return nearest
 
 
 func _open_lesson(lesson_id: StringName) -> void:
-	var first_meeting := not bool(_started_lessons.get(lesson_id, false))
+	var first_meeting := not _has_started(lesson_id)
 	dialogue_lesson_id = lesson_id
 	page_index = 0
-	_started_lessons[lesson_id] = true
+	GameState.story_state.set_flag(_started_flag(lesson_id))
 	_current_lesson_id = lesson_id
 	_lesson_complete_timer = 0.0
 	dialogue_open = true
@@ -198,7 +208,7 @@ func _objective_hint_for(lesson_id: StringName) -> String:
 		&"fishing": return "E cast  •  E hook the bite  •  F sell"
 		&"swimming": return "Swim out past the shallows, then C to dive below the surface"
 		&"sailing": return "E take the harbor launch at the pier head  •  W raise sail"
-		&"upgrades": return "E talk to Rooke  •  1-3 buy a module"
+		&"upgrades": return "E talk to Rooke  •  1-5 buy a module"
 		&"treasure": return "M read the chart  •  sail to Isla Perdita  •  E dig at the X"
 		_: return ""
 
@@ -247,8 +257,16 @@ func _on_treasure_found(_map_id: StringName, _value: int) -> void:
 		_complete_lesson(&"treasure")
 
 
+func _started_flag(lesson_id: StringName) -> StringName:
+	return StringName("mentor_started_%s" % lesson_id)
+
+
+func _has_started(lesson_id: StringName) -> bool:
+	return GameState.story_state.get_flag(_started_flag(lesson_id))
+
+
 func _is_awaiting(lesson_id: StringName) -> bool:
-	return _started_lessons.get(lesson_id, false) and not GameState.campaign_state.is_lesson_done(lesson_id)
+	return _has_started(lesson_id) and not GameState.campaign_state.is_lesson_done(lesson_id)
 
 
 func _complete_lesson(lesson_id: StringName) -> void:
@@ -280,12 +298,14 @@ func _all_lessons_done() -> bool:
 
 
 func _update_prompts() -> void:
+	var nearest := &"" if dialogue_open or world.is_key_taken_before(self) else _find_interactable_mentor()
+	if not dialogue_open and world.side_story_director and world.side_story_director.ironsides_answers() and not world.is_key_taken_before(world.side_story_director):
+		nearest = &"combat"
 	for lesson_id in mentors.keys():
 		var mentor: Node3D = mentors[lesson_id]
 		if not is_instance_valid(mentor):
 			continue
-		var in_range: bool = world.player.global_position.distance_to(mentor.global_position) <= PROXIMITY_RANGE
-		mentor.set_interaction_available(in_range and not dialogue_open)
+		mentor.set_interaction_available(lesson_id == nearest)
 
 
 func _spawn_mentors() -> void:

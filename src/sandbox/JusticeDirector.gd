@@ -26,6 +26,7 @@ var harbor_dread_cage: Node3D
 var fort_cages: Array[Node3D] = []
 var _event_timer: float = 40.0
 var _active_condemned: Dictionary = {}
+var _bounty: int = 0
 
 
 func setup(owner_world: WorldGame) -> void:
@@ -46,7 +47,7 @@ func try_interact() -> bool:
 		_open_hanging_choices()
 		return true
 	for cage in fort_cages:
-		if is_instance_valid(cage) and cage.visible and _near(cage) and not bool(cage.get_meta("rescued", false)):
+		if is_instance_valid(cage) and cage.visible and _near(cage):
 			_rescue_prisoner(cage)
 			return true
 	return false
@@ -134,12 +135,12 @@ func _open_hanging_choices() -> void:
 	dialogue_mode = &"hanging"
 	var name := String(_active_condemned.get("name", "the condemned"))
 	var crime := String(_active_condemned.get("crime", "piracy"))
-	var bounty := maxi(40, GameState.campaign_state.navy_heat)
+	_bounty = maxi(40, GameState.campaign_state.navy_heat)
 	dialogue_panel.show_message(
 		"PUBLIC HANGING",
-		"%s stands for %s. The rope is ready. Pay the bounty (%dG), cut them free by force, or watch." % [name, crime, bounty],
-		"All three responses persist.",
-		["1  WATCH", "2  PAY BOUNTY %dG" % bounty, "3  CUT THEM DOWN"],
+		"%s stands for %s. The rope is ready. Pay the bounty (%dG), cut them free by force, or watch." % [name, crime, _bounty],
+		"The crowd is waiting for your answer.",
+		["1  WATCH", "2  PAY BOUNTY %dG" % _bounty, "3  CUT THEM DOWN"],
 	)
 
 
@@ -152,19 +153,18 @@ func _resolve_hanging(choice: StringName) -> void:
 			dialogue_mode = &"message"
 			dialogue_panel.show_message("HANGING", "The crowd is quiet. %s swings." % name, "[Enter] Leave")
 		&"pay":
-			var cost := maxi(40, GameState.campaign_state.navy_heat)
-			if GameState.gold < cost:
+			if GameState.gold < _bounty:
 				dialogue_mode = &"message"
 				dialogue_panel.show_message("NO COIN", "The Crown wants gold, not promises.", "[Enter] Leave")
 				return
-			GameState.gold -= cost
-			Events.gold_changed.emit(-cost)
+			GameState.gold -= _bounty
+			Events.gold_changed.emit(-_bounty)
 			GameState.campaign_state.reduce_navy_heat(8)
 			GameState.story_state.adjust_morality(6, "Paid a condemned man's bounty")
 			GameState.story_state.set_flag(&"hanging_last_outcome", "paid")
 			GameState.story_state.set_flag(&"hanging_recruit_lead", String(_active_condemned.get("id", "")))
 			dialogue_mode = &"message"
-			dialogue_panel.show_message("PARDON BOUGHT", "%s walks free. A debt of gratitude may surface later." % name, "[Enter] Leave")
+			dialogue_panel.show_message("PARDON BOUGHT", "%s walks free and loses no time about it." % name, "[Enter] Leave")
 		&"cut":
 			Heat.add_heat_with_crime(25, &"rescue", "Cut down a condemned prisoner at a Crown hanging")
 			GameState.story_state.adjust_morality(4, "Cut down the condemned by force")
@@ -195,7 +195,6 @@ func _spawn_fort_cages() -> void:
 			Vector3(10.0 + float(i) * 3.0, 0.0, 8.0),
 			1.3
 		)
-		cage.set_meta("rescued", false)
 		cage.visible = false
 		SolidWhenVisible.apply(cage)
 		var prompt := Label3D.new()
@@ -212,11 +211,15 @@ func _refresh_fort_cages() -> void:
 	var held := String(GameState.story_state.get_flag(&"fort_owner_fortaleza_citadel", "")) == "player"
 	for cage in fort_cages:
 		if is_instance_valid(cage):
-			cage.visible = held and not bool(cage.get_meta("rescued", false))
+			cage.visible = held and not GameState.story_state.get_flag(_freed_flag(cage))
+
+
+func _freed_flag(cage: Node3D) -> StringName:
+	return StringName("freed_%s" % cage.name)
 
 
 func _rescue_prisoner(cage: Node3D) -> void:
-	cage.set_meta("rescued", true)
+	GameState.story_state.set_flag(_freed_flag(cage))
 	cage.visible = false
 	GameState.story_state.adjust_morality(5, "Freed a fort cage prisoner")
 	GameState.campaign_state.modify_reputation(&"pirates", 4)

@@ -31,33 +31,16 @@ static func detection_range_multiplier(flag_id: StringName) -> float:
 	return 0.55 if is_false_colors(flag_id) else 1.0
 
 
-static func unmask_heat_multiplier() -> float:
-	## Firing or boarding while false triples heat.
-	return 3.0
+## An attack under false colors costs three times the heat.
+static func attack_heat_multiplier() -> int:
+	return 3 if is_false_colors(get_active_flag()) else 1
 
 
-static func heat_on_unmask(base_heat: int) -> int:
-	return int(round(float(maxi(base_heat, 1)) * unmask_heat_multiplier()))
-
-
+## The colors of the ship the captain commands. Those of a moored ship count for nothing.
 static func get_active_flag() -> StringName:
-	return StringName(GameState.story_state.get_flag(&"ship_flag_colors", "pirate_01"))
-
-
-static func set_active_flag(flag_id: StringName) -> bool:
-	if not FLAGS.has(flag_id):
-		return false
-	GameState.story_state.set_flag(&"ship_flag_colors", String(flag_id))
-	GameState.story_state.set_flag(&"ship_false_colors", is_false_colors(flag_id))
-	return true
-
-
-static func register_unmask(base_heat: int, reason: String) -> int:
-	var heat := heat_on_unmask(base_heat)
-	var Heat = load("res://src/sandbox/HeatLedger.gd")
-	if Heat:
-		Heat.add_heat_with_crime(heat, &"false_colors", reason)
-	else:
-		GameState.campaign_state.add_navy_heat(heat)
-	GameState.story_state.set_flag(&"false_colors_unmasked", true)
-	return heat
+	if is_instance_valid(GameState.ship_ref) and GameState.ship_ref is Ship:
+		for module_id in (GameState.ship_ref as Ship).installed_modules:
+			var flag_id := StringName(ShipyardCatalog.get_module(module_id).get("flag_id", &""))
+			if flag_id != &"":
+				return flag_id
+	return &"pirate_01"

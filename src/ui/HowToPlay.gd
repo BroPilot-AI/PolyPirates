@@ -5,10 +5,11 @@ class_name HowToPlay extends InfoScreen
 const FIRST_STEPS: Array[String] = [
 	"Talk to Mara on the beach and choose what happens to the medicine chest.",
 	"Beat the raiders, go back to Mara and pick a patron.",
-	"Follow the gold diamond to Rooke's yard and earn your sloop.",
+	"Take the launch at the pier out to your sloop. Help Rooke at her yard and she repairs and refits your ships.",
 	"Raise the sail and explore. The chart starts blank and opens where you go.",
 ]
-## What it does, then the actions behind it. A plain String is a key that cannot be changed.
+## What it does, then the actions behind it. A plain String is a key that cannot be changed,
+## and then the button on a pad comes last.
 const CONTROLS := {
 	"ON FOOT": [
 		["Walk", [&"move_forward", &"move_left", &"move_back", &"move_right"]],
@@ -16,7 +17,7 @@ const CONTROLS := {
 		["Jump, or swim up", [&"jump"]],
 		["Swim down", [&"swim_down"]],
 		["Talk, use, dig, cast", [&"interact"]],
-		["Sell your catch", [&"sell_catch"]],
+		["Sell catch, see supplies", [&"sell_catch"]],
 		["Change weapon", [&"switch_weapon"]],
 		["Shoot", [&"shoot"]],
 		["Cutlass attack", [&"melee_attack"]],
@@ -38,31 +39,9 @@ const CONTROLS := {
 		["Chart", [&"toggle_map"]],
 		["Crew", [&"toggle_crew"]],
 		["Pause, settings", [&"toggle_pause"]],
-		["Full screen", ["F11"]],
+		["Answer in a talk", ["1 to 9"], KeyNames.DPAD + ", then \uE00C"],
+		["Full screen", ["F11"], ""],
 	],
-}
-const PAD_NAMES := {
-	JOY_BUTTON_A: "A",
-	JOY_BUTTON_B: "B",
-	JOY_BUTTON_X: "X",
-	JOY_BUTTON_Y: "Y",
-	JOY_BUTTON_BACK: "View",
-	JOY_BUTTON_START: "Menu",
-	JOY_BUTTON_LEFT_STICK: "L3",
-	JOY_BUTTON_RIGHT_STICK: "R3",
-	JOY_BUTTON_LEFT_SHOULDER: "LB",
-	JOY_BUTTON_RIGHT_SHOULDER: "RB",
-	JOY_BUTTON_DPAD_UP: "D-pad up",
-	JOY_BUTTON_DPAD_DOWN: "D-pad down",
-	JOY_BUTTON_DPAD_LEFT: "D-pad left",
-	JOY_BUTTON_DPAD_RIGHT: "D-pad right",
-	JOY_BUTTON_GUIDE: "Guide",
-	JOY_BUTTON_MISC1: "Share",
-	JOY_BUTTON_TOUCHPAD: "Touchpad",
-	JOY_BUTTON_PADDLE1: "Paddle 1",
-	JOY_BUTTON_PADDLE2: "Paddle 2",
-	JOY_BUTTON_PADDLE3: "Paddle 3",
-	JOY_BUTTON_PADDLE4: "Paddle 4",
 }
 
 
@@ -78,6 +57,8 @@ func _fill(box: VBoxContainer) -> void:
 	for section: String in CONTROLS:
 		var rows := GridContainer.new()
 		rows.columns = 3
+		# These are the keys as they are set already.
+		rows.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		rows.add_theme_constant_override("h_separation", 14)
 		rows.add_theme_constant_override("v_separation", 3)
 		columns.add_child(rows)
@@ -86,7 +67,7 @@ func _fill(box: VBoxContainer) -> void:
 		for control: Array in CONTROLS[section]:
 			rows.add_child(_label(control[0], 15, PirateTheme.PARCHMENT))
 			rows.add_child(_label(key_text(control[1]), 15, PirateTheme.GOLD))
-			rows.add_child(_label(pad_text(control[1]), 15, PirateTheme.PARCHMENT))
+			rows.add_child(_label(control[2] if control.size() > 2 else KeyNames.pad_text(control[1]), 15, PirateTheme.PARCHMENT))
 
 
 static func key_text(actions: Array) -> String:
@@ -94,18 +75,3 @@ static func key_text(actions: Array) -> String:
 	for action: Variant in actions:
 		keys.append(action if action is String else SettingsService.get_binding_text(action))
 	return " ".join(keys)
-
-
-static func pad_text(actions: Array) -> String:
-	if actions[0] is String:
-		return ""
-	for event in InputMap.action_get_events(actions[0]):
-		if event is InputEventJoypadMotion:
-			if event.axis == JOY_AXIS_TRIGGER_LEFT:
-				return "LT"
-			if event.axis == JOY_AXIS_TRIGGER_RIGHT:
-				return "RT"
-			return "Left stick"
-		if event is InputEventJoypadButton:
-			return PAD_NAMES.get(event.button_index, "Button %d" % event.button_index)
-	return ""

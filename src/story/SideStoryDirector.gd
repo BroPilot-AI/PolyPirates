@@ -106,30 +106,66 @@ func deliver_letter() -> bool:
 	return true
 
 
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return ironsides_answers() or _ledger_answers() or _at_medicine() or _at_dockworkers() or _nearest_net() >= 0
+
+
+func _at_medicine() -> bool:
+	return GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"medicine_echo_crate" and _near(medicine_crate)
+
+
+func _at_dockworkers() -> bool:
+	return GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"medicine_echo_choice" and _near(dockworkers_spot)
+
+
+func _nearest_net() -> int:
+	if GameState.campaign_state.get_quest_stage(NETS_ID) != &"nursery_nets":
+		return -1
+	var closest := -1
+	var distance := INTERACT_RANGE
+	for index in nursery_nets.size():
+		var net := nursery_nets[index]
+		if is_instance_valid(net) and net.visible:
+			var gap := world.player.global_position.distance_to(net.global_position)
+			if gap <= distance:
+				closest = index
+				distance = gap
+	return closest
+
+
+func ironsides_answers() -> bool:
+	var ironsides := _mentor("combat")
+	return is_instance_valid(ironsides) and _near(ironsides) \
+			and (_can_offer_letter() or GameState.campaign_state.get_quest_stage(LETTER_ID) == &"ironsides_letter_accept")
+
+
+func _ledger_answers() -> bool:
+	var ledger := _faction_npc("ledger")
+	return is_instance_valid(ledger) and _near(ledger) and world.tortuga_hub_director.yields_to(ledger) \
+			and (not _recently_declined(&"medicine_offer") and _can_offer_medicine() or GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"ledger_medicine_brief")
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return false
 	# Ironsides (combat mentor).
-	var ironsides := _mentor("combat")
-	if is_instance_valid(ironsides) and _near(ironsides):
-		if _can_offer_letter() or GameState.campaign_state.get_quest_stage(LETTER_ID) == &"ironsides_letter_accept":
-			_open_letter_offer()
-			return true
+	if ironsides_answers():
+		_open_letter_offer()
+		return true
 	if deliver_letter():
 		return true
 	# Ledger medicine.
-	var ledger := _faction_npc("ledger")
-	if is_instance_valid(ledger) and _near(ledger):
-		if not _recently_declined(&"medicine_offer") and _can_offer_medicine() or GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"ledger_medicine_brief":
-			_open_medicine_offer()
-			return true
-	if GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"medicine_echo_crate" and _near(medicine_crate):
+	if _ledger_answers():
+		_open_medicine_offer()
+		return true
+	if _at_medicine():
 		medicine_crate.visible = false
 		quest_manager.progress_objective(String(MEDICINE_ID), "interact", "medicine_echo_crate")
 		return true
-	if GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"medicine_echo_choice" and _near(dockworkers_spot):
+	if _at_dockworkers():
 		_open_medicine_choice()
 		return true
 	# Ilo's shore stakes are a separate job from the offshore dive.
@@ -142,15 +178,7 @@ func try_interact() -> bool:
 			_complete_nets()
 			return true
 	if GameState.campaign_state.get_quest_stage(NETS_ID) == &"nursery_nets":
-		var closest := -1
-		var distance := INTERACT_RANGE
-		for index in nursery_nets.size():
-			var net := nursery_nets[index]
-			if is_instance_valid(net) and net.visible:
-				var gap := world.player.global_position.distance_to(net.global_position)
-				if gap <= distance:
-					closest = index
-					distance = gap
+		var closest := _nearest_net()
 		if closest >= 0:
 			nursery_nets[closest].hide()
 			nets_destroyed += 1
@@ -237,7 +265,7 @@ func _open_letter_reveal() -> void:
 	_show(
 		"MARA VANE",
 		"Did he send you, or am I meant to pretend the sea delivered this?",
-		"This choice is about their bond, not your morality tier.",
+		"He asked you to keep his name out of it.",
 		["1  NAME IRONSIDES AS THE SENDER", "2  KEEP HIS SECRET"]
 	)
 
@@ -257,7 +285,7 @@ func _resolve_letter_reveal(name_sender: bool) -> void:
 	quest_manager.progress_objective(String(LETTER_ID), "choice", "letter_reveal_choice")
 	_show_message(
 		"LETTER DELIVERED",
-		"Mara folds the paper twice. \"Tell him—no. If you named him, he already knows I know. If you didn't, then you did one decent thing for someone who is not you.\""
+		"Mara folds the paper twice. \"Tell him—no. He already knows I know.\"" if name_sender else "Mara folds the paper twice. \"You will not say. Then you did one decent thing for someone who is not you.\""
 	)
 
 
@@ -273,9 +301,9 @@ func _open_medicine_offer() -> void:
 func _open_medicine_choice() -> void:
 	dialogue_mode = &"medicine_choice"
 	_show(
-		"PORT ROYAL DOCK — FEVER WARD",
-		"Dockworkers wait with rags and empty cups. A quiet buyer waits two berths down with a heavy purse.",
-		"This is the wreck-medicine choice again, with higher stakes.",
+		"PORT ROYAL — DOCKWORKERS' FEVER WARD",
+		"Dockworkers wait with rags and empty cups. A quiet buyer waits two doors down with a heavy purse.",
+		"You chose who got the medicine once before, at the wreck.",
 		["1  GIVE THE MEDICINE TO THE DOCKWORKERS", "2  SELL IT FOR PROFIT"]
 	)
 
@@ -298,7 +326,7 @@ func _resolve_medicine(to_workers: bool) -> void:
 		GameState.gold += 280
 		Events.gold_changed.emit(280)
 	quest_manager.progress_objective(String(MEDICINE_ID), "choice", "medicine_echo_choice")
-	_show_message("MEDICINE ECHO RESOLVED", "The Ledger will hear which way the chest went. Some cargo never leaves a mark on the ledger—only on the captain.")
+	_show_message("THE CHEST IS GONE", "The Ledger will hear which way the chest went. Some cargo never leaves a mark on the ledger—only on the captain.")
 
 
 func _open_nets_offer() -> void:
@@ -410,33 +438,27 @@ func _restore_state() -> void:
 
 
 func _update_prompts() -> void:
-	var ironsides := _mentor("combat")
-	if is_instance_valid(ironsides) and ironsides.has_method("set_interaction_available"):
-		ironsides.set_interaction_available(
-			(_can_offer_letter() or GameState.campaign_state.get_quest_stage(LETTER_ID) == &"ironsides_letter_accept")
-			and _near(ironsides) and not dialogue_open
-		)
+	# MentorDirector owns the shared Ironsides label, including his letter.
+	var available: bool = not dialogue_open and not world.is_key_taken_before(self)
 	var mara := world.get_node_or_null("MaraVane") as Node3D
 	if is_instance_valid(mara) and mara.has_method("set_interaction_available"):
 		var letter_stage := GameState.campaign_state.get_quest_stage(LETTER_ID)
-		if letter_stage in [&"mara_letter_delivery", &"letter_reveal_choice"]:
-			mara.set_interaction_available(_near(mara) and not dialogue_open)
+		if letter_stage in [&"mara_letter_delivery", &"letter_reveal_choice"] and _near(mara) and not dialogue_open:
+			mara.set_interaction_available(true)
 	var ledger := _faction_npc("ledger")
 	if is_instance_valid(ledger) and ledger.has_method("set_interaction_available"):
-		if not _recently_declined(&"medicine_offer") and _can_offer_medicine() or GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"ledger_medicine_brief":
-			ledger.set_interaction_available(_near(ledger) and not dialogue_open)
-	_set_prompt(medicine_crate, GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"medicine_echo_crate")
+		if _ledger_answers():
+			ledger.set_interaction_available(not dialogue_open)
+	_set_prompt(medicine_crate, available and _at_medicine())
 	if is_instance_valid(dockworkers_spot) and dockworkers_spot.has_method("set_interaction_available"):
-		dockworkers_spot.set_interaction_available(
-			GameState.campaign_state.get_quest_stage(MEDICINE_ID) == &"medicine_echo_choice"
-			and _near(dockworkers_spot) and not dialogue_open
-		)
+		dockworkers_spot.set_interaction_available(available and _at_dockworkers())
 	var ilo := _faction_npc("ilo")
 	if is_instance_valid(ilo) and ilo.has_method("set_interaction_available"):
 		if not _recently_declined(&"nets_offer") and _can_offer_nets() or GameState.campaign_state.get_quest_stage(NETS_ID) in [&"ilo_nets_brief", &"ilo_nets_return"]:
 			ilo.set_interaction_available(_near(ilo) and not dialogue_open)
-	for net in nursery_nets:
-		_set_prompt(net, GameState.campaign_state.get_quest_stage(NETS_ID) == &"nursery_nets" and net.visible)
+	var nearest := _nearest_net() if available else -1
+	for index in nursery_nets.size():
+		_set_prompt(nursery_nets[index], index == nearest)
 
 
 func _set_prompt(node: Node3D, available: bool) -> void:

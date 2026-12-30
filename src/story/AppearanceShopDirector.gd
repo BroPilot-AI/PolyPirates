@@ -52,6 +52,11 @@ func setup(owner_world: WorldGame) -> void:
 	call_deferred("_apply_saved_look")
 
 
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return vendors.values().any(func(npc: Node3D) -> bool: return _near(npc))
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
@@ -81,7 +86,7 @@ func _process(_delta: float) -> void:
 	for shop_id in vendors.keys():
 		var npc := vendors[shop_id] as StoryNPC
 		if is_instance_valid(npc):
-			npc.set_interaction_available(_near(npc) and not dialogue_open and (not world.market_stall_director or not world.market_stall_director.get_nearby_stall()))
+			npc.set_interaction_available(_near(npc) and not dialogue_open and not world.is_key_taken_before(self))
 
 
 func _spawn_vendors() -> void:

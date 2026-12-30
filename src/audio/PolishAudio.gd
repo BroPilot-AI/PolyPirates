@@ -15,7 +15,7 @@ const SFX_PATH := "res://Assets/sfx/%s.%s"
 const TAKES := {
 	&"boom": 4, &"crack": 4, &"impact": 1, &"debris": 5, &"wood": 4, &"creak": 4,
 	&"step_sand": 5, &"step_wood": 5, &"step_stone": 5, &"splash": 4, &"swim_stroke": 4,
-	&"swing": 3, &"slash": 2, &"hit": 4, &"clang": 5, &"hurt": 5, &"death": 3, &"heal": 1,
+	&"swing": 6, &"slash": 8, &"hit": 4, &"clang": 10, &"draw": 2, &"dig": 4, &"chest": 1, &"book": 3, &"hurt": 5, &"death": 3, &"heal": 1,
 	&"gunshot": 3, &"load_powder": 1, &"load_rod": 2, &"load_belt": 2,
 	&"board": 2, &"anchor": 1, &"chain": 3, &"sail": 3, &"plank": 3, &"hammer": 4, &"bail": 3,
 	&"coin": 3, &"pickup": 2, &"dialogue": 2, &"ui_click": 4, &"ui_confirm": 1,
@@ -26,6 +26,7 @@ const NEAR_REACH := 10.0
 const NEAR_LIMIT := 95.0
 const FAR_REACH := 28.0
 const FAR_LIMIT := 220.0
+const HURT_VOICE_CHANCE := 0.55
 
 var enabled: bool = true
 var _streams: Dictionary = {}
@@ -83,6 +84,14 @@ func _ready() -> void:
 		Events.gun_loading_heard.connect(_on_gun_loading_heard)
 	if not Events.enemy_gun_fired.is_connected(_on_enemy_gun_fired):
 		Events.enemy_gun_fired.connect(_on_enemy_gun_fired)
+	if not Events.enemy_blade_swung.is_connected(_on_enemy_blade_swung):
+		Events.enemy_blade_swung.connect(_on_enemy_blade_swung)
+	if not Events.blades_met.is_connected(_on_blades_met):
+		Events.blades_met.connect(_on_blades_met)
+	if not Events.enemy_damaged.is_connected(_on_enemy_damaged):
+		Events.enemy_damaged.connect(_on_enemy_damaged)
+	if not Events.enemy_killed.is_connected(_on_enemy_killed):
+		Events.enemy_killed.connect(_on_enemy_killed)
 	if not Events.player_died.is_connected(_on_player_died):
 		Events.player_died.connect(_on_player_died)
 	if not Events.player_healed.is_connected(_on_player_healed):
@@ -158,6 +167,14 @@ func play_ui_confirm() -> void:
 	_play_ui(&"ui_confirm")
 
 
+func play_page_turn() -> void:
+	_play_ui(&"book")
+
+
+func play_effect(id: StringName, position: Vector3, volume_db: float, pitch: float = 1.0) -> void:
+	_play_layer(position, id, volume_db, pitch * randf_range(0.94, 1.06))
+
+
 func _on_node_added(node: Node) -> void:
 	if node is BaseButton and not (node as BaseButton).pressed.is_connected(play_ui_click):
 		(node as BaseButton).pressed.connect(play_ui_click)
@@ -225,7 +242,30 @@ func _on_player_melee_swung(connected: bool, heavy: bool) -> void:
 
 
 func _on_player_blocked(parried: bool) -> void:
-	_play_layer(_listener_position(), &"clang", -2.0 if parried else -6.0, 1.35 if parried else randf_range(0.8, 0.95))
+	_play_layer(_listener_position(), &"clang", -2.0 if parried else -6.0, 1.15 if parried else randf_range(0.8, 0.95))
+
+
+func play_blade_handled() -> void:
+	_play_layer(_listener_position(), &"draw", -12.0, randf_range(0.95, 1.05))
+
+
+func _on_enemy_blade_swung(position: Vector3) -> void:
+	_play_layer(position, &"swing", -10.0, randf_range(0.8, 1.0))
+
+
+func _on_blades_met(position: Vector3) -> void:
+	_play_layer(position, &"clang", -9.0, randf_range(0.88, 1.08))
+
+
+## The kraken and the practice dummy are no CharacterBody3D: they take a blow without a voice.
+func _on_enemy_damaged(enemy: Node, amount: int) -> void:
+	if amount > 0 and enemy is CharacterBody3D and randf() < HURT_VOICE_CHANCE:
+		_play_layer((enemy as Node3D).global_position + Vector3.UP * 1.5, &"hurt", -13.0, randf_range(0.8, 1.0))
+
+
+func _on_enemy_killed(enemy: Node, _killer: Node) -> void:
+	if enemy is CharacterBody3D:
+		_play_layer((enemy as Node3D).global_position + Vector3.UP * 1.2, &"death", -10.0, randf_range(0.82, 1.02))
 
 
 func _on_player_damaged(amount: int, _attacker: Node) -> void:

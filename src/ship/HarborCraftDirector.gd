@@ -91,24 +91,39 @@ func is_active() -> bool:
 	return is_instance_valid(aboard)
 
 
+## E goes to the launch first, so nothing beside it may name the key.
+func takes_interact() -> bool:
+	return is_active() or get_nearby_boat() != null
+
+
+## Every launch he took, where he left it, and the one he sits in.
 func get_save_state() -> Dictionary:
-	if not is_instance_valid(aboard):
+	var taken: Array[Dictionary] = []
+	for boat in boats:
+		if is_instance_valid(boat) and bool(boat.get_meta("stolen", false)):
+			taken.append({"island_id": boat.get_meta("island_id"), "position": boat.global_position, "heading": boat.global_rotation.y})
+	if taken.is_empty():
 		return {}
-	return {"island_id": aboard.get_meta("island_id"), "position": aboard.global_position, "heading": aboard.global_rotation.y}
+	return {"boats": taken, "aboard": aboard.get_meta("island_id") if is_instance_valid(aboard) else &""}
 
 
 func restore(state: Dictionary) -> void:
-	if state.is_empty():
-		return
-	for boat in boats:
-		if boat.get_meta("island_id") == state["island_id"]:
-			boat.global_position = state["position"]
-			boat.global_rotation.y = state["heading"]
-			# The theft was paid for before the save.
-			boat.set_meta("stolen", true)
-			await get_tree().physics_frame
-			_board(boat)
-			return
+	# A save from 1.1 holds only the launch he sat in.
+	var taken: Array = state.get("boats", [state] if state.has("island_id") else [])
+	var rowed: StringName = state.get("aboard", state.get("island_id", &""))
+	var seat: CharacterBody3D
+	for entry: Dictionary in taken:
+		for boat in boats:
+			if boat.get_meta("island_id") == entry["island_id"]:
+				boat.global_position = entry["position"]
+				boat.global_rotation.y = entry["heading"]
+				# The theft was paid for before the save.
+				boat.set_meta("stolen", true)
+				if entry["island_id"] == rowed:
+					seat = boat
+	if seat != null:
+		await get_tree().physics_frame
+		_board(seat)
 
 
 func get_nearby_boat() -> CharacterBody3D:
@@ -144,8 +159,9 @@ func _process(delta: float) -> void:
 			boat.global_position.y = 0.15 + Ocean.surface_at(boat, boat.global_position)
 	if not is_instance_valid(aboard):
 		return
-	var throttle := Input.get_axis("move_back", "move_forward")
-	var steer := Input.get_axis("move_right", "move_left")
+	var reading: bool = is_instance_valid(world.player) and world.player.is_reading()
+	var throttle := 0.0 if reading else Input.get_axis("move_back", "move_forward")
+	var steer := 0.0 if reading else Input.get_axis("move_right", "move_left")
 	var target_speed := throttle * ROW_SPEED
 	forward_speed = move_toward(forward_speed, target_speed, delta * 4.6)
 	var authority := clampf(absf(forward_speed) / ROW_SPEED + 0.25, 0.25, 1.0)
@@ -248,4 +264,4 @@ func _update_prompts() -> void:
 			prompt.visible = true
 		else:
 			prompt.text = "HARBOR LAUNCH\n[E] TAKE"
-			prompt.visible = boat == nearby
+			prompt.visible = boat == nearby and not world.is_key_taken_before(self)

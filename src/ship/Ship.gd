@@ -29,6 +29,8 @@ const BOW_WAVE_SCRIPT := preload("res://src/ship/BowWave.gd")
 ## Top of the solid hull box above the water. It is lower than the deck that can
 ## be seen: people aboard stand at get_deck_y_offset().
 const DECK_PLANE_OFFSET: float = 1.35
+## Ships and wreckage come up only where the seabed lies deeper than this.
+const OPEN_WATER_SEABED: float = -5.6
 ## Heights above the water, so guns and hits follow the draft of every hull.
 const GUN_HEIGHT: float = 0.55
 ## How quickly a hull answers the waves under it.
@@ -138,8 +140,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var crew := get_node_or_null("../CrewDutySystem") as CrewDutySystem if is_player_controlled else null
-	if is_player_controlled and not (crew and crew.is_management_open()):
+	var captain := get_node_or_null("../Player") as Player if is_player_controlled else null
+	if is_player_controlled and not (captain and (captain.is_reading() or captain._is_in_dialogue())):
 		current_sail = clampf(current_sail + Input.get_axis("move_back", "move_forward") * delta * sail_adjust_rate, 0.0, 1.0)
 		helm_input = Input.get_axis("move_right", "move_left")
 		if Input.is_action_just_pressed("switch_weapon"):
@@ -281,6 +283,20 @@ func _sample_shore(world_pos: Vector3) -> Dictionary:
 			best_seabed = seabed
 			result = {"found": true, "seabed_y": seabed, "island_center": island.global_position}
 	return result
+
+
+## Deep water this far from the ship. Close to land the offset turns around her until it finds some.
+func find_open_water(offset: Vector3) -> Vector3:
+	for turn: float in [0.0, PI / 2, -PI / 2, PI]:
+		var point := global_position + offset.rotated(Vector3.UP, turn)
+		if is_open_water(point):
+			return point
+	return Vector3.INF
+
+
+func is_open_water(point: Vector3) -> bool:
+	var shore := _sample_shore(point)
+	return not shore.found or float(shore.seabed_y) < OPEN_WATER_SEABED
 
 
 func _apply_shore_guard(delta: float) -> void:
@@ -442,11 +458,21 @@ func advance_flooding(delta: float) -> void:
 	if breach_count <= 0 or delta <= 0.0 or stats.is_sinking():
 		return
 	var was_flooded := flood_level
-	flood_level = clampf(flood_level + float(breach_count) * flood_rate_per_breach * crew_flood_multiplier * module_flood_multiplier * delta, 0.0, 100.0)
+	flood_level = clampf(flood_level + _get_leak_rate() * delta, 0.0, 100.0)
 	if flood_level != was_flooded:
 		damage_control_changed.emit(breach_count, flood_level, is_anchored)
 	if flood_level >= 100.0 and was_flooded < 100.0:
 		stats.take_damage(stats.current_hp + stats.armor, null)
+
+
+func _get_leak_rate() -> float:
+	return float(breach_count) * flood_rate_per_breach * crew_flood_multiplier * module_flood_multiplier
+
+
+## How long she floats if nobody planks her leaks, bails or fights the fire.
+func get_seconds_afloat() -> float:
+	var until_burnt: float = damage_presentation.get_seconds_to_burn() if is_instance_valid(damage_presentation) else INF
+	return minf(until_burnt, (100.0 - flood_level) / _get_leak_rate() if breach_count > 0 else INF)
 
 
 func get_sail_efficiency() -> float:
@@ -500,6 +526,36 @@ func full_repair() -> void:
 	damage_control_changed.emit(breach_count, flood_level, is_anchored)
 
 
+## After a load.
+func restore_leaks(breaches: int, water: float) -> void:
+	breach_count = clampi(breaches, 0, max_breaches)
+	flood_level = clampf(water, 0.0, 100.0)
+	damage_control_changed.emit(breach_count, flood_level, is_anchored)
+
+
+## Where a ship the captain is not commanding lies and what she has suffered, for a save.
+func get_condition() -> Dictionary:
+	return {
+		"position": global_position, "heading": rotation.y, "port": current_port_id, "anchored": is_anchored,
+		"hull": stats.current_hp, "leaks": breach_count, "water": flood_level,
+		"rig": get_damage_stage(), "fire": get_fire_size(),
+	}
+
+
+func restore_condition(saved: Dictionary) -> void:
+	global_position = saved.position
+	rotation.y = saved.heading
+	# Quietly: docking for real is news for the quests.
+	current_port_id = saved.port
+	is_docked = not current_port_id.is_empty()
+	freeze = is_docked
+	is_anchored = saved.anchored
+	stats.current_hp = clampi(saved.hull, 1, stats.max_hp)
+	restore_leaks(saved.leaks, saved.water)
+	if is_instance_valid(damage_presentation):
+		damage_presentation.restore(saved.rig, saved.fire)
+
+
 ## Stops the leaks and the fire and gets the hull to at least this share of its strength. Never repairs the rig.
 func patch_up(min_hull := 0.0) -> void:
 	var wanted := maxi(1, ceili(float(stats.max_hp) * min_hull))
@@ -517,6 +573,10 @@ func get_damage_stage() -> int:
 
 func get_fire_intensity() -> float:
 	return damage_presentation.fire_intensity if is_instance_valid(damage_presentation) else 0.0
+
+
+func get_fire_size() -> float:
+	return damage_presentation.get_fire_size() if is_instance_valid(damage_presentation) else 0.0
 
 
 func install_module(module_id: StringName) -> bool:
@@ -538,11 +598,6 @@ func install_module(module_id: StringName) -> bool:
 	_strip_static_bodies(visual)
 	if StringName(entry.get("slot", &"")) == &"battery":
 		rebuild_cannon_battery()
-	var flag_id := StringName(entry.get("flag_id", &""))
-	if flag_id != &"":
-		var FC = load("res://src/ship/FalseColorsCatalog.gd")
-		if FC:
-			FC.set_active_flag(flag_id)
 	return true
 
 
@@ -914,6 +969,18 @@ func fire_broadside(side: int = 0) -> Array:
 		# FEEL-PASS: one weighted broadside pulse for the volley.
 		FeelPass.pulse_broadside_fire(projectiles.size())
 	return projectiles
+
+
+func get_reloads() -> Array:
+	return cannons.map(func(cannon) -> float: return cannon.reload_remaining)
+
+
+## After a load. Guns the save says nothing about are loaded.
+func restore_battery(side: int, reloads: Array) -> void:
+	active_broadside = side
+	for i in cannons.size():
+		cannons[i].reload_remaining = reloads[i] if i < reloads.size() else 0.0
+		cannons[i].is_reloading = cannons[i].reload_remaining > 0.0
 
 
 func advance_cannon_reload(delta: float) -> void:

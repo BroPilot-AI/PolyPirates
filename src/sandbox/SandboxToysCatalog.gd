@@ -31,7 +31,7 @@ static func plank_heat(witnessed: bool) -> int:
 
 
 static func dive_clean_bonus() -> Dictionary:
-	return {"morale_bark": true, "damage": 0, "log": "Clean crow's-nest dive"}
+	return {"morale_bark": true, "damage": 0, "log": "A clean dive from on high"}
 
 
 static func dive_shallow_penalty() -> Dictionary:

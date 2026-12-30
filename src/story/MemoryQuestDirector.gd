@@ -35,8 +35,8 @@ func _process(_delta: float) -> void:
 		return
 	var stage := GameState.campaign_state.get_quest_stage(QUEST_ID)
 	var mara_available := (_can_offer_quest() or stage in [&"mara_return", &"oath_choice"]) and _is_near_mara()
-	if is_instance_valid(world.story_director.mara):
-		world.story_director.mara.set_interaction_available(mara_available and not dialogue_open)
+	if mara_available and not dialogue_open:
+		world.story_director.mara.set_interaction_available(true)
 	if is_instance_valid(wreck_site):
 		wreck_site.visible = GameState.campaign_state.is_quest_active(QUEST_ID) or GameState.campaign_state.is_quest_complete(QUEST_ID)
 	if is_instance_valid(wreck_prompt):

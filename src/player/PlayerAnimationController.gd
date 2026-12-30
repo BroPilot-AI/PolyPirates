@@ -112,6 +112,9 @@ var _sword_attack_index: int = 0
 var _was_swimming: bool = false
 var pistol_ammo: RefCounted = PISTOL_AMMO_SCRIPT.new()
 var pistol_shots_fired: int = 0
+## What is left in each pistol he has drawn, by weapon id.
+var _pistol_loads: Dictionary[StringName, RefCounted] = {}
+var _saved_loads: Dictionary = {}
 var rifle_ammo: RefCounted = PISTOL_AMMO_SCRIPT.new()
 var rifle_shots_fired: int = 0
 var _idle_variants: Array[StringName] = []
@@ -269,6 +272,39 @@ func play_swim_to_edge() -> void:
 		_play_action("swim_to_edge")
 
 
+func _break_off_reload() -> void:
+	pistol_ammo.cancel_reload()
+	rifle_ammo.cancel_reload()
+
+
+## Only a pistol he draws for the first time comes loaded.
+func _take_pistol_load(capacity: int) -> void:
+	var weapon_id := player.equipped_weapon_id if player else &""
+	if not _pistol_loads.has(weapon_id) or _pistol_loads[weapon_id].max_ammo != capacity:
+		_pistol_loads[weapon_id] = PISTOL_AMMO_SCRIPT.new()
+		_pistol_loads[weapon_id].configure(capacity)
+		if _saved_loads.has(String(weapon_id)):
+			_pistol_loads[weapon_id].ammo = clampi(_saved_loads[String(weapon_id)], 0, capacity)
+			_saved_loads.erase(String(weapon_id))
+	pistol_ammo = _pistol_loads[weapon_id]
+
+
+## Rounds left by weapon id. The long guns share one load.
+func get_gun_loads() -> Dictionary:
+	var loads := _saved_loads.duplicate()
+	for weapon_id in _pistol_loads:
+		loads[String(weapon_id)] = _pistol_loads[weapon_id].ammo
+	loads["rifle"] = rifle_ammo.ammo
+	return loads
+
+
+## After a load, before he draws anything.
+func restore_gun_loads(loads: Dictionary) -> void:
+	_saved_loads = loads.duplicate()
+	_pistol_loads.clear()
+	rifle_ammo.ammo = clampi(loads.get("rifle", rifle_ammo.max_ammo), 0, rifle_ammo.max_ammo)
+
+
 func set_pistol_equipped(equipped: bool, animate: bool = true) -> void:
 	stop_activity()
 	pistol_equipped = equipped
@@ -278,7 +314,9 @@ func set_pistol_equipped(equipped: bool, animate: bool = true) -> void:
 	weapon_mode = &"pistol" if equipped else &"unarmed"
 	_action_lock = 0.0
 	current_animation = ""
-	pistol_ammo.configure(1)
+	_break_off_reload()
+	if equipped:
+		_take_pistol_load(1)
 	if pistol_model:
 		pistol_model.visible = equipped
 	if left_pistol_model:
@@ -307,7 +345,9 @@ func set_dual_pistol_equipped(equipped: bool, capacity: int = 2, animate: bool =
 	weapon_mode = &"dual_pistol" if equipped else &"unarmed"
 	_action_lock = 0.0
 	current_animation = ""
-	pistol_ammo.configure(capacity if equipped else 1)
+	_break_off_reload()
+	if equipped:
+		_take_pistol_load(capacity)
 	if pistol_model:
 		pistol_model.visible = equipped
 	if left_pistol_model:
@@ -343,6 +383,7 @@ func set_sword_equipped(equipped: bool, animate: bool = true) -> void:
 	weapon_mode = &"sword" if equipped else &"unarmed"
 	_action_lock = 0.0
 	current_animation = ""
+	_break_off_reload()
 	if sword_model:
 		sword_model.visible = equipped
 	if pistol_model:
@@ -355,6 +396,7 @@ func set_sword_equipped(equipped: bool, animate: bool = true) -> void:
 		return
 	if animate:
 		_play_action("sword_draw" if equipped else "sword_sheath", 1.25)
+		PolishAudio.play_blade_handled()
 
 
 func is_sword_visible() -> bool:
@@ -374,6 +416,7 @@ func set_rifle_equipped(equipped: bool, animate: bool = true) -> void:
 	weapon_mode = &"rifle" if equipped else &"unarmed"
 	_action_lock = 0.0
 	current_animation = ""
+	_break_off_reload()
 	if rifle_model:
 		rifle_model.visible = equipped
 	if pistol_model:
@@ -473,8 +516,12 @@ func reload_pistol() -> void:
 		return
 	pistol_ammo_changed.emit(pistol_ammo.ammo, pistol_ammo.reloading)
 	_start_reload_motion(pistol_reload_seconds)
+	var reload: int = pistol_ammo.reloads_begun
+	var pistol := pistol_ammo
 	await get_tree().create_timer(pistol_reload_seconds).timeout
-	pistol_ammo.finish_reload()
+	if not pistol.reloading or pistol.reloads_begun != reload:
+		return
+	pistol.finish_reload()
 	pistol_ammo_changed.emit(pistol_ammo.ammo, pistol_ammo.reloading)
 
 
@@ -517,7 +564,10 @@ func reload_rifle() -> void:
 		return
 	rifle_ammo_changed.emit(rifle_ammo.ammo, rifle_ammo.reloading)
 	_start_reload_motion(rifle_reload_seconds)
+	var reload: int = rifle_ammo.reloads_begun
 	await get_tree().create_timer(rifle_reload_seconds).timeout
+	if not rifle_ammo.reloading or rifle_ammo.reloads_begun != reload:
+		return
 	rifle_ammo.finish_reload()
 	rifle_ammo_changed.emit(rifle_ammo.ammo, rifle_ammo.reloading)
 

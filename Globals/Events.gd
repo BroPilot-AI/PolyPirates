@@ -13,6 +13,8 @@ signal player_board_changed(aboard: bool, mode: StringName)
 signal player_gun_fired(position: Vector3, family: StringName)
 signal gun_loading_heard(position: Vector3, step: StringName)
 signal enemy_gun_fired(position: Vector3, family: StringName)
+signal enemy_blade_swung(position: Vector3)
+signal blades_met(position: Vector3)
 
 signal ship_damaged(amount: int, attacker: Node, ship: Node)
 signal player_respawned()

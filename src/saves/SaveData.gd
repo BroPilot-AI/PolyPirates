@@ -1,5 +1,13 @@
 class_name SaveData extends Resource
 
+## ship_port in saves from before it was written down.
+const PORT_UNKNOWN := "unknown"
+## drawn_weapon in saves from before it was written down.
+const WEAPON_UNKNOWN := "unknown"
+## Saves from 1.1 and before have no format: 0.
+const FORMAT := 1
+
+@export var format: int = 0
 @export var gold: int = 0
 @export var player_level: int = 1
 @export var player_xp: int = 0
@@ -7,12 +15,27 @@ class_name SaveData extends Resource
 @export var current_hp: int = 100
 @export var max_hp: int = 100
 @export var player_position: Vector3 = Vector3.ZERO
+## Seconds of air left. Below zero in saves from before it was written down.
+@export var player_breath: float = -1.0
+@export var player_stamina: int = -1
 @export var current_island: String = ""
 @export var ship_hp: int = 500
 @export var ship_position: Vector3 = Vector3.ZERO
 @export var ship_heading: float = INF
+@export var ship_breaches: int = 0
+@export var ship_flood: float = 0.0
+## Ship.get_damage_stage(); -1 in saves from before it was written down.
+@export var ship_rig_damage: int = -1
+@export var ship_fire: float = 0.0
+@export var ship_sail: float = 0.0
+## Ship.active_broadside.
+@export var ship_broadside: int = 1
+## Seconds until each gun is loaded, in the order of Ship.cannons.
+@export var ship_reloads: Array = []
 @export var player_aboard: bool = false
 @export var ship_anchored: bool = false
+## Ship.current_port_id: empty when she is not moored.
+@export var ship_port: String = PORT_UNKNOWN
 ## DinghyDirector.get_save_state(); empty while it is stowed.
 @export var dinghy: Dictionary = {}
 ## The harbour launch the captain was rowing, or empty.
@@ -22,12 +45,22 @@ class_name SaveData extends Resource
 @export var commandeered_prize_id: String = ""
 ## Seized prizes left at anchor, not registered yet: prize id -> position.
 @export var left_prizes: Dictionary = {}
+## His other ships and the prizes still to be taken: id -> Ship.get_condition().
+@export var other_ships: Dictionary = {}
+## The levy ship with her raiders and the powder ship: World.get_story_ships().
+@export var story_ships: Dictionary = {}
 @export var inventory_items: Array = []
 @export var equipment: Dictionary = {}
+## The weapon in the captain's hand, or empty.
+@export var drawn_weapon: String = WEAPON_UNKNOWN
+## Rounds left in each gun he has drawn. Any other is loaded.
+@export var gun_loads: Dictionary = {}
 @export var active_quests: Array[String] = []
 @export var completed_quests: Array[String] = []
 @export var reputation: Dictionary = {}
 @export var discovered_islands: Array[String] = []
+## Which new game this belongs to. Empty in saves from before this was kept.
+@export var voyage: String = ""
 @export var world_time: float = 0.0
 @export var morality: int = 0
 @export var unlocked_memories: Array[String] = []
@@ -54,3 +87,5 @@ class_name SaveData extends Resource
 @export var war_ticks_completed: int = 0
 @export var timestamp: String = ""
 @export var reason: String = ""
+## SaveManager knows a cut-off file by this one: new fields go above it.
+@export var complete: bool = false

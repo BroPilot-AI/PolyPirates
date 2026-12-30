@@ -80,6 +80,11 @@ const BIOMES: Dictionary = {
 }
 
 
+## The name on the chart. Cannibal Cay is only what outsiders once called Tidewatch.
+static func shown_name(island_id: StringName) -> String:
+	return "Tidewatch Isle" if island_id == &"cannibal_cay" else String(island_id).capitalize()
+
+
 static func get_biome(island_id: StringName) -> Dictionary:
 	return (BIOMES.get(island_id, BIOMES[&"port_royal"]) as Dictionary).duplicate(true)
 

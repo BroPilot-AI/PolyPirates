@@ -85,7 +85,6 @@ func _spawn_poster_props() -> void:
 		var root := Node3D.new()
 		root.name = "WantedPoster_%02d" % index
 		root.set_meta("island_id", island_id)
-		root.set_meta("torn", false)
 		world.add_child(root)
 		root.global_position = Grounding.ground_island_offset(island, placement.offset as Vector3, 1.4)
 		var prop := POSTER_SCENE.instantiate() as Node3D
@@ -125,15 +124,17 @@ func _refresh_visibility() -> void:
 	for poster in posters:
 		if not is_instance_valid(poster):
 			continue
-		var torn := bool(poster.get_meta("torn", false))
 		# Torn posters stay down until heat drops below threshold then rises again.
 		if not should:
-			poster.set_meta("torn", false)
-			torn = false
-		poster.visible = should and not torn
+			GameState.story_state.story_flags.erase(_torn_flag(poster))
+		poster.visible = should and not GameState.story_state.get_flag(_torn_flag(poster))
 		var label := poster.get_node_or_null("PosterText") as Label3D
 		if label:
 			label.text = body
+
+
+func _torn_flag(poster: Node3D) -> StringName:
+	return StringName("torn_%s" % poster.name)
 
 
 func _nearest_visible_poster() -> Node3D:
@@ -180,7 +181,7 @@ var _active_poster: Node3D
 
 func _tear_poster() -> void:
 	if is_instance_valid(_active_poster):
-		_active_poster.set_meta("torn", true)
+		GameState.story_state.set_flag(_torn_flag(_active_poster))
 		_active_poster.visible = false
 	GameState.story_state.set_flag(
 		&"posters_torn",

@@ -215,6 +215,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	draw_string(font, Vector2(center.x - 5.0, center.y - radius + 16.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(1.0, 0.83, 0.42))
 	# Compact heading under the disc — no second boxed "COMPASS" chrome.
+	draw_string_outline(font, Vector2(8.0, size.y - 8.0), _heading_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, 4, Color(0.02, 0.04, 0.06, 0.9))
 	draw_string(font, Vector2(8.0, size.y - 8.0), _heading_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, Color(0.95, 0.88, 0.55))
 
 

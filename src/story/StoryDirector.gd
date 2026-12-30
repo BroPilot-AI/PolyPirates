@@ -8,6 +8,9 @@ const STAGE_MEET: StringName = &"meet_mara"
 const STAGE_DEFEAT: StringName = &"defeat_scavengers"
 const STAGE_RETURN: StringName = &"return_to_mara"
 const STAGE_COMPLETE: StringName = &"complete"
+## Degrees the waking view turns past Mara, so his own back does not hide her.
+const WAKING_VIEW_ANGLE := 14.0
+const TALK_RANGE := 4.0
 
 @onready var dialog: Control = $DialogueLayer/Dialog
 @onready var speaker_name: Label = $DialogueLayer/Dialog/Panel/Margin/VBox/Speaker
@@ -24,11 +27,15 @@ var mission_stage: StringName = STAGE_WASH
 var dialogue_open: bool = false
 var last_npc_reaction: String = ""
 var wash_intro_shown: bool = false
+var _talk_began_at := Vector3.INF
 
 
 func _ready() -> void:
+	# Mara's prompt goes out here first, then whoever has business with her lights it.
+	process_priority = -1
 	dialog.visible = false
 	PirateTheme.apply(dialog)
+	choices.add_to_group(DialoguePanel.LIST_GROUP)
 	good_choice.pressed.connect(func() -> void: choose_medicine_path(true))
 	evil_choice.pressed.connect(func() -> void: choose_medicine_path(false))
 	continue_button.pressed.connect(_on_continue_pressed)
@@ -37,6 +44,9 @@ func _ready() -> void:
 func setup(owner_world: WorldGame) -> void:
 	world = owner_world
 	_spawn_mara()
+	# The weapon key has always drawn it, so it is his and no armoury sells it to him.
+	if not GameState.has_item("pistol_01"):
+		GameState.add_item("pistol_01", 1)
 	if GameState.story_state.get_flag(&"opening_complete", false):
 		mission_stage = STAGE_COMPLETE
 		if is_instance_valid(world.starter_enemy):
@@ -49,7 +59,9 @@ func setup(owner_world: WorldGame) -> void:
 		_emit_stage_changed()
 		return
 	mission_stage = STAGE_WASH
-	if is_instance_valid(world.starter_enemy):
+	if GameState.story_state.get_flag(&"opening_gunner_beaten", false):
+		_leave_out_the_beaten()
+	elif is_instance_valid(world.starter_enemy):
 		world.starter_enemy.combat_enabled = false
 		world.starter_enemy.defeated.connect(_on_gunner_defeated)
 	# Connect the raider's defeat up front too: waiting until the gunner died
@@ -68,7 +80,7 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(mara) or not world or not is_instance_valid(world.player):
 		return
 	var can_talk := mission_stage in [STAGE_WASH, STAGE_MEET, STAGE_RETURN] \
-		and world.player.global_position.distance_to(mara.global_position) <= 4.0
+		and world.player.global_position.distance_to(mara.global_position) <= TALK_RANGE
 	mara.set_interaction_available(can_talk and not dialogue_open)
 	# Face the player when close so the rescuer beat reads correctly.
 	if can_talk or dialogue_open:
@@ -81,9 +93,10 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not dialogue_open or not event.is_pressed() or event.is_echo():
 		return
-	if event is InputEventKey and event.keycode == KEY_E and _mentor_wants_interact():
+	var talk_pressed := InputBindings.pressed_once(event, &"interact")
+	if talk_pressed and _mentor_wants_interact():
 		return
-	if mission_stage == STAGE_WASH and event is InputEventKey and event.keycode in [KEY_ENTER, KEY_SPACE, KEY_E]:
+	if mission_stage == STAGE_WASH and (talk_pressed or event is InputEventKey and event.keycode in [KEY_ENTER, KEY_SPACE]):
 		_advance_wash_to_meet()
 		get_viewport().set_input_as_handled()
 	elif mission_stage == STAGE_MEET and event is InputEventKey:
@@ -100,15 +113,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # Away from Mara, E belongs to the mentor beside the player, not to her monologue.
 func _mentor_wants_interact() -> bool:
-	if world.player.global_position.distance_to(mara.global_position) <= 4.0:
+	if _is_in_earshot():
 		return false
 	return world.mentor_director != null and world.mentor_director.has_nearby_mentor()
+
+
+## He wakes further from Mara than she can be spoken to, and still hears her out.
+func _is_in_earshot() -> bool:
+	var at := world.player.global_position
+	return at.distance_to(mara.global_position) <= TALK_RANGE or (dialogue_open and at.distance_to(_talk_began_at) <= TALK_RANGE)
 
 
 func try_interact() -> bool:
 	if not world or not is_instance_valid(world.player) or not is_instance_valid(mara):
 		return dialogue_open
-	var near_mara := world.player.global_position.distance_to(mara.global_position) <= 4.0
+	var near_mara := _is_in_earshot()
 	if dialogue_open:
 		if near_mara:
 			return true
@@ -279,6 +298,8 @@ func _snap_mara_to_ground() -> void:
 func _open_wash_intro() -> void:
 	if mission_stage != STAGE_WASH or dialogue_open:
 		return
+	if not wash_intro_shown:
+		_turn_to_mara()
 	wash_intro_shown = true
 	_ensure_castaway_blade()
 	speaker_name.text = "MARA VANE — PIRATE SURGEON & SALVAGER"
@@ -290,6 +311,16 @@ func _open_wash_intro() -> void:
 	if is_instance_valid(mara) and mara.has_method("play_dialogue_gesture"):
 		mara.play_dialogue_gesture(&"Greeting")
 	_open_dialogue()
+
+
+## He wakes facing the voice, and she stands beside him in the picture, not behind him.
+func _turn_to_mara() -> void:
+	if not is_instance_valid(mara) or not is_instance_valid(world) or not is_instance_valid(world.player):
+		return
+	var player: Player = world.player
+	var to_mara := (mara.global_position - player.global_position) * Vector3(1.0, 0.0, 1.0)
+	player._face_movement(to_mara, 1.0)
+	player.camera_pivot.snap_to_target(player.global_position + to_mara.rotated(Vector3.UP, deg_to_rad(WAKING_VIEW_ANGLE)))
 
 
 func _ensure_castaway_blade() -> void:
@@ -357,6 +388,8 @@ func _open_return_dialogue() -> void:
 
 
 func _open_dialogue() -> void:
+	if not dialogue_open:
+		_talk_began_at = world.player.global_position
 	dialogue_open = true
 	dialog.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -370,7 +403,17 @@ func _close_dialogue() -> void:
 		mara.set_walking(false)
 
 
+## Saved between the two fights: whoever fell must not come back and pay again.
+func _leave_out_the_beaten() -> void:
+	if is_instance_valid(world.starter_enemy):
+		world.starter_enemy.queue_free()
+		world.starter_enemy = null
+	if not GameState.story_state.get_flag(&"opening_raider_beaten", false):
+		world._on_starter_enemy_defeated(null)
+
+
 func _on_gunner_defeated(_enemy: Node) -> void:
+	GameState.story_state.set_flag(&"opening_gunner_beaten", true)
 	call_deferred("_connect_cutlass_raider")
 	# Synchronous: callers (and the tutorial smoke) rely on the stage advancing
 	# within the same frame as the killing blow.
@@ -386,6 +429,7 @@ func _connect_cutlass_raider() -> void:
 
 
 func _on_cutlass_raider_defeated(_enemy: Node) -> void:
+	GameState.story_state.set_flag(&"opening_raider_beaten", true)
 	_check_scavengers_beaten()
 
 

@@ -45,8 +45,12 @@ static func pay_bounty() -> bool:
 	return true
 
 
+static func get_bribe_cost(heat: int) -> int:
+	return maxi(30, heat * 2)
+
+
 static func bribe_customs() -> bool:
-	var cost := maxi(30, GameState.campaign_state.navy_heat * 2)
+	var cost := get_bribe_cost(GameState.campaign_state.navy_heat)
 	if GameState.gold < cost:
 		return false
 	GameState.gold -= cost

@@ -17,6 +17,6 @@ target_id = "julian_note_choice"
 script = ExtResource("1")
 quest_id = "julians_second_note"
 title = "The Second Note"
-description = "Julian left a second note under the estate steps—recover it before House staff sell the scandal."
+description = "Julian left a second note behind the estate tower—recover it before House staff sell the scandal."
 objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
 required_quests = Array[String](["a_bad_loan"])

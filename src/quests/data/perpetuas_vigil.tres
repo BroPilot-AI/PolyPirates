@@ -17,6 +17,6 @@ target_id = "perpetua_vigil_choice"
 script = ExtResource("1")
 quest_id = "perpetuas_vigil"
 title = "The Vigil Oil"
-description = "Sister Perpetua needs votive oil recovered from the ruin stair before nightfall's prayer."
+description = "Sister Perpetua needs votive oil recovered from the ruin stair for nightfall's prayer."
 objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
 required_quests = Array[String](["the_lost_reliquary"])

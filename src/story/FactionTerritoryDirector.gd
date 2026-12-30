@@ -150,7 +150,7 @@ func all_territory_objectives_are_staged() -> bool:
 func _interact_voss() -> void:
 	if _can_offer(VOSS_DATA):
 		dialogue_mode = &"voss_offer"
-		_show("GOVERNOR-GENERAL ADAIR VOSS", "Three signal posts define the eastern corridor. Inspect them, then decide whether their lanterns promise civilian protection—or announce that every horizon belongs to Crown guns.", "[Enter] Accept THE CROWN'S HORIZON")
+		_show("GOVERNOR-GENERAL ADAIR VOSS", "Three signal posts mark the Crown's shipping lane, on Fortaleza, Port Royal and Mansion Isle. Inspect them, then decide whether their lanterns promise civilian protection—or announce that every horizon belongs to Crown guns.", "[Enter] Accept THE CROWN'S HORIZON")
 	elif GameState.campaign_state.get_quest_stage(VOSS_ID) == &"corridor_verdict":
 		dialogue_mode = &"corridor_verdict"
 		_show("GOVERNOR-GENERAL ADAIR VOSS", "The posts can mark protected passage for any peaceful flag, or become a martial cordon with another patrol cutter. Which authority should the horizon remember?", "This changes Navy traffic, heat, morality and trade.", ["1  PROTECT CIVILIAN PASSAGE", "2  MILITARIZE THE CORRIDOR"])
@@ -372,18 +372,16 @@ func _try_collect(nodes: Array[Node3D], quest_id: StringName, target_id: StringN
 		return false
 	for prop in nodes:
 		if is_instance_valid(prop) and not bool(prop.get_meta("collected", false)) and _near(prop):
-			prop.set_meta("collected", true)
-			prop.visible = false
+			quest_manager.take_item(target_id, nodes, prop)
 			quest_manager.progress_objective(String(quest_id), "interact", String(target_id))
 			return true
 	return false
 
 
 func _restore_visibility() -> void:
-	for entry in [[VOSS_ID, voss_beacons], [VALE_ID, vale_articles], [KANE_ID, kane_seals]]:
-		if GameState.campaign_state.is_quest_complete(entry[0]):
-			for prop in entry[1]:
-				prop.visible = false
+	quest_manager.restore_taken_items(VOSS_ID, &"crown_signal_beacons", voss_beacons)
+	quest_manager.restore_taken_items(VALE_ID, &"captains_articles", vale_articles)
+	quest_manager.restore_taken_items(KANE_ID, &"port_charter_seals", kane_seals)
 
 
 func _update_prompts() -> void:

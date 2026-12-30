@@ -15,6 +15,7 @@ const CANNONBALL_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_
 const CRATE_SCENE := preload("res://Assets/models/props/ring_crate.tscn")
 const REEF_MARKER_SCENE := preload("res://Assets/models/props/reef_marker.tscn")
 const INTERACT_RANGE := 4.0
+const POACHER_BRIBE := 20
 
 var world: WorldGame
 var quest_manager: QuestManager
@@ -69,48 +70,83 @@ func _unhandled_input(event: InputEvent) -> void:
 		_choose_delivery(key == KEY_2)
 
 
+func takes_interact() -> bool:
+	return _target() != null
+
+
+## The same target owns the key, the quest label and the interaction.
+func _target() -> Node3D:
+	var stage := GameState.campaign_state.get_quest_stage(TOLL_ID)
+	if _delivery_is_undecided():
+		if _near(ring_crate):
+			return ring_crate
+		if _at_ledger():
+			return ledger
+		if _near(ilo):
+			return ilo
+	if stage == &"resolve_crate":
+		var destination := String(GameState.story_state.get_flag(&"smuggler_crate_destination", "ledger"))
+		if destination == "ilo" and _near(ilo):
+			return ilo
+		if destination == "ledger" and _at_ledger():
+			return ledger
+	if _near(ilo) and _can_offer_kin():
+		return ilo
+	match GameState.campaign_state.get_quest_stage(KIN_ID):
+		&"reef_watch_start":
+			if _near(reef_marker):
+				return reef_marker
+		&"navy_cannonball":
+			if _near(cannonball_cache):
+				return cannonball_cache
+		&"smuggler_bribe":
+			if _near(reef_smuggler):
+				return reef_smuggler
+	if _at_ledger() and _can_offer_toll():
+		return ledger
+	if stage in [&"ring_crate", &"inspect_crate"] and _near(ring_crate):
+		return ring_crate
+	return null
+
+
+## He stands among the tavern's tables: whichever the player is closer to gets the key.
+func _at_ledger() -> bool:
+	return _near(ledger) and world.tortuga_hub_director.yields_to(ledger)
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
-	var kin_stage := GameState.campaign_state.get_quest_stage(KIN_ID)
-	if _can_offer_kin() and _near(ilo):
-		_open_ilo_offer()
-		return true
-	if kin_stage == &"reef_watch_start" and _near(reef_marker):
+	var target := _target()
+	if target == null:
+		return false
+	var toll_stage := GameState.campaign_state.get_quest_stage(TOLL_ID)
+	if _delivery_is_undecided() and target in [ring_crate, ledger, ilo]:
+		_open_delivery_choice()
+	elif target == ilo:
+		if toll_stage == &"resolve_crate" and GameState.story_state.get_flag(&"smuggler_crate_destination", "") == "ilo":
+			_resolve_crate(true)
+		else:
+			_open_ilo_offer()
+	elif target == ledger:
+		if toll_stage == &"resolve_crate":
+			_resolve_crate(false)
+		else:
+			_open_ledger_offer()
+	elif target == reef_marker:
 		_reef_cycle_started = world.day_night.completed_cycles
 		quest_manager.progress_objective(String(KIN_ID), "interact", "reef_watch_start")
-		return true
-	if kin_stage == &"navy_cannonball" and _near(cannonball_cache):
+	elif target == cannonball_cache:
 		GameState.add_item("navy_signal_cannonball", 1)
 		quest_manager.progress_objective(String(KIN_ID), "interact", "navy_cannonball")
-		return true
-	if kin_stage == &"smuggler_bribe" and _near(reef_smuggler):
+	elif target == reef_smuggler:
 		_open_bribe()
-		return true
-	var toll_stage := GameState.campaign_state.get_quest_stage(TOLL_ID)
-	if _can_offer_toll() and _near(ledger):
-		_open_ledger_offer()
-		return true
-	if toll_stage == &"ring_crate" and _near(ring_crate):
-		GameState.add_item("smuggler_manifest_crate", 1)
-		quest_manager.progress_objective(String(TOLL_ID), "interact", "ring_crate")
+	elif target == ring_crate:
+		if toll_stage == &"ring_crate":
+			GameState.add_item("smuggler_manifest_crate", 1)
+			quest_manager.progress_objective(String(TOLL_ID), "interact", "ring_crate")
 		_open_inspection()
-		return true
-	if toll_stage == &"inspect_crate" and _near(ring_crate):
-		_open_inspection()
-		return true
-	if _delivery_is_undecided() and _near(ring_crate):
-		_open_delivery_choice()
-		return true
-	if toll_stage == &"resolve_crate":
-		var destination := String(GameState.story_state.get_flag(&"smuggler_crate_destination", "ledger"))
-		if destination == "ilo" and _near(ilo):
-			_resolve_crate(true)
-			return true
-		if destination == "ledger" and _near(ledger):
-			_resolve_crate(false)
-			return true
-	return false
+	return true
 
 
 func is_faction_story_active() -> bool:
@@ -134,18 +170,24 @@ func get_objective_text() -> String:
 	match toll_stage:
 		&"ring_crate": return "THE SMUGGLER'S TOLL — COLLECT THE SEALED CRATE"
 		&"inspect_crate": return "THE SMUGGLER'S TOLL — DECIDE WHAT YOU NEED TO KNOW"
-		&"resolve_crate": return "THE SMUGGLER'S TOLL — DELIVER THE CEREMONIAL GOODS"
+		&"resolve_crate": return "THE SMUGGLER'S TOLL — %s" % ("CHOOSE WHO GETS THE CRATE" if _delivery_is_undecided() else "DELIVER THE CEREMONIAL GOODS")
 	return "THE SMUGGLER'S TOLL — MEET THE LEDGER IN TORTUGA"
 
 
 func get_status_text() -> String:
 	var kin_stage := GameState.campaign_state.get_quest_stage(KIN_ID)
 	if kin_stage == &"reef_watch_cycle":
-		return "A complete day and night must pass without touching the marked reef."
+		return "Midnight must pass without anyone touching the marked reef."
 	if kin_stage != &"":
 		return "Tidewatch Isle • the Clan is judging restraint, not aim."
 	if not GameState.campaign_state.is_quest_active(TOLL_ID):
 		return ""
+	return get_crate_task()
+
+
+func get_crate_task() -> String:
+	if _delivery_is_undecided():
+		return "Choose who gets the crate: the Ledger in Tortuga or Matriarch Ilo Tanoa."
 	var destination := String(GameState.story_state.get_flag(&"smuggler_crate_destination", "ledger"))
 	return "Take the crate to %s." % ("Matriarch Ilo Tanoa" if destination == "ilo" else "the Ledger in Tortuga")
 
@@ -205,6 +247,8 @@ func _resolve_bribe(refuse: bool) -> void:
 		_change_reputation(&"smugglers", 20)
 		_change_reputation(&"islanders", -15)
 		_change_morality(-10, "accepted_reef_poaching_bribe")
+		GameState.gold += POACHER_BRIBE
+		Events.gold_changed.emit(POACHER_BRIBE)
 	GameState.remove_item("navy_signal_cannonball", 1)
 	GameState.story_state.set_flag(&"ilo_anchor_stone_mission_unlocked", true)
 	quest_manager.progress_objective(String(KIN_ID), "choice", "smuggler_bribe")
@@ -235,7 +279,7 @@ func _delivery_is_undecided() -> bool:
 
 func _open_delivery_choice() -> void:
 	dialogue_mode = &"delivery_choice"
-	_show("TIDEWATCH CEREMONIAL GOODS", "The crate holds Clan offerings taken without consent. Delivering now is no longer innocent ignorance.", "Choose the physical destination.", ["1  DELIVER TO THE LEDGER", "2  REDIRECT TO ILO"])
+	_show("TIDEWATCH CEREMONIAL GOODS", "The crate holds Clan offerings taken without consent. Delivering now is no longer innocent ignorance.", "Choose who gets the crate.", ["1  DELIVER TO THE LEDGER", "2  REDIRECT TO ILO"])
 
 
 func _choose_delivery(redirect_to_ilo: bool) -> void:
@@ -352,16 +396,15 @@ func _add_prompt(parent: Node3D, text: String, height := 1.6) -> void:
 
 
 func _update_prompts() -> void:
-	var kin_stage := GameState.campaign_state.get_quest_stage(KIN_ID)
-	ilo.set_interaction_available((_can_offer_kin() or (GameState.campaign_state.get_quest_stage(TOLL_ID) == &"resolve_crate" and String(GameState.story_state.get_flag(&"smuggler_crate_destination", "")) == "ilo")) and _near(ilo) and not dialogue_open)
-	reef_smuggler.set_interaction_available(kin_stage == &"smuggler_bribe" and _near(reef_smuggler) and not dialogue_open)
-	ledger.set_interaction_available((_can_offer_toll() or (GameState.campaign_state.get_quest_stage(TOLL_ID) == &"resolve_crate" and String(GameState.story_state.get_flag(&"smuggler_crate_destination", "ledger")) == "ledger")) and _near(ledger) and not dialogue_open)
-	var reef_prompt := reef_marker.get_node("Prompt") as Label3D
-	reef_prompt.visible = kin_stage == &"reef_watch_start" and _near(reef_marker)
-	var shot_prompt := cannonball_cache.get_node("Prompt") as Label3D
-	shot_prompt.visible = kin_stage == &"navy_cannonball" and _near(cannonball_cache)
+	var target := _target() if not dialogue_open and not world.is_key_taken_before(self) else null
+	ilo.set_interaction_available(target == ilo)
+	reef_smuggler.set_interaction_available(target == reef_smuggler)
+	ledger.set_interaction_available(target == ledger)
+	reef_marker.get_node("Prompt").visible = target == reef_marker
+	cannonball_cache.get_node("Prompt").visible = target == cannonball_cache
 	var crate_prompt := ring_crate.get_node("Prompt") as Label3D
-	crate_prompt.visible = (GameState.campaign_state.get_quest_stage(TOLL_ID) in [&"ring_crate", &"inspect_crate"] or _delivery_is_undecided()) and _near(ring_crate)
+	crate_prompt.text = "SEALED RING CRATE\n[E] COLLECT" if GameState.campaign_state.get_quest_stage(TOLL_ID) == &"ring_crate" else "RING CRATE\n[E] DECIDE"
+	crate_prompt.visible = target == ring_crate
 
 
 func _ground_point(island_id: String, local: Vector3) -> Vector3:

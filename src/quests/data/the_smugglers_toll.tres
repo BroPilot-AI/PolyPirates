@@ -17,7 +17,7 @@ description = "Collect the Ring's sealed crate at Tortuga dock."
 script = ExtResource("2")
 objective_type = "choice"
 target_id = "inspect_crate"
-description = "Choose whether to inspect the deliberately vague manifest."
+description = "Choose whether to look inside the crate. Its manifest says very little."
 [sub_resource type="Resource" id="resolve"]
 script = ExtResource("2")
 objective_type = "choice"
@@ -28,7 +28,7 @@ description = "Deliver the crate to the Ledger or redirect it to Ilo Tanoa."
 script = ExtResource("1")
 quest_id = "the_smugglers_toll"
 title = "The Smuggler's Toll"
-description = "The Ledger offers a simple delivery whose morality depends on what the captain chooses to know."
+description = "The Ledger offers a simple delivery, and would rather you did not ask what is in the crate."
 objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("crate"), SubResource("inspect"), SubResource("resolve")])
 reward_gold = 0
 required_quests = Array[String](["the_ledger_of_the_lost"])

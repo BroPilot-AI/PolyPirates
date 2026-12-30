@@ -235,6 +235,7 @@ func _on_boss_defeated(_enemy: Node = null) -> void:
 func _loot_vault() -> void:
 	if bool(GameState.story_state.get_flag(&"skeleton_vault_looted", false)):
 		return
+	PolishAudio.play_effect(&"chest", vault_chest.global_position, -4.0)
 	GameState.story_state.set_flag(&"skeleton_vault_looted", true)
 	GameState.gold += VAULT_GOLD
 	Events.gold_changed.emit(VAULT_GOLD)

@@ -14,7 +14,7 @@ script = ExtResource("2")
 objective_type = "interact"
 target_id = "crown_signal_beacons"
 target_count = 3
-description = "Relight and inspect the three Crown signal posts along the eastern corridor."
+description = "Relight and inspect the three Crown signal posts on Fortaleza, Port Royal and Mansion Isle."
 
 [sub_resource type="Resource" id="verdict"]
 script = ExtResource("2")
@@ -26,7 +26,7 @@ description = "Declare a protected civilian passage or militarize the corridor."
 script = ExtResource("1")
 quest_id = "the_crowns_horizon"
 title = "The Crown's Horizon"
-description = "Voss can turn the eastern shipping lane into protected civilian passage—or a cordon ruled by patrol guns."
+description = "Voss can turn the Crown's shipping lane into protected civilian passage—or a cordon ruled by patrol guns."
 objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("beacons"), SubResource("verdict")])
 reward_xp = 175
 required_quests = Array[String](["clean_hands_dirty_books"])

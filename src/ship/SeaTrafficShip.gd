@@ -10,6 +10,7 @@ const Captains := preload("res://src/ship/CaptainLedger.gd")
 
 signal mission_disabled(ship: SeaTrafficShip)
 
+const PURSUIT_RANGE: float = 100.0
 const SINK_SPEED: float = 2.0
 ## Deep enough to cover the mast tops of the tallest hull.
 const SINK_DEPTH: float = 32.0
@@ -71,9 +72,9 @@ var _sink_elapsed: float = 0.0
 
 
 static func choose_behavior(role: StringName, hostile: bool, was_provoked: bool, target_distance: float, has_escort: bool) -> StringName:
-	if was_provoked and role in [&"merchant", &"neutral"] and target_distance <= 100.0:
+	if was_provoked and role in [&"merchant", &"neutral"] and target_distance <= PURSUIT_RANGE:
 		return &"flee"
-	if hostile and target_distance <= 100.0:
+	if hostile and target_distance <= PURSUIT_RANGE:
 		return &"pursuit"
 	if role == &"privateer" and has_escort:
 		return &"escort"
@@ -195,7 +196,8 @@ func _physics_process(delta: float) -> void:
 	_update_identification()
 	if is_instance_valid(combat_target):
 		_advance_auto_gunners(combat_target)
-	elif is_hostile_to_player() and is_instance_valid(GameState.ship_ref):
+	elif is_hostile_to_player() and is_instance_valid(GameState.ship_ref) \
+			and get_sighted_distance(GameState.ship_ref as Node3D) <= PURSUIT_RANGE:
 		_advance_auto_gunners(GameState.ship_ref as Node3D)
 
 
@@ -306,6 +308,14 @@ func is_hostile_to_player() -> bool:
 	return GameState.campaign_state.get_reputation(faction_id) <= -30
 
 
+## False colors fool the Crown and the merchants until the captain comes close, or attacks.
+func get_sighted_distance(ship: Node3D) -> float:
+	var distance := global_position.distance_to(ship.global_position)
+	if provoked or hostile_by_default or faction_id not in [&"navy", &"merchants"]:
+		return distance
+	return distance / FalseColorsCatalog.detection_range_multiplier(FalseColorsCatalog.get_active_flag())
+
+
 func is_mission_disabled() -> bool:
 	return _mission_disabled
 
@@ -313,6 +323,22 @@ func is_mission_disabled() -> bool:
 func restore_as_disabled() -> void:
 	_mission_disabled = true
 	current_sail = 0.0
+
+
+func get_condition() -> Dictionary:
+	return super().merged({"mark": route_index, "sailing": not freeze, "disabled": _mission_disabled,
+		"provoked": provoked, "reported": consequence_reported})
+
+
+func restore_condition(saved: Dictionary) -> void:
+	super(saved)
+	route_index = clampi(saved.mark, 0, maxi(route_points.size() - 1, 0))
+	provoked = saved.provoked
+	consequence_reported = saved.reported
+	freeze = not saved.sailing
+	set_physics_process(saved.sailing)
+	if saved.disabled:
+		restore_as_disabled()
 
 
 func mark_distressed() -> bool:
@@ -354,32 +380,30 @@ func offer_assistance() -> Dictionary:
 func _apply_player_attack_consequences(witnessed: bool = true) -> void:
 	var Heat = load("res://src/sandbox/HeatLedger.gd")
 	GameState.story_state.set_flag(&"piracy_count", int(GameState.story_state.get_flag(&"piracy_count", 0)) + 1)
-	if bool(GameState.story_state.get_flag(&"ship_false_colors", false)):
-		var FC = load("res://src/ship/FalseColorsCatalog.gd")
-		if FC:
-			FC.register_unmask(12 if witnessed else 6, "Attacked under false colors")
+	var heat_multiplier := FalseColorsCatalog.attack_heat_multiplier()
+	var colors_note := " under false colors" if heat_multiplier > 1 else ""
 	match traffic_role:
 		&"merchant":
-			var heat_amt := 25 if witnessed else 10
+			var heat_amt := (25 if witnessed else 10) * heat_multiplier
 			if Heat:
-				Heat.add_heat_with_crime(heat_amt, &"piracy", "Attacked merchant shipping" + (" (witnessed)" if witnessed else ""))
+				Heat.add_heat_with_crime(heat_amt, &"piracy", "Attacked merchant shipping" + colors_note + (" (witnessed)" if witnessed else ""))
 			else:
 				GameState.campaign_state.add_navy_heat(heat_amt)
 			GameState.campaign_state.modify_reputation(&"merchants", -20)
 			GameState.story_state.adjust_morality(-5, "Attacked civilian merchant shipping")
 		&"navy":
-			var heat_amt := 35 if witnessed else 15
+			var heat_amt := (35 if witnessed else 15) * heat_multiplier
 			if Heat:
-				Heat.add_heat_with_crime(heat_amt, &"piracy", "Fired on Crown navy" + (" (witnessed)" if witnessed else ""))
+				Heat.add_heat_with_crime(heat_amt, &"piracy", "Fired on Crown navy" + colors_note + (" (witnessed)" if witnessed else ""))
 			else:
 				GameState.campaign_state.add_navy_heat(heat_amt)
 			GameState.campaign_state.modify_reputation(&"navy", -25)
 		&"neutral":
 			if witnessed:
 				if Heat:
-					Heat.add_heat_with_crime(15, &"piracy", "Attacked an unaffiliated vessel (witnessed)")
+					Heat.add_heat_with_crime(15 * heat_multiplier, &"piracy", "Attacked an unaffiliated vessel" + colors_note + " (witnessed)")
 				else:
-					GameState.campaign_state.add_navy_heat(15)
+					GameState.campaign_state.add_navy_heat(15 * heat_multiplier)
 			GameState.story_state.adjust_morality(-5, "Attacked an unaffiliated vessel")
 		&"privateer":
 			GameState.campaign_state.modify_reputation(&"pirates", -15)
@@ -416,7 +440,7 @@ func _update_behavior(delta: float) -> void:
 	var player_ship := GameState.ship_ref as Node3D
 	var target_distance := INF
 	if is_instance_valid(player_ship):
-		target_distance = global_position.distance_to(player_ship.global_position)
+		target_distance = get_sighted_distance(player_ship)
 	if behavior_state == &"docked":
 		_port_wait_remaining -= delta
 		current_sail = 0.0

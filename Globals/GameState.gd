@@ -12,6 +12,8 @@ var active_quests: Array[String] = []
 var completed_quests: Array[String] = []
 var discovered_islands: Array[String] = []
 var world_time: float = 0.0
+## Tells the saves of one new game from those of another.
+var voyage: String = ""
 var player_level: int = 1
 var player_xp: int = 0
 var stat_ranks: Dictionary = {}
@@ -75,6 +77,7 @@ func begin_new_game() -> void:
 	reputation.clear()
 	discovered_islands.clear()
 	world_time = 0.0
+	voyage = "%08x" % randi()
 
 	story_state = STORY_STATE_SCRIPT.new()
 	campaign_state = CAMPAIGN_STATE_SCRIPT.new()

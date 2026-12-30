@@ -21,8 +21,8 @@ var _rival_timer: float = 45.0
 var _ghost_timer: float = 20.0
 var _replacement_timer: float = 0.0
 var _ghost_ship: SeaTrafficShip
-## prize_id -> attempt index already spawned this session (0-based next attempt).
-var _recovery_spawned: Dictionary = {}
+## prize_id -> the last ship sent to take it back.
+var _recovery_hunters: Dictionary = {}
 var _rival_spawned: Dictionary = {}
 
 
@@ -89,6 +89,10 @@ func _process(delta: float) -> void:
 
 
 func _on_ship_sank(ship: Node) -> void:
+	# Only a hunter who is sunk is dealt with; one he ran from comes again after a load.
+	if ship.has_meta("recovery_prize_id"):
+		var hunted: StringName = ship.get_meta("recovery_prize_id")
+		GameState.story_state.set_flag(_recovery_waves_flag(hunted), _recovery_waves(hunted) + 1)
 	if not ships.has(ship):
 		return
 	ships = ships.filter(func(other: Variant) -> bool: return other != ship)
@@ -156,6 +160,14 @@ func get_active_conflict_count() -> int:
 	return participants / 2
 
 
+func _recovery_waves_flag(prize_id: StringName) -> StringName:
+	return StringName("recovery_waves_%s" % prize_id)
+
+
+func _recovery_waves(prize_id: StringName) -> int:
+	return int(GameState.story_state.get_flag(_recovery_waves_flag(prize_id), 0))
+
+
 func advance_recovery_attempts(delta: float) -> void:
 	_recovery_timer -= delta
 	if _recovery_timer > 0.0 or not is_instance_valid(GameState.ship_ref):
@@ -164,14 +176,12 @@ func advance_recovery_attempts(delta: float) -> void:
 	var active_prize: StringName = GameState.campaign_state.active_prize_ship
 	if active_prize == &"":
 		return
-	var next_attempt := int(_recovery_spawned.get(active_prize, 0))
+	var next_attempt := _recovery_waves(active_prize)
 	if next_attempt >= ConflictRules.get_max_recovery_attempts():
 		return
 	# Wait for prior hunter to die or leave before launching the next wave.
-	if next_attempt > 0:
-		var prior = _recovery_spawned.get(String("%s_hunter_%d" % [String(active_prize), next_attempt - 1]))
-		if is_instance_valid(prior):
-			return
+	if is_instance_valid(_recovery_hunters.get(active_prize)):
+		return
 	var definition := PrizeCatalog.get_ship(active_prize)
 	if definition.is_empty():
 		return
@@ -184,19 +194,18 @@ func advance_recovery_attempts(delta: float) -> void:
 	var forward := player_ship.get_forward_direction()
 	var lateral := Vector3(-forward.z, 0.0, forward.x)
 	var spread := 45.0 + float(next_attempt) * 20.0
-	var route: Array[Vector3] = [
-		player_ship.global_position - forward * (120.0 + float(next_attempt) * 30.0) + lateral * spread,
-		player_ship.global_position + forward * 120.0,
-	]
-	_spawn_profile_ship(profile_id, profile, route, get_role_count(StringName(profile.role)))
+	var origin := player_ship.find_open_water(lateral * spread - forward * (120.0 + float(next_attempt) * 30.0))
+	if not origin.is_finite():
+		return
+	var route: Array[Vector3] = [origin, player_ship.global_position + forward * 120.0]
+	_spawn_profile_ship(profile_id, profile, route, 0)
 	var hunter := ships[-1] as SeaTrafficShip
 	hunter.display_name = String(attempt.display_name)
 	hunter.set_combat_target(player_ship, &"recovery")
 	hunter.hostile_by_default = true
 	hunter.set_meta("recovery_prize_id", active_prize)
 	hunter.set_meta("recovery_attempt", next_attempt)
-	_recovery_spawned[active_prize] = next_attempt + 1
-	_recovery_spawned[String("%s_hunter_%d" % [String(active_prize), next_attempt])] = hunter
+	_recovery_hunters[active_prize] = hunter
 	var recovery_flag := StringName("%s_recovery_attempts" % String(definition.faction))
 	GameState.story_state.set_flag(recovery_flag, int(GameState.story_state.get_flag(recovery_flag, 0)) + 1)
 
@@ -220,8 +229,11 @@ func advance_night_ghost_ship(delta: float) -> void:
 	var player_ship := GameState.ship_ref as Ship
 	var forward := player_ship.get_forward_direction()
 	var lateral := Vector3(-forward.z, 0.0, forward.x)
+	var origin := player_ship.find_open_water(forward * 160.0 + lateral * 70.0)
+	if not origin.is_finite():
+		return
 	var route: Array[Vector3] = [
-		player_ship.global_position + forward * 160.0 + lateral * 70.0,
+		origin,
 		player_ship.global_position - forward * 40.0 + lateral * -90.0,
 		player_ship.global_position + forward * 200.0,
 	]
@@ -257,7 +269,7 @@ func advance_personal_rivals(delta: float) -> void:
 	if captain.is_empty() or captain.relation >= 0 or captain.activity != "Patrolling":
 		return
 	# Personal rivals appear after at least one recovery wave has been faced.
-	if int(_recovery_spawned.get(active_prize, 0)) < 1:
+	if _recovery_waves(active_prize) < 1 and not _recovery_hunters.has(active_prize):
 		return
 	var definition := PrizeCatalog.get_ship(active_prize)
 	if definition.is_empty():
@@ -269,14 +281,14 @@ func advance_personal_rivals(delta: float) -> void:
 	var player_ship := GameState.ship_ref as Ship
 	var forward := player_ship.get_forward_direction()
 	var lateral := Vector3(-forward.z, 0.0, forward.x)
-	var route: Array[Vector3] = [
-		player_ship.global_position + forward * 90.0 + lateral * -55.0,
-		player_ship.global_position - forward * 80.0,
-	]
+	var origin := player_ship.find_open_water(forward * 90.0 - lateral * 55.0)
+	if not origin.is_finite():
+		return
+	var route: Array[Vector3] = [origin, player_ship.global_position - forward * 80.0]
 	var crew: Array = profile.crew.duplicate()
 	crew[0] = definition.captain_character
 	profile.crew = crew
-	_spawn_profile_ship(profile_id, profile, route, get_role_count(StringName(profile.role)))
+	_spawn_profile_ship(profile_id, profile, route, 0)
 	var rival := ships[-1] as SeaTrafficShip
 	Captains.pursue(active_prize, rival.display_name)
 	rival.display_name = PrizeOutcomes.get_rival_display_name(String(definition.captain_name))
@@ -441,7 +453,7 @@ func _assign_traffic_relationships() -> void:
 				ship.set_escort_target(first_merchant)
 
 
-func get_witness_snapshots(victim: SeaTrafficShip) -> Array[Dictionary]:
+func get_witness_snapshots(victim: CollisionObject3D) -> Array[Dictionary]:
 	var snapshots: Array[Dictionary] = []
 	for witness: SeaTrafficShip in ships:
 		if not is_instance_valid(witness) or witness == victim or witness.is_mission_disabled():
@@ -457,7 +469,7 @@ func get_witness_snapshots(victim: SeaTrafficShip) -> Array[Dictionary]:
 	return snapshots
 
 
-func _has_line_of_sight(victim: SeaTrafficShip, witness: SeaTrafficShip) -> bool:
+func _has_line_of_sight(victim: CollisionObject3D, witness: SeaTrafficShip) -> bool:
 	if not is_instance_valid(world) or world.get_world_3d() == null:
 		return true
 	var origin := victim.global_position + Vector3.UP * 3.0

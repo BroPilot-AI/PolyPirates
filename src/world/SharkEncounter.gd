@@ -2,6 +2,7 @@ class_name SharkEncounter
 extends CharacterBody3D
 
 const SHARK_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Characters/Shark.tscn")
+const Wildlife := preload("res://src/wildlife/WildlifeCatalog.gd")
 const TAIL_BONES: Array[StringName] = [&"tail_01", &"tail_02", &"tail_03", &"tail_04", &"tail_05"]
 
 @export_range(5.0, 80.0, 1.0) var detection_radius: float = 28.0
@@ -27,12 +28,19 @@ var _tail_bone_indices: Array[int] = []
 var _tail_base_rotations: Array[Quaternion] = []
 var _current_health: int = 0
 var _harvested: bool = false
+## Holds the game day another shark comes, once this one is killed.
+var hunted_flag: StringName = &""
+var _layers := Vector2i.ZERO
 
 
 func _ready() -> void:
 	home_position = global_position
 	_current_health = maximum_health
 	_spawn_authentic_model()
+	_layers = Vector2i(collision_layer, collision_mask)
+	Events.regional_day.connect(_return_when_due)
+	if GameState.world_time < float(GameState.story_state.get_flag(hunted_flag, 0.0)):
+		_set_harvested(true)
 
 
 func _process(delta: float) -> void:
@@ -74,18 +82,33 @@ func get_swim_phase() -> float:
 func take_damage(amount: int, _source: Node = null) -> bool:
 	if _harvested or amount <= 0:
 		return false
+	PolishAudio.play_effect(&"slash", global_position, -6.0, 0.7)
 	_current_health = maxi(_current_health - amount, 0)
 	if _current_health > 0:
 		return false
-	_harvested = true
+	if hunted_flag != &"":
+		GameState.story_state.set_flag(hunted_flag, GameState.world_time + Wildlife.DAYS_AWAY)
 	GameState.add_item("shark_meat", 2)
 	GameState.add_item("shark_tooth", 1)
 	GameState.campaign_state.record_livelihood_yield(&"hunting", "shark", 80)
-	set_process(false)
-	collision_layer = 0
-	collision_mask = 0
-	visible = false
+	_set_harvested(true)
 	return true
+
+
+func _set_harvested(gone: bool) -> void:
+	_harvested = gone
+	set_process(not gone)
+	collision_layer = 0 if gone else _layers.x
+	collision_mask = 0 if gone else _layers.y
+	visible = not gone
+
+
+func _return_when_due() -> void:
+	if _harvested and GameState.story_state.get_flag(hunted_flag, INF) <= GameState.world_time:
+		GameState.story_state.story_flags.erase(hunted_flag)
+		global_position = home_position
+		_current_health = maximum_health
+		_set_harvested(false)
 
 
 func is_harvested() -> bool:
@@ -117,6 +140,7 @@ func _hunt_target(delta: float) -> void:
 		_face_direction(direction)
 	if global_position.distance_to(target.global_position) <= attack_range and _attack_timer <= 0.0:
 		target.take_damage(bite_damage, self)
+		PolishAudio.play_effect(&"splash", global_position, -4.0, 0.85)
 		attacks_landed += 1
 		_attack_timer = attack_cooldown
 

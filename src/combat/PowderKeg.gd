@@ -32,7 +32,12 @@ func _ready() -> void:
 	prompt.outline_size = 4
 	prompt.text = "POWDER KEG\n[E] DETONATE"
 	prompt.position = Vector3(0, 1.6, 0)
+	prompt.visible = false
 	add_child(prompt)
+
+
+func offer(on: bool) -> void:
+	($Prompt as Label3D).visible = on and armed
 
 
 func try_detonate(user: Node) -> bool:
@@ -47,6 +52,8 @@ func try_detonate(user: Node) -> bool:
 
 func _blast(user: Node) -> void:
 	var origin := global_position
+	PolishAudio.play_explosion(origin, 1.0)
+	FeelPass.pulse_explosion(1.0)
 	var root := get_tree().current_scene
 	if root:
 		_damage_tree(root, origin, user)

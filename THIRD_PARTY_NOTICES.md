@@ -45,6 +45,12 @@ The interface art in `Assets/kenney/ui_rpg_expansion/` is Kenney's **UI Pack: RP
 
 - https://kenney.nl/assets/ui-pack-rpg-expansion
 
+## Kenney Input Prompts
+
+The controller button icons in `Assets/kenney/input_prompts/` are from Kenney's **Input Prompts** 1.5, licensed CC0 1.0. They were put together into two fonts, one in colour and one plain. The original license is included beside it in `License.txt`.
+
+- https://kenney.nl/assets/input-prompts
+
 ## Music
 
 The recordings in Assets/music/ were trimmed, levelled and made to loop. Some play slower or faster in the game.

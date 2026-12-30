@@ -41,8 +41,8 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(brask):
 		if not giver_relevant or giver != brask:
 			brask.set_interaction_available(false)
-	if stage == &"mara_review" and is_instance_valid(world.story_director.mara):
-		world.story_director.mara.set_interaction_available(_is_near(world.story_director.mara) and not dialogue_open)
+	if stage == &"mara_review" and is_instance_valid(world.story_director.mara) and _is_near(world.story_director.mara) and not dialogue_open:
+		world.story_director.mara.set_interaction_available(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:

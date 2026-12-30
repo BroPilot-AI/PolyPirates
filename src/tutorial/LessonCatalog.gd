@@ -106,7 +106,7 @@ const LESSONS: Dictionary = {
 		"skin": "",
 		"position_offset": Vector3.ZERO,
 		"pages": [
-			{"speaker": "MASTER SHIPWRIGHT ELIZA ROOKE", "body": "E talks to me at the yard, and once you're in my books, 1 through 3 buys a module straight onto your ship.", "hint": "[Enter] Visit the shipyard"},
+			{"speaker": "MASTER SHIPWRIGHT ELIZA ROOKE", "body": "E talks to me at the yard, and once you're in my books, 1 through 5 buys a module straight onto your ship.", "hint": "[Enter] Visit the shipyard"},
 		],
 		"completion": &"ship_upgraded",
 		"reward_gold": 0,

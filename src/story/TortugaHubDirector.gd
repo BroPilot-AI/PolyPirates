@@ -31,6 +31,8 @@ const DICE_PER_HAND := 5
 const DICE_BID_FLOOR := 3
 const DICE_STRONG_BID_CHANCE := 0.2
 const PELL_CUT := 80
+## What nobody stands at while blades are out: the stations, and the talks they open.
+const TABLES: Array[StringName] = [&"rumors", &"cards", &"crew", &"dice", &"contracts", &"contracts_rotating", &"contract_active"]
 
 var world: Node3D
 var rumor_board: Node3D
@@ -45,12 +47,13 @@ var dialogue_panel: DialoguePanel
 var dialogue_mode: StringName = &""
 var dialogue_open := false
 var rotating_contracts: RotatingContractSystem
-var _card_round := 0
 var _rng := RandomNumberGenerator.new()
 var _current_player_dice: Array[int] = []
 var _current_house_dice: Array[int] = []
 var _current_bid_quantity := 0
 var _current_bid_face := 0
+## The postings on the open board. The day may turn while he reads.
+var _posted: Array[StringName] = []
 
 
 func setup(owner_world: Node3D) -> void:
@@ -70,14 +73,17 @@ func setup(owner_world: Node3D) -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
-	var free := not dialogue_open and not _at_counter()
-	_set_prompt(rumor_board, free and _near(rumor_board))
-	_set_prompt(card_table, free and _near(card_table))
-	_set_prompt(crew_board, free and _near(crew_board))
-	_set_prompt(dice_table, free and _near(dice_table))
-	_set_prompt(contract_board, free and _near(contract_board))
+	var fighting: bool = world.is_captain_fighting()
+	if dialogue_mode in TABLES and fighting:
+		_break_up_table()
+	if dialogue_mode == &"crew":
+		# Wages fall due while he reads.
+		dialogue_panel.body.text = _crew_status()
+	var nearest: Node3D = null if dialogue_open or world.is_key_taken_before(self) else _stations().get(_nearest_station())
+	for table: Node3D in [rumor_board, card_table, crew_board, dice_table, contract_board]:
+		_set_prompt(table, not fighting and table == nearest)
 	if is_instance_valid(bard):
-		bard.set_interaction_available(free and _near(bard))
+		bard.set_interaction_available(bard == nearest)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -94,7 +100,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif dialogue_mode == &"crew" and key in [KEY_1, KEY_2, KEY_3]:
 		_choose_recruit(key - KEY_1)
 		get_viewport().set_input_as_handled()
-	elif dialogue_mode == &"crew" and key == KEY_P:
+	elif dialogue_mode == &"crew" and key in [KEY_P, KEY_4]:
 		_settle_crew_arrears()
 		get_viewport().set_input_as_handled()
 	elif dialogue_mode == &"cards" and key in [KEY_ENTER, KEY_1]:
@@ -126,6 +132,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _nearest_station() != &""
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
@@ -141,7 +152,7 @@ func try_interact() -> bool:
 		return true
 	if station == &"crew":
 		dialogue_mode = &"crew"
-		_show("CREW WANTED", _crew_status(), "Choose a recruit, or press P to settle all wage arrears.", ["1  NELL FINCH", "2  COOP BARRETT", "3  NYX MARROW"])
+		_show("CREW WANTED", _crew_status(), "Choose a recruit, or press P to settle all wage arrears.", ["1  NELL FINCH", "2  COOP BARRETT", "3  NYX MARROW", "4  SETTLE ARREARS"])
 		return true
 	if station == &"dice":
 		_open_dice_round()
@@ -160,6 +171,12 @@ func nearest_station_distance() -> float:
 	if station == &"":
 		return INF
 	return world.player.global_position.distance_to(_stations()[station].global_position)
+
+
+## True where someone standing among the tables gets the key: no counter, dog or closer table takes it.
+func yields_to(npc: Node3D) -> bool:
+	return not _at_counter() and not world.get_node("ShipsDogDirector").takes_interact() \
+			and world.player.global_position.distance_to(npc.global_position) <= nearest_station_distance()
 
 
 func _stations() -> Dictionary:
@@ -186,7 +203,7 @@ func _nearest_station() -> StringName:
 	var stations := _stations()
 	for station_id in stations:
 		var node := stations[station_id] as Node3D
-		if not is_instance_valid(node):
+		if not is_instance_valid(node) or (station_id in TABLES and _near(node) and world.is_captain_fighting()):
 			continue
 		var distance: float = world.player.global_position.distance_to(node.global_position)
 		if distance <= INTERACT_RANGE and distance < closest_distance:
@@ -270,7 +287,16 @@ func _open_dice_round() -> void:
 	_current_bid_quantity = deal.quantity
 	_current_bid_face = deal.face
 	dialogue_mode = &"dice"
-	_show("LIAR'S DICE", "%s\n\nYour dice: %s\nThe house bids %d dice showing %d (ones are wild)." % [get_dealer_greeting(GameState.story_state.get_morality_tier()), _current_player_dice, _current_bid_quantity, _current_bid_face], "Call the claim, raise it by one, or name the exact count. An exact count pays %dG, the rest %dG." % [DICE_EXACT_PAY, DICE_WIN_PAY], ["1  CALL LIAR", "2  RAISE", "3  EXACT"])
+	_show("LIAR'S DICE", "%s\n\nYour dice: %s\nThe house bids %d dice showing %d (ones are wild)." % [get_dealer_greeting(GameState.story_state.get_morality_tier()), _current_player_dice, _current_bid_quantity, _current_bid_face], "Call the claim, raise it by one, or name the exact count. An exact count pays %dG, the rest %dG. Your %dG are down: leaving forfeits them." % [DICE_EXACT_PAY, DICE_WIN_PAY, DICE_STAKE], ["1  CALL LIAR", "2  RAISE", "3  EXACT"])
+
+
+## Blades are out: the talk at a table ends, and a stake already down comes back.
+func _break_up_table() -> void:
+	if dialogue_mode == &"dice":
+		GameState.gold += DICE_STAKE
+		Events.gold_changed.emit(DICE_STAKE)
+		Events.toast_requested.emit("LIAR'S DICE", "The fight breaks up the game. Your stake comes back.")
+	_close_dialogue()
 
 
 func _resolve_dice_round(response: StringName) -> void:
@@ -333,11 +359,13 @@ func _open_contract_board() -> void:
 			return
 		var rotation := rotating_contracts.get_rotation()
 		var choices: Array[String] = []
-		var body_lines: Array[String] = ["Three specific postings rotate with the shipping day:"]
+		var body_lines: Array[String] = ["Three jobs on the board, new ones after midnight:"]
+		_posted.clear()
 		for index in rotation.size():
 			var entry: Dictionary = rotation[index]
 			choices.append("%d  %s — %dG" % [index + 1, String(entry.title).to_upper(), int(entry.reward)])
 			body_lines.append("• %s" % String(entry.summary))
+			_posted.append(StringName(entry.id))
 		dialogue_mode = &"contracts_rotating"
 		_show("TORTUGA ROTATING CONTRACTS", "\n".join(body_lines), "Take one. Pay when the work is done.", choices)
 		return
@@ -346,12 +374,8 @@ func _open_contract_board() -> void:
 
 
 func _open_active_posting() -> void:
-	if rotating_contracts.try_turn_in_shipping():
-		dialogue_mode = &""
-		_show("CONTRACT PAID", "Cargo accepted and the posting is struck.", "[Enter] Leave")
-		return
 	dialogue_mode = &"contract_active"
-	_show("ACTIVE POSTING", rotating_contracts.get_status_text(), "Abandoning it forfeits the pay.", ["1  ABANDON THIS POSTING", "2  KEEP IT"])
+	_show("ACTIVE POSTING", rotating_contracts.get_active_text(), "Abandoning it forfeits the pay.", ["1  ABANDON THIS POSTING", "2  KEEP IT"])
 
 
 func _answer_active_posting(abandon: bool) -> void:
@@ -371,9 +395,8 @@ func _accept_black_gull_bounty() -> void:
 
 
 func _accept_rotating_contract(index: int) -> void:
-	var rotation := rotating_contracts.get_rotation()
-	if index >= 0 and index < rotation.size():
-		rotating_contracts.accept(StringName(rotation[index].id))
+	if index >= 0 and index < _posted.size():
+		rotating_contracts.accept(_posted[index])
 	_close_dialogue()
 
 
@@ -437,12 +460,14 @@ func _choose_rumor(index: int) -> void:
 func _play_card_round() -> void:
 	if GameState.gold < 10:
 		dialogue_mode = &""
-		_show("HIGH CARD", "The dealer taps the table. ‘Come back with ten gold and the courage to lose it.’", "[E] Leave the table")
+		_show("HIGH CARD", "The dealer taps the table. ‘Come back with ten gold and the courage to lose it.’", "[Enter] Leave the table")
 		return
 	GameState.gold -= 10
-	var player_card := 2 + ((_card_round * 5 + 9) % 12)
-	var house_card := 2 + ((_card_round * 7 + 4) % 12)
-	_card_round += 1
+	# Saved with the voyage: a load must not deal the same winning hand again.
+	var hand := int(GameState.story_state.get_flag(&"high_card_hands", 0))
+	GameState.story_state.set_flag(&"high_card_hands", hand + 1)
+	var player_card := 2 + ((hand * 5 + 9) % 12)
+	var house_card := 2 + ((hand * 7 + 4) % 12)
 	var result := get_card_result(player_card, house_card)
 	if result.begins_with("WIN"):
 		GameState.gold += 20
@@ -494,7 +519,7 @@ func _spawn_hub_stations() -> void:
 	# The anchor is 8 cm above the ground; the tables stand on it.
 	card_table = _spawn_station("TortugaHighCardTable", TABLE_SCENE, anchor + Vector3(0.0, -0.08, 7.0), "HIGH CARD\n[E] PLAY")
 	crew_board = _spawn_board("TortugaCrewBoard", anchor + Vector3(9.0, 0.0, 2.0), "CREW BOARD\n[E] BROWSE")
-	dice_table = _spawn_station("TortugaLiarsDiceTable", TABLE_SCENE, anchor + Vector3(5.5, -0.08, 5.5), "LIAR'S DICE\n[E] PLAY")
+	dice_table = _spawn_station("TortugaLiarsDiceTable", TABLE_SCENE, anchor + Vector3(5.5, -0.08, 5.5), "LIAR'S DICE\n[E] STAKE %dG" % DICE_STAKE)
 	contract_board = _spawn_board("TortugaContractBoard", anchor + Vector3(-12.3, 0.0, 6.3), "CONTRACTS\n[E] BROWSE")
 	bard = CharacterFactory.spawn(world, "TortugaBard", "Character_Gentleman_01", anchor + Vector3(-5.0, 0.1, 9.0), "TAVERN BARD\n[E] TALK")
 
@@ -539,6 +564,9 @@ func _set_prompt(node: Node3D, visible: bool) -> void:
 
 func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
 	dialogue_open = true
+	# A message without choices ends the question it answers.
+	if choices.is_empty():
+		dialogue_mode = &""
 	dialogue_panel.show_message(title, body, hint, choices)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -564,7 +592,10 @@ func _on_choice_selected(index: int) -> void:
 	if dialogue_mode == &"rumors":
 		_choose_rumor(index)
 	elif dialogue_mode == &"crew":
-		_choose_recruit(index)
+		if index == 3:
+			_settle_crew_arrears()
+		else:
+			_choose_recruit(index)
 	elif dialogue_mode == &"cards":
 		if index == 0:
 			_play_card_round()

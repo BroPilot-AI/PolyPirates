@@ -68,7 +68,7 @@ const MODULES: Dictionary = {
 	},
 	&"fishing_well": {
 		"name": "Fishing Well", "slot": &"crew", "base_price": 320,
-		"description": "+30 cargo and preserves livelihood catches; +8 mass",
+		"description": "+30 cargo; +8 mass",
 		"scene": "res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_FishRack_01.tscn",
 		"hulls": ALL_HULLS, "position": Vector3(-0.4, 0.0, -2.16), "rotation": Vector3(0.0, 90.0, 0.0), "scale": 0.55,
 		"big_position": Vector3(-1.29, 0.0, 2.45), "big_rotation": Vector3(0.0, 180.0, 0.0),
@@ -76,14 +76,14 @@ const MODULES: Dictionary = {
 	},
 	&"flag_locker_british": {
 		"name": "Flag Locker — Crown Colors", "slot": &"cosmetic", "base_price": 120,
-		"description": "Fly British colors. Lowers detection; triple heat if unmasked by fire or boarding.",
+		"description": "Fly British colors. Lowers detection; triple heat if you attack a ship under them.",
 		"scene": "res://Assets/PolygonPirates/Prefabs/Vehicles/SM_Flag_British_01.tscn",
 		"hulls": ALL_HULLS, "position": Vector3(0.0, 5.1, 0.2), "rotation": Vector3.ZERO, "scale": 0.7,
 		"effects": {}, "flag_id": &"british",
 	},
 	&"flag_locker_spanish": {
 		"name": "Flag Locker — Spanish Colors", "slot": &"cosmetic", "base_price": 120,
-		"description": "Fly Spanish colors. Lowers detection; triple heat if unmasked.",
+		"description": "Fly Spanish colors. Lowers detection; triple heat if you attack a ship under them.",
 		"scene": "res://Assets/PolygonPirates/Prefabs/Vehicles/SM_Flag_Spanish_01.tscn",
 		"hulls": ALL_HULLS, "position": Vector3(0.0, 5.1, 0.2), "rotation": Vector3.ZERO, "scale": 0.7,
 		"effects": {}, "flag_id": &"spanish",

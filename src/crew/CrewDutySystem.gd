@@ -63,6 +63,11 @@ var _crew_signature := ""
 var management_panel: PanelContainer
 var management_layer: CanvasLayer
 var management_list: VBoxContainer
+var _management_scroll: ScrollContainer
+var _management_pay: Button
+var _management_quarrel: Button
+var _announced_quarrel: StringName = &""
+var _shown_quarrel: StringName = &""
 var management_footer: Label
 var _management_close: Button
 var duty_actors: Dictionary = {}
@@ -167,6 +172,7 @@ func setup(owner_world: WorldGame) -> void:
 	world = owner_world
 	Events.merchant_escorted.connect(_remember_trade.bind(true))
 	Events.relief_delivered.connect(_remember_trade.bind(false))
+	Events.gold_changed.connect(_on_gold_changed)
 	_build_dialogue()
 	_build_management_ui()
 	if not GameState.story_state.story_flags.has(&"crew_last_payroll_cycle"):
@@ -185,6 +191,7 @@ func _process(_delta: float) -> void:
 	if world.player_ship != active_ship or signature != _crew_signature:
 		_refresh_active_ship()
 	_update_visible_duties()
+	_announce_quarrel()
 	var last_cycle := int(GameState.story_state.get_flag(&"crew_last_payroll_cycle", world.day_night.completed_cycles))
 	while world.day_night.completed_cycles > last_cycle:
 		process_payroll_cycle()
@@ -192,13 +199,26 @@ func _process(_delta: float) -> void:
 		GameState.story_state.set_flag(&"crew_last_payroll_cycle", last_cycle)
 
 
-func try_interact() -> bool:
-	if dialogue_open:
-		return true
-	if not world.player_aboard or not has_pending_loyalty_event():
-		return false
-	dialogue_open = true
+## Says once that a quarrel waits. E stays free for the boat and the shore.
+func _announce_quarrel() -> void:
 	var event_id := get_pending_loyalty_event_id()
+	if dialogue_open and dialogue_panel.choices.visible and event_id != _shown_quarrel:
+		# One of the two left while the captain was reading.
+		_close_dialogue()
+	if event_id == _announced_quarrel:
+		return
+	_announced_quarrel = event_id
+	if event_id != &"":
+		Events.toast_requested.emit("CREW QUARREL", "Two of your officers want your word. Press K to open the crew screen.")
+
+
+func hear_quarrel() -> void:
+	var event_id := get_pending_loyalty_event_id()
+	if event_id == &"":
+		return
+	close_management()
+	_shown_quarrel = event_id
+	dialogue_open = true
 	if event_id == &"guns_or_command":
 		dialogue_panel.show_message(
 			"GUNS OR COMMAND",
@@ -219,25 +239,25 @@ func try_interact() -> bool:
 		dialogue_panel.show_message(
 			String(entry.title).to_upper(),
 			String(entry.summary),
-			"Recurring decisions change named loyalty and remain in the ship's history.",
+			"The one you back grows more loyal, the other less.",
 			["1  BACK %s" % _crew_name(StringName(involved[0])).to_upper(), "2  BACK %s" % _crew_name(StringName(involved[1])).to_upper()]
 		)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	return true
 
 
 ## Handle cancel before the pause menu. Keep the D-pad free to navigate rows.
 func _input(event: InputEvent) -> void:
 	if not is_management_open():
 		return
-	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.is_action_pressed("toggle_crew")):
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause") \
+			or (event is InputEventKey and event.is_action_pressed("toggle_crew")):
 		close_management()
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_management_open():
-		if not event.is_action_pressed("toggle_map"):
+		if event is InputEventJoypadButton or event is InputEventJoypadMotion or not event.is_action_pressed("toggle_map"):
 			get_viewport().set_input_as_handled()
 		return
 	if not dialogue_open:
@@ -273,6 +293,8 @@ func process_payroll_cycle() -> Dictionary:
 	_process_galley_cycle(recruited)
 	_queue_recurring_aftermath(recruited, world.day_night.completed_cycles)
 	evaluate_loyalty_consequences()
+	if is_management_open():
+		_refresh_management_ui()
 	return result
 
 
@@ -300,12 +322,20 @@ func get_pending_loyalty_event_id() -> StringName:
 			and bool(GameState.story_state.get_flag(&"loyalty_event_guns_or_command", false)) \
 			and not bool(GameState.story_state.get_flag(&"loyalty_event_stores_or_mercy", false)):
 		return &"stores_or_mercy"
-	return StringName(GameState.story_state.get_flag(&"crew_recurring_aftermath_pending", ""))
+	return _get_pending_aftermath()
+
+
+## A quarrel ends when one of its two officers has left.
+func _get_pending_aftermath() -> StringName:
+	var entry := get_aftermath_entry(StringName(GameState.story_state.get_flag(&"crew_recurring_aftermath_pending", "")))
+	if entry.is_empty() or not (entry.crew as Array).all(_is_recruited):
+		return &""
+	return entry.id
 
 
 func resolve_loyalty_event(index: int) -> void:
 	var event_id := get_pending_loyalty_event_id()
-	if event_id == &"":
+	if event_id == &"" or (dialogue_open and event_id != _shown_quarrel):
 		_close_dialogue()
 		return
 	if event_id not in [&"guns_or_command", &"stores_or_mercy"]:
@@ -317,7 +347,7 @@ func resolve_loyalty_event(index: int) -> void:
 			dialogue_panel.show_message(
 				"THE WATCH SETTLES",
 				"You back %s. The matter ends, but the other watch remembers it." % _crew_name(favored),
-				"This recurring aftermath is recorded; another may surface after a later payroll."
+				"Another quarrel may come after a later payday."
 			)
 			_refresh_management_ui()
 		return
@@ -346,7 +376,7 @@ func resolve_loyalty_event(index: int) -> void:
 	dialogue_panel.show_message(
 		"CREW MEDIATED" if event_id == &"guns_or_command" else "THE STORES ARE COUNTED",
 		("Nell grins and Nyx goes cold." if choice_id == &"back_nell" else "Nyx nods once. Nell spends the next watch cleaning an already-clean gun.") if event_id == &"guns_or_command" else ("Coop serves three careful bowls. Nyx records every spoonful." if choice_id == &"feed_castaways" else "The launch falls astern. Coop does not speak through the next watch."),
-		"The decision is recorded in both officers' loyalty histories."
+		"Both officers will remember it."
 	)
 	_refresh_management_ui()
 
@@ -514,7 +544,7 @@ func _on_cannon_fired(ship: Node, _cannon_index: int) -> void:
 
 
 func _queue_recurring_aftermath(recruited: Array[StringName], cycle: int) -> void:
-	if recruited.size() < 2 or StringName(GameState.story_state.get_flag(&"crew_recurring_aftermath_pending", "")) != &"":
+	if recruited.size() < 2 or _get_pending_aftermath() != &"":
 		return
 	var raw_seen := GameState.story_state.get_flag(&"crew_recurring_aftermath_seen", []) as Array
 	var seen: Array[StringName] = []
@@ -526,7 +556,7 @@ func _queue_recurring_aftermath(recruited: Array[StringName], cycle: int) -> voi
 
 
 func resolve_recurring_aftermath(index: int) -> bool:
-	var event_id := StringName(GameState.story_state.get_flag(&"crew_recurring_aftermath_pending", ""))
+	var event_id := _get_pending_aftermath()
 	var entry := get_aftermath_entry(event_id)
 	if entry.is_empty():
 		return false
@@ -586,6 +616,8 @@ func _adjust_loyalty(recruit_id: StringName, amount: int) -> void:
 	var key := StringName("crew_%s_loyalty" % recruit_id)
 	var current := int(GameState.story_state.get_flag(key, 50))
 	GameState.story_state.set_flag(key, clampi(current + amount, 0, 100))
+	if bool(GameState.story_state.get_flag(&"crew_mutiny_pending", false)):
+		_set_mutiny(_get_mutineers())
 
 
 func get_assignment(recruit_id: StringName) -> StringName:
@@ -639,16 +671,26 @@ func treat_injury(recruit_id: StringName) -> bool:
 	return true
 
 
-func evaluate_loyalty_consequences() -> Dictionary:
+func _get_mutineers() -> Array[StringName]:
 	var arrears := int(GameState.story_state.get_flag(&"crew_wage_arrears", 0))
 	var critical: Array[StringName] = []
 	for recruit_id in _get_recruited_ids():
 		var loyalty := int(GameState.story_state.get_flag(StringName("crew_%s_loyalty" % recruit_id), 50))
 		if get_loyalty_condition(loyalty, is_injured(recruit_id), arrears) == &"mutiny_risk":
 			critical.append(recruit_id)
+	return critical
+
+
+## A mutiny takes two, and only who is still angry stands in it.
+func _set_mutiny(critical: Array[StringName]) -> void:
+	GameState.story_state.set_flag(&"crew_mutiny_pending", critical.size() >= 2)
+	GameState.story_state.set_flag(&"crew_mutiny_officers", critical.map(func(id: StringName) -> String: return String(id)))
+
+
+func evaluate_loyalty_consequences() -> Dictionary:
+	var critical := _get_mutineers()
+	_set_mutiny(critical)
 	if critical.size() >= 2:
-		GameState.story_state.set_flag(&"crew_mutiny_pending", true)
-		GameState.story_state.set_flag(&"crew_mutiny_officers", critical.map(func(id: StringName) -> String: return String(id)))
 		_refresh_management_ui()
 		return {"mutiny": true, "officers": critical}
 	if critical.size() == 1:
@@ -709,6 +751,12 @@ func close_management() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if WorldMapUI.someone_talks(self) else Input.MOUSE_MODE_CAPTURED
 
 
+## Midnight also brings what the turf pays and takes what the garrisons cost.
+func _on_gold_changed(_amount: int) -> void:
+	if is_management_open():
+		_refresh_management_ui()
+
+
 func _build_management_ui() -> void:
 	management_layer = CanvasLayer.new()
 	management_layer.name = "CrewManagementLayer"
@@ -745,12 +793,27 @@ func _build_management_ui() -> void:
 	hint.text = "Assign duties by aptitude, treat injuries, and keep faith with wages."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
+	_management_quarrel = Button.new()
+	_management_quarrel.pressed.connect(hear_quarrel)
+	column.add_child(_management_quarrel)
+	_management_scroll = ScrollContainer.new()
+	_management_scroll.follow_focus = true
+	_management_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_management_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_management_scroll)
 	management_list = VBoxContainer.new()
+	management_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	management_list.add_theme_constant_override("separation", 8)
-	column.add_child(management_list)
+	_management_scroll.add_child(management_list)
 	management_footer = Label.new()
 	management_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(management_footer)
+	_management_pay = Button.new()
+	_management_pay.pressed.connect(func() -> void:
+		pay_arrears()
+		_refresh_management_ui()
+	)
+	column.add_child(_management_pay)
 	_management_close = Button.new()
 	_management_close.text = "RETURN TO DECK  [B / Esc]"
 	_management_close.pressed.connect(close_management)
@@ -761,12 +824,20 @@ func _build_management_ui() -> void:
 func _refresh_management_ui() -> void:
 	if not is_instance_valid(management_list) or not is_instance_valid(management_footer):
 		return
+	var held: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var kept: String = held.get_meta(&"officer_button", "") if held else ""
 	for child in management_list.get_children():
 		child.hide()
 		child.queue_free()
-	var focus := _management_close
 	var recruited := _get_recruited_ids()
 	var arrears := int(GameState.story_state.get_flag(&"crew_wage_arrears", 0))
+	_management_pay.visible = arrears > 0
+	_management_pay.text = "PAY ALL ARREARS — %dG" % arrears
+	_management_pay.disabled = GameState.gold < arrears
+	var quarrel := get_pending_loyalty_event_id()
+	_management_quarrel.visible = quarrel != &""
+	_management_quarrel.text = "HEAR THE QUARREL — %s" % String(get_aftermath_entry(quarrel).get("title", String(quarrel).replace("_", " "))).to_upper()
+	var focus: Button = held if held == _management_close or (held == _management_quarrel and quarrel != &"") or (held == _management_pay and arrears > 0 and not _management_pay.disabled) else null
 	if recruited.is_empty():
 		var empty := Label.new()
 		empty.text = "No named officers recruited. Tortuga's crew board carries personal notices."
@@ -786,30 +857,30 @@ func _refresh_management_ui() -> void:
 		assign.custom_minimum_size = Vector2(155.0, 48.0)
 		assign.text = "CHANGE DUTY"
 		assign.pressed.connect(_cycle_assignment.bind(recruit_id))
+		assign.set_meta(&"officer_button", "duty %s" % recruit_id)
 		row.add_child(assign)
-		if focus == _management_close:
+		if focus == null or kept.get_slice(" ", 1) == recruit_id:
 			focus = assign
 		var treat := Button.new()
 		treat.custom_minimum_size = Vector2(115.0, 48.0)
 		treat.text = "TREAT 45G"
 		treat.disabled = not is_injured(recruit_id) or GameState.gold < 45
 		treat.pressed.connect(treat_injury.bind(recruit_id))
+		treat.set_meta(&"officer_button", "treat %s" % recruit_id)
 		row.add_child(treat)
+		if kept == treat.get_meta(&"officer_button") and not treat.disabled:
+			focus = treat
 	var wages := int(calculate_payroll(999999, 0, recruited).wages)
 	management_footer.text = "Treasury %dG • Daily wages %dG • Arrears %dG%s" % [GameState.gold, wages, arrears, " • MUTINY WARNING" if bool(GameState.story_state.get_flag(&"crew_mutiny_pending", false)) else ""]
-	if arrears > 0:
-		var pay := Button.new()
-		pay.text = "PAY ALL ARREARS — %dG" % arrears
-		pay.disabled = GameState.gold < arrears
-		pay.pressed.connect(func() -> void:
-			pay_arrears()
-			_refresh_management_ui()
-		)
-		management_list.add_child(pay)
-		if focus == _management_close and not pay.disabled:
-			focus = pay
-	if management_panel.visible:
-		focus.grab_focus()
+	if not management_panel.visible:
+		return
+	if focus == null:
+		focus = _management_close if arrears <= 0 or _management_pay.disabled else _management_pay
+	focus.grab_focus()
+	# The new rows have no place yet.
+	await get_tree().process_frame
+	if is_instance_valid(focus) and management_list.is_ancestor_of(focus):
+		_management_scroll.ensure_control_visible(focus)
 
 
 func _build_dialogue() -> void:

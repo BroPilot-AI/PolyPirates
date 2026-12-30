@@ -94,6 +94,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_dialogue()
 
 
+## True where the Ledger answers E here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	var ledger: StoryNPC = faction_story.ledger
+	return _near(ledger) and world.tortuga_hub_director.yields_to(ledger) and not _recently_declined(&"smuggling_offer") and _can_offer_smuggling()
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
@@ -104,11 +110,10 @@ func try_interact() -> bool:
 		_interact_ilo()
 		return true
 	if reef_stage == &"anchor_stone" and _near(anchor_stone):
-		anchor_stone.set_meta("collected", true)
-		anchor_stone.visible = false
+		quest_manager.take_item(&"anchor_stone", [anchor_stone], anchor_stone)
 		quest_manager.progress_objective(String(REEF_ID), "interact", "anchor_stone")
 		return true
-	if _near(ledger) and not _recently_declined(&"smuggling_offer") and _can_offer_smuggling():
+	if takes_interact():
 		_open_smuggling_offer()
 		return true
 	var stage := _smuggling_stage()
@@ -149,7 +154,7 @@ func get_status_text() -> String:
 		return "%s → %s • %s • Heat +%d" % [String(route.cargo), String(route.destination).capitalize(), String(route.contact), SMUGGLING_HEAT]
 	var next_cycle := int(GameState.story_state.get_flag(&"ledger_next_run_cycle", 0))
 	if not is_smuggling_cooldown_ready(world.day_night.completed_cycles, next_cycle):
-		return "The Ledger will have another route after the next world cycle."
+		return "The Ledger will have another route after midnight."
 	return "Repeatable work pays more across the first five successful runs."
 
 
@@ -164,7 +169,7 @@ func anchor_stone_is_grounded() -> bool:
 func _interact_ilo() -> void:
 	if _can_offer_reef():
 		dialogue_mode = &"reef_offer"
-		_show("MATRIARCH ILO TANOA", "The old anchor stone lies beyond our eastern shelf. Its carving proves the nursery water was Tidewatch's before any Crown chart. Bring it back. Then help me decide whether proof should close the reef—or mark one channel both sides must honor.", "[Enter] Accept THE WATER REMEMBERS")
+		_show("MATRIARCH ILO TANOA", "The old anchor stone lies beyond our northern shelf. Its carving proves the nursery water was Tidewatch's before any Crown chart. Bring it back. Then help me decide whether proof should close the reef—or mark one channel both sides must honor.", "[Enter] Accept THE WATER REMEMBERS")
 	elif GameState.campaign_state.get_quest_stage(REEF_ID) == &"reef_rights_verdict":
 		dialogue_mode = &"reef_verdict"
 		_show("MATRIARCH ILO TANOA", "The stone remembers our boundary. We may close every nursery current, or mark one safe channel under Tidewatch law. One protects what was. One makes outsiders answer to what survives.", "This changes morality, Islander trust and archipelago access.", ["1  PROTECT THE ENTIRE REEF", "2  NEGOTIATE ONE TRADE CHANNEL"])
@@ -210,7 +215,7 @@ func _complete_smuggling_run() -> void:
 	GameState.story_state.set_flag(&"ledger_last_delivery", String(_active_route().destination))
 	GameState.story_state.set_flag(&"ledger_next_run_cycle", world.day_night.completed_cycles + 1)
 	_set_smuggling_stage(&"")
-	_show_message("LEDGER ROUTE COMPLETE", "%s pays %d gold. The Ring will prepare another route after one full world cycle." % [String(_active_route().contact), reward])
+	_show_message("LEDGER ROUTE COMPLETE", "%s pays %d gold. The Ring will have another route after midnight." % [String(_active_route().contact), reward])
 
 
 func _apply_delta(delta: Dictionary, reason: String) -> void:
@@ -232,6 +237,7 @@ func _apply_delta(delta: Dictionary, reason: String) -> void:
 func _can_offer_reef() -> bool:
 	return GameState.campaign_state.is_quest_complete(&"kin_beneath_the_waves") \
 		and bool(GameState.story_state.get_flag(&"ilo_anchor_stone_mission_unlocked", true)) \
+		and GameState.campaign_state.get_quest_stage(&"nursery_reef_nets") != &"ilo_nets_return" \
 		and not GameState.campaign_state.is_quest_active(REEF_ID) \
 		and not GameState.campaign_state.is_quest_complete(REEF_ID)
 
@@ -319,8 +325,7 @@ func _spawn_smuggling_work() -> void:
 
 func _restore_visibility() -> void:
 	smuggling_crate.visible = _smuggling_stage() == &"pickup"
-	if GameState.campaign_state.is_quest_complete(REEF_ID) or bool(anchor_stone.get_meta("collected", false)):
-		anchor_stone.visible = false
+	quest_manager.restore_taken_items(REEF_ID, &"anchor_stone", [anchor_stone])
 
 
 func _update_prompts() -> void:
@@ -329,8 +334,8 @@ func _update_prompts() -> void:
 	var reef_stage := GameState.campaign_state.get_quest_stage(REEF_ID)
 	if not _recently_declined(&"reef_offer") and _can_offer_reef() or reef_stage == &"reef_rights_verdict":
 		ilo.set_interaction_available(_near(ilo) and not dialogue_open)
-	if not _recently_declined(&"smuggling_offer") and _can_offer_smuggling():
-		ledger.set_interaction_available(_near(ledger) and not dialogue_open)
+	if takes_interact():
+		ledger.set_interaction_available(not dialogue_open)
 	_set_prompt_visible(anchor_stone, reef_stage == &"anchor_stone" and not bool(anchor_stone.get_meta("collected", false)))
 	_set_prompt_visible(smuggling_crate, _smuggling_stage() == &"pickup")
 	for index in route_contacts.size():

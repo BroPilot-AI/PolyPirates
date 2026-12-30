@@ -7,6 +7,8 @@ const CrewDuty := preload("res://src/crew/CrewDutySystem.gd")
 const MATE_SCRIPT := preload("res://src/crew/ShoreMate.gd")
 
 const PARTY_SIZE := 2
+## The men who were knocked out: they stay aboard until the captain has been back.
+const LAID_UP_FLAG := &"shore_laid_up"
 const MATE_HP := 70
 const MATE_DAMAGE := 5
 const FALLBACK_MESH := "Character_Pirate_Deckhand_01"
@@ -23,8 +25,9 @@ const WALK_SPEED := 3.0
 const RUN_SPEED := 7.5
 const STILL_SPEED := 0.3
 const LOST_RANGE := 35.0
-const STUCK_SECONDS := 3.0
-const STUCK_RANGE := 1.0
+## No farther than this in this time: he is stuck, or paces up and down behind a wall.
+const STUCK_SECONDS := 4.0
+const STUCK_RANGE := 4.0
 ## After finding nowhere hidden to set him down, how long before looking again.
 const SEARCH_AGAIN_SECONDS := 2.0
 const FIGHT_RANGE := 12.0
@@ -63,8 +66,6 @@ var island: Island
 var _party: Array = []
 ## Crew id to the body ashore.
 var _bodies := {}
-## Knocked out; they stay aboard until the captain has been back.
-var _laid_up := {}
 var _struck = null
 var _struck_until := 0.0
 var _clock := 0.0
@@ -77,9 +78,7 @@ var _rng := RandomNumberGenerator.new()
 func setup(owner_world: Node) -> void:
 	world = owner_world
 	_rng.randomize()
-	Events.game_loaded.connect(func(_slot: int) -> void:
-		dismiss()
-		_laid_up.clear())
+	Events.game_loaded.connect(func(_slot: int) -> void: dismiss())
 	Events.player_respawned.connect(dismiss)
 	world.player.weapon_hit.connect(_on_captain_hit)
 
@@ -114,7 +113,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(captain):
 		return
 	if world.player_aboard:
-		_laid_up.clear()
+		GameState.story_state.story_flags.erase(LAID_UP_FLAG)
 		dismiss()
 	elif captain._is_dead:
 		dismiss()
@@ -185,7 +184,7 @@ func _muster() -> void:
 	var missing := false
 	for id: StringName in _party:
 		var body = _bodies.get(id)
-		if _laid_up.has(id) or (is_instance_valid(body) and not body.is_queued_for_deletion()):
+		if _laid_up().has(id) or (is_instance_valid(body) and not body.is_queued_for_deletion()):
 			continue
 		var spot := _arrival_spot()
 		if spot == Ground.NOWHERE:
@@ -198,14 +197,19 @@ func _muster() -> void:
 		_greet(arrived)
 
 
+func _laid_up() -> Array:
+	return GameState.story_state.get_flag(LAID_UP_FLAG, [])
+
+
+## Nobody takes the place of a man who was knocked out.
 func _pick_party() -> Array:
 	var ids: Array = world.crew_duty_system.get_recruited_ids().filter(
 			func(id: StringName) -> bool:
-				return not _laid_up.has(id) and not world.crew_duty_system.is_injured(id))
+				return not _laid_up().has(id) and not world.crew_duty_system.is_injured(id))
 	var loyalty := {}
 	for id: StringName in ids:
 		loyalty[id] = int(GameState.story_state.get_flag(StringName("crew_%s_loyalty" % id), 50))
-	return choose(ids, loyalty)
+	return (_laid_up() + choose(ids, loyalty)).slice(0, PARTY_SIZE)
 
 
 func _greet(names: Array[String]) -> void:
@@ -308,7 +312,7 @@ func _land(id: StringName, at: Vector3) -> void:
 
 
 func _on_knocked_out(mate: Node, id: StringName) -> void:
-	_laid_up[id] = true
+	GameState.story_state.set_flag(LAID_UP_FLAG, _laid_up() + [id])
 	Events.toast_requested.emit("MAN DOWN", "%s is carried back to the ship." % CrewDuty.CREW[id].name)
 	var fade := mate.create_tween()
 	fade.tween_interval(BODY_SECONDS)
@@ -357,7 +361,7 @@ func _follow(mate: Node, slot: int, gap: float) -> void:
 	_note_headway(mate, gap <= SETTLE_RANGE)
 
 
-## Counts how long he has been trying to get somewhere without moving.
+## Counts how long he has been trying to get somewhere without coming away from where he was.
 func _note_headway(mate: Node, there: bool) -> void:
 	if there or mate.mark == Vector3.INF or mate.global_position.distance_to(mate.mark) >= STUCK_RANGE:
 		mate.mark = mate.global_position

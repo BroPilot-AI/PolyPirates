@@ -27,9 +27,24 @@ func setup(target_world: Node3D) -> void:
 	_spawn_port_royal_livelihoods()
 
 
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return _is_near_cooking_station() or _get_nearest_harvest() != null
+
+
+## The one plant that shows the key and gets picked.
+func _get_nearest_harvest() -> HarvestNode:
+	var nearest: HarvestNode = null
+	for node in harvest_nodes:
+		if node.can_interact() and (nearest == null or player.global_position.distance_to(node.global_position) < player.global_position.distance_to(nearest.global_position)):
+			nearest = node
+	return nearest
+
+
 func try_interact() -> bool:
-	for harvest_node in harvest_nodes:
-		if harvest_node.can_interact() and ShipStats.player_room_for(harvest_node.item_id) <= 0:
+	var harvest_node := _get_nearest_harvest()
+	if harvest_node:
+		if ShipStats.player_room_for(harvest_node.item_id) <= 0:
 			last_message = ShipStats.HOLD_FULL
 			Events.toast_requested.emit("HOLD", ShipStats.HOLD_FULL)
 			return true
@@ -58,7 +73,7 @@ func try_interact() -> bool:
 		]
 		_update_prompt()
 		return true
-	last_message = "Mabel: Bring one fish and island herbs, or shark meat and herbs."
+	last_message = "Mabel: Bring one fish and island herbs, shark meat and herbs, or game meat and a wild coconut."
 	_update_prompt()
 	return true
 
@@ -72,8 +87,12 @@ func get_cooking_station() -> Node3D:
 
 
 func _process(_delta: float) -> void:
+	var nearest := _get_nearest_harvest()
+	var silent: bool = world.is_key_taken_before(self)
+	for node in harvest_nodes:
+		node.prompt.visible = node == nearest and not silent
 	if cooking_prompt:
-		cooking_prompt.visible = _is_near_cooking_station()
+		cooking_prompt.visible = _is_near_cooking_station() and nearest == null and not silent
 		if cooking_prompt.visible:
 			_update_prompt()
 

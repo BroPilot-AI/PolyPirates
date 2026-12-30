@@ -61,6 +61,13 @@ func begin_from_rumor() -> bool:
 	return true
 
 
+## True where the Ledger answers E here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	var ledger := _get_ledger()
+	return bool(GameState.story_state.get_flag(&"coldwater_fence_pending", false)) and GameState.campaign_state.get_quest_stage(&"coldwaters_curse") == &"shrine_hoard_choice" \
+			and _near(ledger) and world.tortuga_hub_director.yields_to(ledger)
+
+
 func try_interact() -> bool:
 	if dialogue_open:
 		return true
@@ -81,11 +88,9 @@ func try_interact() -> bool:
 		if _near(ilo):
 			_resolve_ending(&"restitution")
 			return true
-	if stage == &"shrine_hoard_choice" and fencing:
-		var ledger := _get_ledger()
-		if _near(ledger):
-			_resolve_ending(&"ledger_fence")
-			return true
+	if takes_interact():
+		_resolve_ending(&"ledger_fence")
+		return true
 	if stage == &"shrine_hoard_choice" and not hoard_fight_active and not returning and not fencing and _near(shrine_hoard):
 		dialogue_mode = &"ending_choice"
 		_show(
@@ -169,9 +174,9 @@ func _choose_restitution() -> void:
 	GameState.story_state.set_flag(&"coldwater_return_to_ilo", true)
 	GameState.story_state.set_flag(&"coldwater_fence_pending", false)
 	if GameState.campaign_state.is_quest_complete(&"kin_beneath_the_waves"):
-		_show("RETURN WHAT WAS STOLEN", "Ilo can perform the rite at Tidewatch's shrine. Carry the hoard to her.", "Tidewatch Isle is marked on the chart.")
+		_show("RETURN WHAT WAS STOLEN", "Ilo can perform the rite at Tidewatch's shrine. Carry the hoard to her.", "She waits on Tidewatch Isle.")
 	else:
-		_show("FIND MATRIARCH ILO TANOA", "The reef has kept this story for generations. Earn Ilo's trust, then carry the hoard to her.", "Complete Kin Beneath the Waves to finish the restitution.")
+		_show("FIND MATRIARCH ILO TANOA", "The reef has kept this story for generations. Carry the hoard to her, and she will know it.", "She waits on Tidewatch Isle.")
 	dialogue_mode = &""
 
 
@@ -303,7 +308,7 @@ func _update_prompts(night: bool) -> void:
 		ilo.set_interaction_available(_near(ilo))
 	var ledger := _get_ledger()
 	if is_instance_valid(ledger) and fencing:
-		ledger.set_interaction_available(_near(ledger))
+		ledger.set_interaction_available(takes_interact())
 
 
 func _is_night() -> bool:

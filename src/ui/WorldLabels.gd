@@ -22,6 +22,13 @@ var captain: Node3D
 
 var _labels: Array[Label3D] = []
 var _timer: float = 0.0
+var _sheet := Control.new() ## Under the HUD.
+
+
+func _ready() -> void:
+	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.draw.connect(_draw_on_screen)
+	add_child(_sheet)
 
 
 ## Collect every existing Label3D under root and connect node_added so later labels are collected too.
@@ -40,6 +47,7 @@ func setup(root: Node) -> void:
 
 ## Every TICK seconds, tidy labels using the current camera.
 func _process(delta: float) -> void:
+	_sheet.queue_redraw()
 	_timer += delta
 	if _timer >= TICK:
 		_timer = 0.0
@@ -60,19 +68,19 @@ func _on_node_added(node: Node) -> void:
 func tidy(camera: Camera3D) -> void:
 	if not camera:
 		return
-	_labels.assign(_labels.filter(func(l) -> bool: return is_instance_valid(l)))
 	var candidates := _candidates(camera)
 	for label in candidates:
 		_resize(label, camera)
+		_sharpen(label)
 	var shown_rects: Array[Rect2] = []
 	var shown_prompts: Array[Label3D] = []
 	for label in _ordered(candidates, camera):
 		label.offset.y = 0.0
 		var rect := screen_rect(camera, label)
 		var panel := _panel_over(rect)
-		if panel and is_prompt(label.text):
+		while panel and is_prompt(label.text):
 			rect = _move_below(label, rect, panel)
-			panel = null
+			panel = _panel_over(rect)
 		var hidden := panel != null or _is_too_far(label, camera) or _is_doubled(label, shown_prompts) \
 			or shown_rects.any(func(other: Rect2) -> bool: return other.intersects(rect)) \
 			or _is_behind_a_wall(label, camera)
@@ -86,6 +94,7 @@ func tidy(camera: Camera3D) -> void:
 
 ## Collect billboard labels that are inside tree, visible, have text, and not behind camera.
 func _candidates(camera: Camera3D) -> Array[Label3D]:
+	_labels.assign(_labels.filter(func(l) -> bool: return is_instance_valid(l)))
 	var candidates: Array[Label3D] = []
 	for label in _labels:
 		if not label.is_inside_tree():
@@ -112,6 +121,40 @@ func _resize(label: Label3D, camera: Camera3D) -> void:
 	var target := height / (FONT_SIZE * label.global_basis.get_scale().y)
 	if absf(target / label.pixel_size - 1.0) > SIZE_STEP:
 		label.pixel_size = target
+
+
+## A name often moves with someone, and see-through letters smear when they move.
+## Cut-out ones don't, but they can't show through things or be faint. The labels
+## that must are drawn on the screen itself.
+func _sharpen(label: Label3D) -> void:
+	var cut_out := not is_prompt(label.text) and not label.is_in_group(FAR_GROUP) and label.modulate.a == 1.0
+	label.transparency = 0.0 if cut_out else 1.0
+	if cut_out:
+		label.no_depth_test = false
+		label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+
+
+## The shown labels that are drawn on the screen.
+func on_screen(camera: Camera3D) -> Array[Label3D]:
+	return _candidates(camera).filter(func(label: Label3D) -> bool: return label.transparency == 1.0 and label.layers != 0)
+
+
+func _draw_on_screen() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return
+	for label in on_screen(camera):
+		var rect := screen_rect(camera, label)
+		var scale := rect.size.y / words_size(label).y # Screen pixels to one of the label's.
+		var font := _font(label)
+		var words := label.atr(label.text) # KeyNames puts the player's own buttons in.
+		var letters := maxi(1, roundi(FONT_SIZE * scale)) # Never 0 in a tiny window.
+		var height := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, -1, letters).y
+		var width := rect.size.x * 1.2
+		var at := (rect.get_center() - Vector2(width, height) / 2.0 - Vector2(0.0, label.offset.y * scale)).round()
+		at.y += font.get_ascent(letters)
+		_sheet.draw_multiline_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, width, letters, -1, roundi(OUTLINE_SIZE * scale), label.outline_modulate)
+		_sheet.draw_multiline_string(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, width, letters, -1, label.modulate)
 
 
 ## Order candidates: prompts first (by text length desc, then distance asc), then names (by distance asc).
@@ -150,8 +193,6 @@ func _is_too_far(label: Label3D, camera: Camera3D) -> bool:
 
 
 func _panel_over(rect: Rect2) -> Control:
-	if not rect.has_area(): # Not drawn yet.
-		return null
 	for panel in hud:
 		if panel.is_visible_in_tree() and panel.get_global_rect().intersects(rect):
 			return panel
@@ -160,8 +201,7 @@ func _panel_over(rect: Rect2) -> Control:
 
 func _move_below(label: Label3D, rect: Rect2, panel: Control) -> Rect2:
 	var moved := Rect2(Vector2(rect.position.x, panel.get_global_rect().end.y), rect.size)
-	var text_pixels := label.get_aabb().size.y / label.pixel_size
-	label.offset.y = (rect.position.y - moved.position.y) * text_pixels / rect.size.y
+	label.offset.y += (rect.position.y - moved.position.y) * words_size(label).y / rect.size.y
 	return moved
 
 
@@ -188,9 +228,18 @@ func screen_rect(camera: Camera3D, label: Label3D) -> Rect2:
 	var centre: Vector2 = camera.unproject_position(label.global_position)
 	var pixels_per_metre: float = centre.distance_to(camera.unproject_position(label.global_position + camera.global_basis.y))
 
-	var size: Vector2 = Vector2(label.get_aabb().size.x, label.get_aabb().size.y) * label.global_basis.get_scale().y * pixels_per_metre
+	var size := words_size(label) * label.pixel_size * label.global_basis.get_scale().y * pixels_per_metre
 
 	return Rect2(centre - size / 2.0, size)
+
+
+## In the label's own pixels. Not from get_aabb(): that is a cube, as tall as the words are wide.
+func words_size(label: Label3D) -> Vector2:
+	return _font(label).get_multiline_string_size(label.atr(label.text), HORIZONTAL_ALIGNMENT_CENTER, -1, label.font_size)
+
+
+func _font(label: Label3D) -> Font:
+	return label.font if label.font else _sheet.get_theme_font(&"font", &"Label3D")
 
 
 ## A label is a prompt if its text contains "[E]" or begins with "E  " (E and two spaces).

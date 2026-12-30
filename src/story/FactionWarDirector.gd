@@ -112,7 +112,7 @@ func _current_fort_owners() -> Dictionary:
 
 
 func _announce_flip(island_id: StringName, from_owner: StringName, to_owner: StringName) -> void:
-	var island_name := String(island_id).replace("_", " ").capitalize()
+	var island_name := IslandBiomeCatalog.shown_name(island_id)
 	var from_name := _faction_label(from_owner)
 	var to_name := _faction_label(to_owner)
 	Events.toast_requested.emit(

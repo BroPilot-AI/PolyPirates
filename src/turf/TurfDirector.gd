@@ -213,7 +213,7 @@ func street_text() -> String:
 	if id == Watch.warning():
 		if _attackers:
 			return "%s • Under attack" % TurfCatalog.DISTRICTS[id].name
-		return "%s • E at flag before dawn" % TurfCatalog.DISTRICTS[id].name
+		return "%s • E at flag before midnight" % TurfCatalog.DISTRICTS[id].name
 	if TurfLedger.holder(id) == TurfLedger.PLAYER:
 		return "%s\n%s" % [TurfCatalog.DISTRICTS[id].name, Watch.sign_text(id)]
 	return "%s (%s)" % [TurfCatalog.DISTRICTS[id].name, TurfCatalog.GANGS[TurfLedger.holder(id)].name]

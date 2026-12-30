@@ -61,7 +61,11 @@ func advance_stamina(delta: float, is_sprinting: bool, is_moving: bool) -> void:
 
 
 func restore_stamina_full() -> void:
-	_stamina_f = float(max_stamina)
-	current_stamina = max_stamina
+	restore_stamina(max_stamina)
+
+
+func restore_stamina(amount: int) -> void:
+	current_stamina = clampi(amount, 0, max_stamina)
+	_stamina_f = float(current_stamina)
 	_regen_cooldown = 0.0
 	stats_changed.emit()

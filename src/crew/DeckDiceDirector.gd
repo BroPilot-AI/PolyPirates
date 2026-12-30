@@ -59,7 +59,7 @@ func is_active() -> bool:
 func get_prompt_text() -> String:
 	if not _can_play() or not _near_prop():
 		return ""
-	return "E  Deck dice with the company (%dg)" % STAKE
+	return "F  Deck dice with the company (%dg)" % STAKE
 
 
 func _process(_delta: float) -> void:
@@ -68,9 +68,13 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(world.player_ship):
 		dice_prop.global_position = world.player_ship.to_global(Vector3(PROP_SPOT.x, world.player_ship.get_deck_y_offset(PROP_SPOT.y), PROP_SPOT.y))
 		dice_prop.global_rotation = world.player_ship.global_rotation
+	# Leaving the table costs nothing.
+	if dialogue_open and _is_in_danger():
+		_close()
 	if is_instance_valid(_prompt):
 		_prompt.visible = _can_play() and _near_prop() and not dialogue_open
 		if _prompt.visible:
+			_prompt.text = "F  Deck dice"
 			_prompt.global_position = dice_prop.global_position + Vector3(0.0, 1.4, 0.0)
 
 
@@ -92,14 +96,20 @@ func _unhandled_input(event: InputEvent) -> void:
 func _can_play() -> bool:
 	if not world.player_aboard or not is_instance_valid(world.player_ship):
 		return false
-	if not world.player_ship.is_anchored:
+	if not world.player_ship.is_anchored or _is_in_danger():
 		return false
 	if not world.get_open_dialogue_directors().is_empty():
 		return false
 	var crew = world.crew_duty_system
 	if crew == null or not crew.has_method("get_recruited_ids"):
 		return false
-	return (crew.get_recruited_ids() as Array).size() >= 1
+	return not _pick_opponent().is_empty()
+
+
+## The company has better things to do than dice: a fight, a leak or a fire on board.
+func _is_in_danger() -> bool:
+	var ship := world.player_ship
+	return world.checkpoint_keeper.is_fighting() or ship.breach_count > 0 or ship.get_fire_size() > 0.0
 
 
 func _near_prop() -> bool:
@@ -123,7 +133,6 @@ func _spawn_prop() -> void:
 		dice_prop.add_child(prop)
 	_prompt = Label3D.new()
 	_prompt.name = "DeckDicePrompt"
-	_prompt.text = "E  Deck dice"
 	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_prompt.font_size = 18
 	_prompt.outline_size = 6
@@ -147,8 +156,12 @@ func _pick_opponent() -> Dictionary:
 		if entry.id in recruited or StringName(entry.id) in recruited:
 			pool.append(entry)
 	if pool.is_empty():
-		return CREW_OPPONENTS[0]
+		return {}
 	return pool[_round % pool.size()]
+
+
+func _is_aboard(opponent: Dictionary) -> bool:
+	return StringName(opponent.id) in world.crew_duty_system.get_recruited_ids()
 
 
 func _deal() -> void:
@@ -161,16 +174,15 @@ func _deal() -> void:
 
 func _open_round() -> void:
 	if GameState.gold < STAKE:
-		dialogue_mode = &"result"
 		dialogue_open = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		dialogue_panel.show_message("DECK DICE", "Ten gold buys a cup. Your purse is thin as hardtack.", "[Enter] Leave")
+		_refuse_thin_purse()
 		return
-	GameState.gold -= STAKE
-	Events.gold_changed.emit(-STAKE)
-	_opponent = _pick_opponent()
-	_deal()
-	_round += 1
+	# Leaving the table costs nothing, so the same cups wait until they are answered.
+	if _player_dice.is_empty() or not _is_aboard(_opponent):
+		_opponent = _pick_opponent()
+		_deal()
+		_round += 1
 	dialogue_mode = &"dice"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -184,18 +196,33 @@ func _open_round() -> void:
 	dialogue_panel.show_message(
 		"DECK DICE — %s" % String(_opponent.name).to_upper(),
 		body,
-		"Small stakes. Pride, not payroll.",
+		"Your answer stakes %d gold.  [Esc] Leave" % STAKE,
 		["1  CALL LIAR", "2  RAISE", "3  EXACT"],
 	)
 
 
+func _refuse_thin_purse() -> void:
+	dialogue_mode = &"result"
+	dialogue_panel.show_message("DECK DICE", "Ten gold buys a cup. Your purse is thin as hardtack.", "[Enter] Leave")
+
+
 func _resolve(response: StringName) -> void:
+	# Wages can empty the purse while the cups are out.
+	if GameState.gold < STAKE:
+		_refuse_thin_purse()
+		return
+	# So can a payday empty the other stool.
+	if not _is_aboard(_opponent):
+		dialogue_mode = &"result"
+		dialogue_panel.show_message("DECK DICE", "%s has left the company. The cups stay down, and your gold stays with you." % _opponent.name, "[Enter] Leave the cups")
+		_player_dice = []
+		return
 	var result := TortugaHub.get_liars_dice_result(_player_dice, _crew_dice, _bid_quantity, _bid_face, response)
 	var won := result.begins_with("WIN")
 	var flavor := String(_opponent.win_line if won else _opponent.lose_line)
-	if won:
-		GameState.gold += STAKE * 2
-		Events.gold_changed.emit(STAKE)
+	var winnings := STAKE if won else -STAKE
+	GameState.gold += winnings
+	Events.gold_changed.emit(winnings)
 	GameState.story_state.set_flag(&"deck_dice_last_result", "win" if won else "loss")
 	GameState.story_state.set_flag(
 		&"deck_dice_rounds",
@@ -208,6 +235,7 @@ func _resolve(response: StringName) -> void:
 		"%s\nCrew dice: %s\n\n%s" % [result, str(_crew_dice), flavor],
 		"[Enter] Leave the cups",
 	)
+	_player_dice = []
 
 
 func _close() -> void:

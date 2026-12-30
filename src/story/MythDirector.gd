@@ -32,7 +32,7 @@ func try_interact() -> bool:
 		_hermit_visit()
 		return true
 	# Siren at glass sandbar at night.
-	if _near_site(&"glass_sandbar") and Catalog.get_stage(&"siren_cove") in [&"rumor", &"heard_song"]:
+	if _is_night() and _near_site(&"glass_sandbar") and Catalog.get_stage(&"siren_cove") in [&"rumor", &"heard_song"]:
 		_open_siren()
 		return true
 	# Doubloon trace at bottle reef after carried.
@@ -126,7 +126,7 @@ func _hermit_visit() -> void:
 		&"visit_1": "The hermit does not ask your name. He already used one you do not remember.",
 		&"visit_2": "‘You left a chart under the wreck-bunk. The sea kept the rest.’",
 		&"visit_3": "‘When the storm took the brig, you ordered the boats away first. Remember that, if nothing else.’",
-		&"resolved": "A memory echo settles — optional, soft, and yours. The hermit turns back to the tide.",
+		&"resolved": "The memory settles, soft, and yours to keep. The hermit turns back to the tide.",
 	}
 	dialogue_panel.show_message("HERMIT CAY", String(bodies.get(stage, "…")), "[Enter] Leave")
 
@@ -148,9 +148,9 @@ func _resolve_siren(hold: bool) -> void:
 	if bool(result.get("ok", false)):
 		GameState.gold += int(result.get("gold", 0))
 		Events.gold_changed.emit(int(result.get("gold", 0)))
-		if int(result.get("loyalty", 0)) != 0:
-			# Nudge all recruited loyalty flavor flag only
-			GameState.story_state.set_flag(&"siren_loyalty_nudge", int(result.get("loyalty", 0)))
+		if int(result.get("loyalty", 0)) != 0 and world.crew_duty_system:
+			for recruit_id: StringName in world.crew_duty_system._get_recruited_ids():
+				world.crew_duty_system._adjust_loyalty(recruit_id, int(result.loyalty))
 		GameState.story_state.set_flag(&"myth_siren_pearl", true)
 	dialogue_mode = &"message"
 	dialogue_panel.show_message("SIREN RESOLVED", "A pearl of cold light remains. The song stops." if hold else "You take the pearl. The crew whispers afterward.", "[Enter] Leave")

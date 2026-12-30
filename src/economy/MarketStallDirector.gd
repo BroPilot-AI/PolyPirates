@@ -20,6 +20,7 @@ func setup(owner_world: WorldGame) -> void:
 		Events.merchant_voyage.connect(Catalog.Ledger.shipment)
 	if not Events.regional_day.is_connected(Catalog.Ledger.advance_day):
 		Events.regional_day.connect(Catalog.Ledger.advance_day)
+	Events.regional_day.connect(_show_new_prices, CONNECT_DEFERRED)
 	Events.regional_conflict.connect(_blockade)
 	_build_dialogue()
 	_spawn_stalls()
@@ -27,6 +28,11 @@ func setup(owner_world: WorldGame) -> void:
 
 func _blockade(port: StringName) -> void:
 	Catalog.Ledger.change(port, "timber", -8, "Blockade")
+
+
+## True where E is answered here: the lesser prompts then stay silent.
+func takes_interact() -> bool:
+	return get_nearby_stall() != null
 
 
 func try_interact() -> bool:
@@ -40,7 +46,7 @@ func try_interact() -> bool:
 
 
 func get_nearby_stall() -> Node3D:
-	if not is_instance_valid(world) or not is_instance_valid(world.player):
+	if not is_instance_valid(world) or not is_instance_valid(world.player) or world.is_key_taken_before(self):
 		return null
 	var nearest: Node3D
 	var best := Catalog.INTERACT_RANGE
@@ -64,6 +70,8 @@ func get_nearby_stall() -> Node3D:
 
 
 func _process(_delta: float) -> void:
+	if dialogue_open:
+		_show_moved_prices()
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
 	if dialogue_open and is_instance_valid(_active.get("stall")):
@@ -140,11 +148,25 @@ func _open_stall(stall: Node3D) -> void:
 	_refresh("Coin on the board. Goods on the cloth.")
 
 
-func _refresh(status: String) -> void:
+## The stocks move overnight, and the prices with them.
+func _show_new_prices() -> void:
+	if dialogue_open:
+		_refresh("A new day. New prices on the board.")
+
+
+## Traders come in and blockades begin by day. He pays what the board says, so
+## when it has moved he sees it before anything changes hands.
+func _show_moved_prices() -> bool:
+	if _active.get("board") == _board():
+		return false
+	_refresh("New prices on the board.")
+	return true
+
+
+func _board() -> PackedStringArray:
 	var goods: Array = _active.get("goods", [])
 	var island_id := StringName(_active.get("island_id", &""))
 	var lines: PackedStringArray = []
-	var choices: Array[String] = []
 	for i in goods.size():
 		var item_id := String(goods[i])
 		var price := Catalog.list_price(item_id, island_id)
@@ -153,7 +175,18 @@ func _refresh(status: String) -> void:
 		if not row.is_empty():
 			tag += "  •  Stock %d/%d" % [row.stock, row.target]
 		lines.append("%d  %s  %dG%s" % [i + 1, ItemDatabase.get_item_name(item_id), price, tag])
-		choices.append("%d  %s" % [i + 1, ItemDatabase.get_item_name(item_id).to_upper()])
+	lines.append(Catalog.local_tip(island_id))
+	return lines
+
+
+func _refresh(status: String) -> void:
+	var goods: Array = _active.get("goods", [])
+	var island_id := StringName(_active.get("island_id", &""))
+	var board := _board()
+	_active["board"] = board
+	var choices: Array[String] = []
+	for i in goods.size():
+		choices.append("%d  %s" % [i + 1, ItemDatabase.get_item_name(String(goods[i])).to_upper()])
 	choices.append("4  SELL FROM THE HOLD")
 	var wanted := Catalog.Ledger.need(island_id)
 	_active["wanted"] = wanted
@@ -161,13 +194,15 @@ func _refresh(status: String) -> void:
 		choices.append("5  SELL " + wanted.to_upper())
 	dialogue_panel.show_message(
 		String(_active.get("name", "STALL")).to_upper(),
-		"\n".join(lines) + "\n\n" + status + "\n" + Catalog.local_tip(island_id),
+		"\n".join(board.slice(0, -1)) + "\n\n" + status + "\n" + board[-1],
 		"Treasury %dG  •  %s  •  Esc leave" % [GameState.gold, ShipStats.hold_label()],
 		choices,
 	)
 
 
 func _buy(item_id: String) -> void:
+	if _show_moved_prices():
+		return
 	var island_id := StringName(_active.get("island_id", &""))
 	var result: Dictionary = Catalog.buy(item_id, island_id)
 	if bool(result.get("ok", false)):
@@ -177,12 +212,14 @@ func _buy(item_id: String) -> void:
 	elif String(result.get("reason", "")) == "hold":
 		_refresh(ShipStats.HOLD_FULL)
 	elif String(result.get("reason", "")) == "stock":
-		_refresh("Sold out. Try after the next delivery or at dawn.")
+		_refresh("Sold out. Try after the next delivery or after midnight.")
 	else:
 		_refresh("The stallkeeper shakes their head.")
 
 
 func _sell(requested := false) -> void:
+	if _show_moved_prices():
+		return
 	var cargo := String(_active.get("wanted", "")) if requested else ""
 	if requested and cargo == "":
 		return
