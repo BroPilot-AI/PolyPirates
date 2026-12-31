@@ -100,7 +100,7 @@ func _input(event: InputEvent) -> void:
 	var action := _capturing_action
 	if not cancelled and not SettingsService.rebind_action(action, event):
 		if not event is InputEventJoypadMotion or event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and event.axis_value >= 0.5:
-			(_binding_buttons[action] as Button).text = "In use • try another"
+			(_binding_buttons[action] as Button).text = "Unavailable • try another"
 		return
 	_capturing_action = &""
 	_refresh_controls_page()

@@ -144,15 +144,15 @@ func _physics_process(delta: float) -> void:
 	if is_player_controlled and not (captain and (captain.is_reading() or captain._is_in_dialogue())):
 		current_sail = clampf(current_sail + Input.get_axis("move_back", "move_forward") * delta * sail_adjust_rate, 0.0, 1.0)
 		helm_input = Input.get_axis("move_right", "move_left")
-		if Input.is_action_just_pressed("switch_weapon"):
+		if Input.is_action_just_pressed("switch_weapon") and not (captain and captain.panel_used_press(&"switch_weapon")):
 			active_broadside *= -1
-		if Input.is_action_just_pressed("cannon_fire"):
+		if Input.is_action_just_pressed("cannon_fire") and not (captain and captain.panel_used_press(&"cannon_fire")):
 			fire_broadside(active_broadside)
-		if Input.is_action_just_pressed("anchor_toggle"):
+		if Input.is_action_just_pressed("anchor_toggle") and not (captain and captain.panel_used_press(&"anchor_toggle")):
 			toggle_anchor()
-		if Input.is_action_just_pressed("repair_ship"):
+		if Input.is_action_just_pressed("repair_ship") and not (captain and captain.panel_used_press(&"repair_ship")):
 			repair_one_breach()
-		if Input.is_action_just_pressed("bail_water"):
+		if Input.is_action_just_pressed("bail_water") and not (captain and captain.panel_used_press(&"bail_water")):
 			bail_water()
 	else:
 		helm_input = 0.0

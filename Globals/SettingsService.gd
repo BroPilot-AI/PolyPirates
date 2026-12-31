@@ -341,6 +341,16 @@ func _bindings(action: StringName, pad: bool) -> Array[Dictionary]:
 	return result
 
 
+# A wheel notch can start and end between physics ticks. These actions sample held input.
+const HELD_ACTIONS := [&"move_forward", &"move_back", &"move_left", &"move_right", &"sprint", &"jump", &"swim_down", &"block"]
+
+
+func _wheel_on_held_action(action: StringName, binding: Dictionary) -> bool:
+	return action in HELD_ACTIONS and binding.get("kind") == "mouse" and binding.get("code") in [
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT,
+	]
+
+
 func rebind_action(action: StringName, event: InputEvent) -> bool:
 	var actions := get_rebindable_actions()
 	var wanted := _binding(event)
@@ -362,6 +372,8 @@ func rebind_action(action: StringName, event: InputEvent) -> bool:
 			return false
 		changes[other] = old[0] if existing.is_empty() else existing[0]
 	for changed in changes:
+		if _wheel_on_held_action(changed, changes[changed]):
+			return false
 		for other in actions:
 			if changed == other or _can_share(changed, other):
 				continue
@@ -408,10 +420,37 @@ func _apply_desktop_binding(action: StringName, binding: Dictionary) -> void:
 			InputMap.action_add_event(action, mouse_event)
 
 
+func _repair_wheel_binding(action: StringName) -> void:
+	# Prefer the original control. A previous swap may have given it to someone else.
+	var candidates: Array[Dictionary] = []
+	if InputBindings.MOUSE_BINDINGS.has(action):
+		candidates.append({"kind": "mouse", "code": InputBindings.MOUSE_BINDINGS[action]})
+	for key in InputBindings.KEY_BINDINGS.get(action, []):
+		candidates.append({"kind": "key", "code": key})
+	for key in [KEY_CTRL, KEY_ALT] + range(KEY_A, KEY_Z + 1):
+		candidates.append({"kind": "key", "code": key})
+	var actions := get_rebindable_actions()
+	for candidate in candidates:
+		if actions.any(func(other: StringName) -> bool:
+			return other != action and not _can_share(action, other) and candidate in _bindings(other, false)):
+			continue
+		_overrides[action] = candidate
+		_apply_desktop_binding(action, candidate)
+		return
+
+
 func _apply_input_overrides() -> void:
+	var repairs: Array[StringName] = []
 	for action in _overrides:
-		if InputMap.has_action(action):
+		if _wheel_on_held_action(action, _overrides[action]):
+			repairs.append(action)
+		elif InputMap.has_action(action):
 			_apply_desktop_binding(action, _overrides[action])
+	# Conflicts can only be checked after every other saved binding has been applied.
+	for action in repairs:
+		_repair_wheel_binding(action)
+	if not repairs.is_empty():
+		save_settings()
 	for action in _pad_overrides:
 		if InputMap.has_action(action):
 			_apply_pad_binding(action, _pad_overrides[action])
@@ -511,5 +550,9 @@ func _event_label(event: InputEvent) -> String:
 			MOUSE_BUTTON_LEFT: return "LMB"
 			MOUSE_BUTTON_RIGHT: return "RMB"
 			MOUSE_BUTTON_MIDDLE: return "MMB"
+			MOUSE_BUTTON_WHEEL_UP: return "Wheel Up"
+			MOUSE_BUTTON_WHEEL_DOWN: return "Wheel Down"
+			MOUSE_BUTTON_WHEEL_LEFT: return "Wheel Left"
+			MOUSE_BUTTON_WHEEL_RIGHT: return "Wheel Right"
 			_: return "Mouse %d" % (event as InputEventMouseButton).button_index
 	return "?"

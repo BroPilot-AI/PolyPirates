@@ -250,7 +250,7 @@ func _input(event: InputEvent) -> void:
 	if not is_management_open():
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause") \
-			or (event is InputEventKey and event.is_action_pressed("toggle_crew")):
+			or (event is InputEventKey and event.is_action_pressed("toggle_crew") and not InputBindings.is_panel_control(event)):
 		close_management()
 		get_viewport().set_input_as_handled()
 

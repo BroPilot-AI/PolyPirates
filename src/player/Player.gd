@@ -94,7 +94,33 @@ var _block_press_age: float = PARRY_REARM_SECONDS
 var _parry_armed: bool = false
 
 
+## A panel may close in _input, before physics polls the same button.
+## Keep the exact event per action so the next deliberate press still works.
+const POLLED_PRESSES := [&"switch_weapon", &"cannon_fire", &"anchor_toggle", &"repair_ship", &"bail_water", &"jump", &"block"]
+var _panel_presses: Dictionary[StringName, InputEvent] = {}
+
+
+func _remember_panel_input(event: InputEvent) -> void:
+	if not is_inside_tree() or not event.is_pressed() or event.is_echo():
+		return
+	if not (get_tree().paused or is_reading() or _is_in_dialogue()):
+		return
+	for action: StringName in POLLED_PRESSES:
+		if event.is_action_pressed(action):
+			_panel_presses[action] = event
+	# Closing a panel can leave its button held across many physics ticks.
+	# Release only mapped gameplay actions. UI actions still receive the event.
+	for action: StringName in SettingsService.HELD_ACTIONS:
+		if event.is_action_pressed(action):
+			Input.action_release(action)
+
+
+func panel_used_press(action: StringName) -> bool:
+	return _panel_presses.has(action) and Input.is_action_just_pressed_by_event(action, _panel_presses[action])
+
+
 func _ready() -> void:
+	get_window().window_input.connect(_remember_panel_input)
 	current_breath = max_breath
 	animation_controller.sword_hit_requested.connect(_resolve_cutlass_hit)
 	animation_controller.gun_bash_hit_requested.connect(_resolve_gun_bash)
@@ -186,7 +212,7 @@ func _process_land_movement(delta: float) -> void:
 			delta, aim_turn_speed if shooting else turn_speed)
 	stats.advance_stamina(delta, wants_sprint, moving)
 
-	if Input.is_action_just_pressed("jump") and is_on_floor() and not is_reading():
+	if Input.is_action_just_pressed("jump") and not panel_used_press(&"jump") and is_on_floor() and not is_reading():
 		var menu := get_node_or_null("../PauseMenu") as PauseMenu
 		if not menu or not menu.used_jump_for_dialogue():
 			# Always allow the jump; tax stamina when any remains.
@@ -309,7 +335,7 @@ func _process_swimming(delta: float) -> void:
 	velocity.z = lerpf(velocity.z, target_velocity.z, minf(acceleration * 0.65 * delta, 1.0))
 	_face_movement(direction, delta)
 	var reading := is_reading()
-	if Input.is_action_just_pressed("jump") and not reading and try_exit_water(direction):
+	if Input.is_action_just_pressed("jump") and not panel_used_press(&"jump") and not reading and try_exit_water(direction):
 		return
 	if Input.is_action_pressed("jump") and not reading:
 		velocity.y = lerpf(velocity.y, swim_vertical_speed, minf(5.0 * delta, 1.0))
@@ -592,7 +618,7 @@ func take_melee_hit(amount: int, attacker: Node3D) -> void:
 
 func _track_block_press(delta: float) -> void:
 	_block_press_age += delta
-	if Input.is_action_just_pressed("block"):
+	if Input.is_action_just_pressed("block") and not panel_used_press(&"block"):
 		_parry_armed = _block_press_age >= PARRY_REARM_SECONDS
 		_block_press_age = 0.0
 

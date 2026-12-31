@@ -68,8 +68,12 @@ func setup(owner_world: WorldGame) -> void:
 	# soft-locked the opening when the raider fell first (or in the same beat).
 	call_deferred("_connect_cutlass_raider")
 	if GameState.story_state.get_flag(&"medicine_choice", "") == "":
-		# First frames: open the wake-up beat so the castaway fantasy is not lost.
-		call_deferred("_open_wash_intro")
+		# Setup runs before World restores the saved position and helm.
+		if GameState.pending_node_save_data != null:
+			mission_stage = STAGE_MEET
+			wash_intro_shown = true
+		else:
+			call_deferred("_open_wash_intro")
 	else:
 		# Saved after the choice: it must not be offered, and paid, twice.
 		call_deferred("_start_scavenger_fight")
@@ -231,6 +235,8 @@ func get_status_text() -> String:
 		STAGE_WASH:
 			return "Surf still in your lungs. Approach Mara and press E  •  " + morality_text
 		STAGE_MEET:
+			if not dialogue_open:
+				return "Return to Mara on the beach and press E to discuss the medicine  •  " + morality_text
 			return "She pulled you from the wreck. Choose what becomes of the medicine  •  " + morality_text
 		STAGE_DEFEAT:
 			return "Scavengers attack!  •  HP %d  •  Q weapons  •  LMB fire/block  •  RMB cutlass/whip  •  R reload  •  %s" % [

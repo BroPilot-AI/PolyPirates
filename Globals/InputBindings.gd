@@ -107,6 +107,14 @@ func _mark_repeats(event: InputEvent) -> void:
 		_pressed_in[key.physical_keycode] = Engine.get_process_frames()
 
 
+## Keep focused controls usable when a screen shortcut is rebound.
+func is_panel_control(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		return true
+	return event.is_action("ui_accept") or event.is_action("ui_left") or event.is_action("ui_right") \
+		or event.is_action("ui_up") or event.is_action("ui_down")
+
+
 ## A trigger sends more motion events as it travels past the deadzone.
 ## Only the first one should toggle a screen, switch weapons or interact.
 func pressed_once(event: InputEvent, action: StringName) -> bool:

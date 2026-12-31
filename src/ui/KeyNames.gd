@@ -62,6 +62,8 @@ const STICK_TOGETHER := {
 ## What a prompt says on a controller where WORDING and TOGETHER are not enough: the wording,
 ## what to put there, and the actions whose buttons fill it. The first rules come first.
 const PAD_WORDING: Array[Array] = [
+	# The chart and logbook start with a full binding, e.g. Wheel Up or Page Down.
+	["^[^\\r\\n\\x{2022}]+? / ESC(?= close\\b)", "%s", [[&"ui_cancel"]]],
 	["\\[(?:B / )?Esc\\]|\\S+ / E(?:sc|SC)\\b|\\bE(?:sc|SC)(?= (?:close|leave|cancels))", "%s", [[&"ui_cancel"]]],
 	["\\[Enter\\]|\\bEnter(?= to continue)", "%s", [[&"ui_accept"]]],
 	["\\[1[-–]\\d\\]|\\b1 / 2(?= choose)|\\b1–\\d(?= select)", DPAD, []],
@@ -71,7 +73,6 @@ const PAD_WORDING: Array[Array] = [
 	["\\b1-5(?= buy)", DPAD + " and %s", [[&"ui_accept"]]],
 	["press P to settle", "settle", []],
 	[" with its number", "", []],
-	["(?<=  •  )[^•]+(?= legend)", "%s", [[&"switch_weapon"]]],
 	["\\[E\\]", "%s", [[&"interact"]]],
 	["\\bE key\\b", "%s button", [[&"interact"]]],
 ]
@@ -124,11 +125,18 @@ func show_keys(changed: Array, key_name: Callable) -> void:
 			_rules.append([_patterns[action], hold.call([action])])
 
 
+## Cancel always closes the chart. If a swap puts Switch Weapon there,
+## Interact is a separate action with its own controller binding.
+static func chart_pad_action() -> StringName:
+	return &"interact" if _pad_button(&"switch_weapon") == _pad_button(&"ui_cancel") else &"switch_weapon"
+
+
 func show_pad(on: bool) -> void:
 	_rules.clear()
 	_keys.clear()
 	if on:
-		for rule in PAD_WORDING + TOGETHER:
+		var legend := ["(?<=  •  )[^•]+(?= legend)", "%s", [[chart_pad_action()]]]
+		for rule in PAD_WORDING + [legend] + TOGETHER:
 			var pattern := RegEx.create_from_string(rule[0])
 			var buttons: Array = rule[2].map(pad_text)
 			_rules.append([pattern, rule[1] % buttons if buttons else rule[1]])

@@ -44,11 +44,19 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
-## Before the pause menu, which answers Esc and Menu too.
+## Handle the open chart before its full-screen Control stops mouse clicks.
 func _input(event: InputEvent) -> void:
-	if is_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause")):
+	if not is_open:
+		return
+	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	var legend_action: StringName = KeyNames.chart_pad_action() if pad else &"switch_weapon"
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause") or InputBindings.pressed_once(event, &"toggle_map"):
 		close()
-		get_viewport().set_input_as_handled()
+	elif _is_legend_key(event) or InputBindings.pressed_once(event, legend_action):
+		toggle_legend()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 ## The hint is drawn, so it has to be drawn again when its keys change.
@@ -58,11 +66,8 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if InputBindings.pressed_once(event, &"toggle_map") and (is_open or not someone_talks(self)):
-		toggle()
-		get_viewport().set_input_as_handled()
-	elif is_open and (_is_legend_key(event) or InputBindings.pressed_once(event, &"switch_weapon")):
-		toggle_legend()
+	if not is_open and InputBindings.pressed_once(event, &"toggle_map") and not someone_talks(self):
+		open()
 		get_viewport().set_input_as_handled()
 
 

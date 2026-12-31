@@ -195,6 +195,12 @@ func _board_dinghy() -> void:
 
 func _leave() -> void:
 	aboard_dinghy = false
+	# The empty hull only bobs. Don't resume its last stroke on reboarding.
+	forward_speed = 0.0
+	turn_velocity = 0.0
+	if is_instance_valid(dinghy_body):
+		dinghy_body.velocity = Vector3.ZERO
+	_stop_wake()
 	if is_instance_valid(world.player):
 		HarborCraftDirector.step_out(world.player, dinghy_body)
 

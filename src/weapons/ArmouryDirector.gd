@@ -27,6 +27,7 @@ var stock_list: VBoxContainer
 var active_market: StringName = &""
 ## The arms on the open list. The day may turn while he reads.
 var _on_show: Array[StringName] = []
+var _displayed_gold: int = -1
 
 
 func setup(owner_world: WorldGame) -> void:
@@ -39,7 +40,7 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(world) or not is_instance_valid(world.player):
 		return
 	var shop_open := is_instance_valid(shop_panel) and shop_panel.visible
-	if shop_open and shop_status.text.begins_with("Gold: ") and not shop_status.text.begins_with("Gold: %d " % GameState.gold):
+	if shop_open and _displayed_gold != GameState.gold:
 		# Wages fell due while he reads.
 		_refresh_shop()
 	legal_vendor.set_interaction_available(not shop_open and _near(legal_vendor))
@@ -254,6 +255,7 @@ func _open_market(market: StringName) -> void:
 
 
 func _refresh_shop(message: String = "") -> void:
+	_displayed_gold = GameState.gold
 	var chosen := DialoguePanel.get_chosen(shop_panel)
 	for child in stock_list.get_children():
 		child.queue_free()

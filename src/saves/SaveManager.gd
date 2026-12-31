@@ -170,6 +170,8 @@ func apply_global_save_data(data: SaveData) -> void:
 	GameState.reputation = data.reputation.duplicate()
 	GameState.discovered_islands = data.discovered_islands.duplicate()
 	GameState.voyage = data.voyage
+	# A resumed pause is ours. Other pauses may contain progress ahead of this checkpoint.
+	GameState.has_session_pause = data.reason == PAUSE_REASON
 	GameState.world_time = data.world_time
 	GameState.story_state.morality = data.morality
 	GameState.story_state.unlocked_memories.clear()
@@ -316,18 +318,20 @@ func autosave(reason: String = "Autosave") -> bool:
 	if not _put_first(_slot_to_replace(reason)):
 		push_error("Autosave failed: the save files could not be moved")
 		return false
+	if reason == PAUSE_REASON:
+		GameState.has_session_pause = true
 	Events.game_saved.emit(0)
 	return true
 
 
-## Pausing often must not push the checkpoints out, so the list holds one pause at most.
+## Pausing often must not push the checkpoints out, so reuse the current session’s pause.
 func _slot_to_replace(reason: String) -> int:
 	for slot in AUTOSAVE_COUNT:
 		if not slot_exists(slot):
 			return slot
-		if reason == PAUSE_REASON:
+		if reason == PAUSE_REASON and GameState.has_session_pause:
 			var data := get_save_info(slot)
-			if data != null and data.reason == PAUSE_REASON:
+			if data != null and data.reason == PAUSE_REASON and data.voyage == GameState.voyage:
 				return slot
 	return AUTOSAVE_COUNT - 1
 

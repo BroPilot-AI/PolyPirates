@@ -252,6 +252,20 @@ func _get_goods() -> Array:
 	return GameState.get_inventory().items.map(func(stack) -> Array: return [stack.item_id, stack.quantity, _is_in_hand(stack.item_id)])
 
 
+func _close_keys() -> String:
+	for event in InputMap.action_get_events(&"toggle_inventory"):
+		if not (event is InputEventKey or event is InputEventMouseButton):
+			continue
+		# Settings stores physical keys. Built-in UI actions use logical keycodes.
+		if event is InputEventKey and event.keycode == KEY_NONE:
+			event = event.duplicate()
+			event.keycode = event.physical_keycode
+		if not InputBindings.is_panel_control(event):
+			return "%s / ESC" % SettingsService.get_binding_text(&"toggle_inventory")
+		break
+	return "ESC"
+
+
 func _input(event: InputEvent) -> void:
 	# Use _input (not _unhandled_input): when the logbook is open its Controls
 	# eat key events, so Esc/I never reach unhandled and the book could not close.
@@ -261,6 +275,15 @@ func _input(event: InputEvent) -> void:
 	if not is_open and get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 	if InputBindings.pressed_once(event, &"toggle_inventory") and (is_open or not (get_tree().paused or WorldMapUI.someone_talks(self))):
+		# A remapped shortcut must not steal the active panel's own controls.
+		var crew := get_node_or_null("../CrewDutySystem") as CrewDutySystem
+		var crew_open := crew != null and crew.is_management_open()
+		if (is_open or crew_open) and InputBindings.is_panel_control(event):
+			return
+		if event.is_action_pressed("ui_cancel"):
+			var chart := get_node_or_null("../WorldMap") as WorldMapUI
+			if crew_open or (chart and chart.is_open):
+				return
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif is_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause")):
@@ -295,7 +318,7 @@ func open() -> void:
 	show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	select_page(&"cargo")
-	_footer.text = "%s / ESC close  •  Your log updates as the world changes" % SettingsService.get_binding_text(&"toggle_inventory")
+	_footer.text = "%s close  •  Your log updates as the world changes" % _close_keys()
 	(tab_buttons[current_page] as Button).grab_focus()
 
 
@@ -380,8 +403,15 @@ func select_cargo_item(item_id: String) -> void:
 		cargo_action.hide()
 		details.append("Sells at market stalls." if MarketStallCatalog._may_sell(item_id) else String(ITEM_HINTS.get(item_type, "")))
 	cargo_detail.text = "\n".join(details)
+	# The detail button can sit below the selected row. Geometry alone leads to the tabs.
+	cargo_action.focus_neighbor_left = NodePath()
 	for cargo_id in cargo_buttons:
-		(cargo_buttons[cargo_id] as Button).set_pressed_no_signal(cargo_id == item_id)
+		var button := cargo_buttons[cargo_id] as Button
+		button.set_pressed_no_signal(cargo_id == item_id)
+		button.focus_neighbor_right = NodePath()
+		if cargo_id == item_id and cargo_action.visible and not cargo_action.disabled:
+			button.focus_neighbor_right = button.get_path_to(cargo_action)
+			cargo_action.focus_neighbor_left = cargo_action.get_path_to(button)
 
 
 func _is_in_hand(item_id: String) -> bool:
@@ -689,6 +719,7 @@ func _cargo_text() -> String:
 
 
 func _refresh_cargo_controls() -> void:
+	cargo_action.focus_neighbor_left = NodePath()
 	for child in cargo_list.get_children():
 		child.queue_free()
 	cargo_buttons.clear()

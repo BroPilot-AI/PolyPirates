@@ -361,43 +361,71 @@ func staff_fort(fort_id: StringName, delta: int) -> bool:
 			return false
 		GameState.gold -= hire_cost
 		Events.gold_changed.emit(-hire_cost)
-	GameState.story_state.set_flag(StringName("fort_garrison_staff_%s" % String(fort_id)), next)
-	GameState.story_state.set_flag(StringName("fort_garrison_staffed_%s" % String(fort_id)), next > 0)
+	_set_staff(fort_id, next)
 	return true
 
 
+func _set_staff(fort_id: StringName, count: int) -> void:
+	# Preserve the fraction left. Hiring and dismissing a guard must never reset the clock.
+	var previous := get_garrison_staff(fort_id)
+	if previous != count and _recapture_timers.has(fort_id):
+		var remaining := float(_recapture_timers[fort_id])
+		remaining *= GarrisonRules.recapture_delay_multiplier(count) / GarrisonRules.recapture_delay_multiplier(previous)
+		_recapture_timers[fort_id] = remaining
+		GameState.story_state.set_flag(Catalog.recapture_flag_key(fort_id), remaining)
+	GameState.story_state.set_flag(StringName("fort_garrison_staff_%s" % String(fort_id)), count)
+	GameState.story_state.set_flag(StringName("fort_garrison_staffed_%s" % String(fort_id)), count > 0)
+
+
+func _garrison_debt() -> int:
+	return maxi(0, int(GameState.story_state.get_flag(&"fort_garrison_arrears", 0)))
+
+
 func charge_garrison_wages() -> int:
-	var total := 0
-	for fort_id in Catalog.get_fort_ids():
-		if Catalog.is_player_held(fort_id):
-			total += GarrisonRules.daily_wage(get_garrison_staff(fort_id))
-	if total <= 0:
-		return 0
-	if GameState.gold >= total:
-		GameState.gold -= total
-		Events.gold_changed.emit(-total)
-		GameState.story_state.set_flag(&"fort_garrison_arrears", 0)
-		Events.toast_requested.emit("FORT PAYROLL", "%dG paid to the island garrisons." % total)
-		return total
-	var arrears := int(GameState.story_state.get_flag(&"fort_garrison_arrears", 0)) + total
-	GameState.story_state.set_flag(&"fort_garrison_arrears", arrears)
+	var wages := 0
+	var staffed: Array[StringName] = []
 	for fort_id in Catalog.get_fort_ids():
 		var staff := get_garrison_staff(fort_id)
-		if staff > 0:
-			GameState.story_state.set_flag(StringName("fort_garrison_staff_%s" % String(fort_id)), staff - 1)
-	Events.toast_requested.emit("GARRISON ARREARS", "Unpaid guards desert the walls. %dG owed." % arrears)
-	return 0
+		if staff > 0 and Catalog.is_player_held(fort_id):
+			wages += GarrisonRules.daily_wage(staff)
+			staffed.append(fort_id)
+	# A missed payroll is still owed after the last guard deserts.
+	var due := _garrison_debt() + wages
+	if due == 0:
+		return 0
+	var paid := GameState.gold >= due
+	if paid:
+		GameState.gold -= due
+		GameState.story_state.set_flag(&"fort_garrison_arrears", 0)
+		Events.gold_changed.emit(-due)
+		Events.toast_requested.emit("FORT PAYROLL", "%dG paid to the island garrisons." % due)
+	elif wages > 0:
+		GameState.story_state.set_flag(&"fort_garrison_arrears", due)
+		for fort_id in staffed:
+			_set_staff(fort_id, get_garrison_staff(fort_id) - 1)
+		Events.toast_requested.emit("GARRISON ARREARS", "Unpaid guards desert the walls. %dG owed." % due)
+	if dialogue_open and dialogue_mode == &"fort_garrison_staff":
+		# Preserve the buttons and the current controller selection.
+		dialogue_panel.body.text = _garrison_text(_active_fort)
+	return due if paid else 0
+
+
+func _garrison_text(fort_id: StringName) -> String:
+	var staff := get_garrison_staff(fort_id)
+	var wage := GarrisonRules.daily_wage(staff)
+	var text := "%d/%d guards hold these walls. Payroll: %dG a day." % [staff, GarrisonRules.MAX_STAFF, wage]
+	if _garrison_debt() > 0:
+		text += " Unpaid across all forts: %dG." % _garrison_debt()
+	return text + " Staffed forts delay and absorb recapture waves."
 
 
 func _open_garrison_management(fort_id: StringName) -> void:
-	var staff := get_garrison_staff(fort_id)
-	var wage := GarrisonRules.daily_wage(staff)
 	dialogue_mode = &"fort_garrison_staff"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_panel.show_message(
 		"FORT GARRISON",
-		"%d/%d guards hold these walls. Payroll: %dG a day. Staffed forts delay and absorb recapture waves." % [staff, GarrisonRules.MAX_STAFF, wage],
+		_garrison_text(fort_id),
 		"Signing a new guard costs 25G. [Esc] closes.",
 		["1  HIRE ONE GUARD", "2  RELEASE ONE GUARD"],
 	)
@@ -729,6 +757,7 @@ func _launch_recapture_wave(fort_id: StringName) -> void:
 		# After this garrison, commandant skip — clearing wave re-secures.
 		# Hook: when garrison dies, stay held and schedule next wave.
 		var delay := float(Catalog.get_fort(fort_id).get("recapture_delay_sec", 180.0)) * 1.25
+		delay *= GarrisonRules.recapture_delay_multiplier(get_garrison_staff(fort_id))
 		_recapture_timers[fort_id] = delay
 		GameState.story_state.set_flag(Catalog.recapture_flag_key(fort_id), delay)
 		# Override garrison complete for recapture: stay held
@@ -737,7 +766,7 @@ func _launch_recapture_wave(fort_id: StringName) -> void:
 	if staff > 0:
 		var wave_number := int(GameState.story_state.get_flag(StringName("fort_recapture_waves_%s" % String(fort_id)), 1))
 		var survivors := GarrisonRules.survivors_after_wave(staff, wave_number)
-		GameState.story_state.set_flag(StringName("fort_garrison_staff_%s" % String(fort_id)), survivors)
+		_set_staff(fort_id, survivors)
 		if survivors > 0:
 			var delay := float(Catalog.get_fort(fort_id).get("recapture_delay_sec", 180.0)) * GarrisonRules.recapture_delay_multiplier(survivors)
 			_recapture_timers[fort_id] = delay
