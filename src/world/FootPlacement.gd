@@ -40,6 +40,8 @@ const MAX_GRADE := 0.7
 var actor: Node3D
 var island: Island
 var solids
+var _pose_terrain: TerrainGenerator
+var _terrain_origin: Vector3
 var _pelvis: int
 var _left: int
 var _right: int
@@ -97,10 +99,16 @@ func _process_modification_with_delta(delta: float) -> void:
 		delta = 0.0
 	var rise := origin.y - _last_origin.y if delta > 0.0 else 0.0
 	_last_origin = origin
+	# Both soles sample the same island during this synchronous pose update.
+	# Never keep the terrain bound between updates or across teleports.
+	if island.builder != null:
+		_pose_terrain = island.builder.terrain_generator
+		_terrain_origin = island.global_position
 	var left := _rise(rig, _left, origin.y, stride, delta)
 	var left_step := _shoe_on_step
 	var left_least := _least
 	var right := _rise(rig, _right, origin.y, stride, delta)
+	_pose_terrain = null
 	# The look ahead can slip off a step for a frame: ease down, don't drop.
 	var on_step := left_step or _shoe_on_step
 	var stepping := (on_step or _easing) and delta > 0.0
@@ -228,7 +236,15 @@ func _toe_tip(rig: Skeleton3D, ball: int, ankle: int) -> Vector3:
 
 func _support(point: Vector3, base: float) -> float:
 	point.y = base
-	var floor_y := Grounding.ground_world(island, point, 0.0).y
+	var floor_y: float
+	if _pose_terrain != null:
+		var local := point - _terrain_origin
+		# Match the Vector3 precision of Grounding.ground_world at tread edges.
+		point.y = _terrain_origin.y + _pose_terrain.sample_surface_height(local.x, local.z)
+		floor_y = point.y
+		point.y = base
+	else:
+		floor_y = Grounding.ground_world(island, point, 0.0).y
 	# Start just above the highest walkable tread. The clearance under a
 	# shoe must not subtract from the height the walker can climb.
 	var reach := Grounding.WALK_STEP + 0.001

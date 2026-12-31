@@ -298,7 +298,7 @@ func _crew_at_ship() -> bool:
 
 func get_best_interact() -> Dictionary:
 	## Returns {text, position} for the single world prompt, or empty.
-	if world == null or not is_instance_valid(world.player) or world.player_aboard:
+	if world == null or not is_instance_valid(world.player) or world.player_aboard or world.captain_down():
 		return {}
 	if world.prize_confrontation_open or (world.dinghy_director and world.dinghy_director.aboard_dinghy) \
 			or (world.harbor_craft_director and world.harbor_craft_director.is_active()):

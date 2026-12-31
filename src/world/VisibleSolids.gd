@@ -32,15 +32,23 @@ const SOFT_TOKENS: Array[String] = [
 ]
 
 var _space: RID
+# Synchronous main-thread probes share parameters on this map only.
+var _floor_ray := PhysicsRayQueryParameters3D.new()
+var _cover_ray := PhysicsRayQueryParameters3D.new()
 var _bodies: Array[RID] = []
 var _shapes: Dictionary = {}
 ## Query cylinders by size: tens of thousands of tufts ask for the same one.
 var _cylinders: Dictionary = {}
 var _query := PhysicsShapeQueryParameters3D.new()
+var _growth_box := BoxShape3D.new()
 
 
 func _init(world_3d: World3D) -> void:
 	_space = world_3d.space
+	_floor_ray.collision_mask = LAYER
+	_floor_ray.hit_back_faces = true
+	_cover_ray.collision_mask = LAYER
+	_cover_ray.hit_back_faces = true
 
 
 func _notification(what: int) -> void:
@@ -90,7 +98,10 @@ func _is_solid(mesh_node: MeshInstance3D) -> bool:
 
 func _has_token(mesh_node: MeshInstance3D, tokens: Array[String]) -> bool:
 	var label := (String(mesh_node.name) + " " + mesh_node.mesh.resource_path.get_file()).to_lower()
-	return tokens.any(func(token: String) -> bool: return label.contains(token))
+	for token in tokens:
+		if label.contains(token):
+			return true
+	return false
 
 
 func _add_trunk(mesh_node: MeshInstance3D) -> void:
@@ -193,17 +204,17 @@ func is_covered(foot: Vector3) -> bool:
 
 ## The mesh that makes that roof or deck, or null.
 func cover_over(foot: Vector3) -> MeshInstance3D:
-	var ray := PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.05, foot + Vector3.UP * ROOF_REACH, LAYER)
-	ray.hit_back_faces = true
-	var hit := PhysicsServer3D.space_get_direct_state(_space).intersect_ray(ray)
+	_cover_ray.from = foot + Vector3.UP * 0.05
+	_cover_ray.to = foot + Vector3.UP * ROOF_REACH
+	var hit := PhysicsServer3D.space_get_direct_state(_space).intersect_ray(_cover_ray)
 	return null if hit.is_empty() else instance_from_id(hit.collider_id) as MeshInstance3D
 
 
 ## Height of the first solid surface under `from`, or -INF if there is none within `depth`.
 func floor_under(from: Vector3, depth: float) -> float:
-	var ray := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * depth, LAYER)
-	ray.hit_back_faces = true
-	var hit := PhysicsServer3D.space_get_direct_state(_space).intersect_ray(ray)
+	_floor_ray.from = from
+	_floor_ray.to = from + Vector3.DOWN * depth
+	var hit := PhysicsServer3D.space_get_direct_state(_space).intersect_ray(_floor_ray)
 	return -INF if hit.is_empty() else (hit.position as Vector3).y
 
 
@@ -222,3 +233,17 @@ func can_stand(foot: Vector3) -> bool:
 ## True if a plant this wide and tall can grow at `foot`.
 func can_grow(foot: Vector3, radius: float, height: float) -> bool:
 	return not is_covered(foot) and blocker_at(foot, radius, height) == null
+
+## Negative broad-phase test for a batch of plant probes. Include the entire
+## vertical clearance ray and the radius of the widest cylinder. A positive
+## result only means we need the usual per-plant checks.
+func growth_tile_empty(tile: Vector3i, span: float, padding: float, height: float) -> bool:
+	var reach := maxf(ROOF_REACH, height)
+	var center := (Vector3(tile) + Vector3.ONE * 0.5) * span + Vector3.UP * (reach * 0.5)
+	var size := Vector3.ONE * (span + 2.0 * padding) + Vector3.UP * reach
+	if _growth_box.size != size:
+		_growth_box.size = size
+	_query.shape = _growth_box
+	_query.collision_mask = LAYER
+	_query.transform = Transform3D(Basis.IDENTITY, center)
+	return PhysicsServer3D.space_get_direct_state(_space).intersect_shape(_query, 1).is_empty()

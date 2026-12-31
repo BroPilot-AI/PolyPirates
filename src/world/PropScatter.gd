@@ -33,6 +33,8 @@ const LEAN_SPREADS := {
 ## Leaf litter is thin, so it lies on the slope instead of Grounding.LEAN_SINK in it. The second one's pivot is in its middle.
 const LEAF_SINKS := {"SM_Env_GroundLeaves_01.tscn": -0.02, "SM_Env_GroundLeaves_02.tscn": -0.11}
 const TUFT_RADIUS := 0.25
+const TILE_SPAN := 4.0
+const TILE_PADDING := 1.0
 const TUFT_HEIGHT := 0.6
 ## Tufts are sunk this far below the ground surface.
 const TUFT_SINK := 0.05
@@ -226,10 +228,23 @@ func remove_blocked_plants(solids, area := AABB()) -> void:
 		near = near.grow(RECHECK_MARGIN)
 	plants = _without_blocked(plants, func(plant: Node3D) -> bool:
 		return _is_near(near, plant.global_position) and _is_plant_blocked(solids, plant))
+	# No bodies change during this synchronous loop. Discard the answers
+	# before the next scatter or a late spawn can add a new obstacle.
+	var empty_tiles := {}
+	var full_pass: bool = not near.has_area() and solids.has_method(&"growth_tile_empty")
 	for entry in grass_layers:
 		var spread := _blade_spread(entry)
 		_remove_tufts(entry, func(foot: Vector3, tuft: Transform3D) -> bool:
-			return _is_near(near, foot) and _is_tuft_blocked(solids, foot, spread * tuft.basis.get_scale().x))
+			if not _is_near(near, foot):
+				return false
+			var reach := spread * tuft.basis.get_scale().x
+			if full_pass and maxf(TUFT_RADIUS, reach + REACH_STEP) < TILE_PADDING:
+				var tile := Vector3i((foot / TILE_SPAN).floor())
+				if not empty_tiles.has(tile):
+					empty_tiles[tile] = solids.growth_tile_empty(tile, TILE_SPAN, TILE_PADDING, TUFT_HEIGHT)
+				if empty_tiles[tile]:
+					return false
+			return _is_tuft_blocked(solids, foot, reach))
 
 
 

@@ -83,7 +83,8 @@ static func step_out(player: Player, boat: Node3D) -> void:
 func setup(owner_world: WorldGame) -> void:
 	world = owner_world
 	add_to_group(GROUP)
-	Events.player_respawned.connect(func() -> void: aboard = null)
+	Events.player_died.connect(_release_oars)
+	Events.player_respawned.connect(_release_oars)
 	_spawn_boats()
 
 
@@ -128,6 +129,8 @@ func restore(state: Dictionary) -> void:
 
 func get_nearby_boat() -> CharacterBody3D:
 	if not is_instance_valid(world) or not is_instance_valid(world.player) or world.player_aboard:
+		return null
+	if world.player.stats.current_hp <= 0:
 		return null
 	var nearest: CharacterBody3D
 	var best := BOARD_RANGE
@@ -221,6 +224,8 @@ func _spawn_boats() -> void:
 
 
 func _board(boat: CharacterBody3D) -> void:
+	if not is_instance_valid(world.player) or world.player.stats.current_hp <= 0:
+		return
 	aboard = boat
 	forward_speed = 0.0
 	turn_velocity = 0.0
@@ -242,12 +247,20 @@ func _board(boat: CharacterBody3D) -> void:
 		Events.toast_requested.emit("HARBOR LAUNCH", "WASD row  •  E leave")
 
 
+func _release_oars() -> void:
+	forward_speed = 0.0
+	turn_velocity = 0.0
+	if is_instance_valid(aboard):
+		aboard.velocity = Vector3.ZERO
+	aboard = null
+
+
 func _leave() -> void:
 	if not is_instance_valid(aboard):
 		return
 	if is_instance_valid(world.player):
 		step_out(world.player, aboard)
-	aboard = null
+	_release_oars()
 	Events.toast_requested.emit("ASHORE", "Launch left at the waterline.")
 
 

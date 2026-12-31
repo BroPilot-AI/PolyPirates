@@ -172,12 +172,15 @@ func _clear_trodden() -> void:
 		if radius <= 0.0:
 			continue
 		var centre := island.get_settlement_center_world()
+		# Only posts within reach of the settlement circle can affect its grass.
+		var nearby := posts.filter(func(at: Vector3) -> bool:
+			return _flat_distance(at, centre) <= radius + WALKED_CLEARANCE + 0.01)
 		var meetings: Array = TurfCatalog.districts_on(StringName(id)).map(
 			func(street: StringName) -> Vector3: return centre + TurfCatalog.DISTRICTS[street].at)
 		trodden += island.builder.prop_scatter.remove_trodden_plants(func(foot: Vector3, height: float) -> float:
 			if _flat_distance(foot, centre) > radius:
 				return height
-			return _allowed_height(foot, height, posts, meetings))
+			return _allowed_height(foot, height, nearby, meetings))
 
 
 ## A ruin stair leads somewhere: nothing tall grows at its top.
@@ -227,8 +230,13 @@ func _walked_points() -> Array[Vector3]:
 
 
 func _is_walked(foot: Vector3, posts: Array[Vector3], meetings: Array) -> bool:
-	return posts.any(func(at: Vector3) -> bool: return _flat_distance(foot, at) < WALKED_CLEARANCE) \
-		or meetings.any(func(at: Vector3) -> bool: return _flat_distance(foot, at) < TurfDirector.GANG_FAR)
+	for post in posts:
+		if _flat_distance(foot, post) < WALKED_CLEARANCE:
+			return true
+	for meeting: Vector3 in meetings:
+		if _flat_distance(foot, meeting) < TurfDirector.GANG_FAR:
+			return true
+	return false
 
 
 func _is_beside_something(foot: Vector3) -> bool:

@@ -12,7 +12,7 @@ config_version=5
 
 config/name="PolyPirates"
 config/description="A pirate open-world adventure built with Godot 4"
-config/version="1.2"
+config/version="1.2.1"
 run/main_scene="res://src/ui/MainMenu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0.008, 0.02, 0.03, 1)

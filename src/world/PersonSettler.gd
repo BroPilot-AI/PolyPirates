@@ -214,8 +214,10 @@ func _is_free(person: Node3D, from: Vector3, at: Vector3, roofed: bool) -> bool:
 
 
 func _is_crowded(others: Array[Node3D], person: Node3D, at: Vector3) -> bool:
-	return others.any(func(other: Node3D) -> bool:
-		return other != person and is_instance_valid(other) and other.global_position.distance_to(at) < PERSON_SPACING)
+	for other in others:
+		if other != person and is_instance_valid(other) and other.global_position.distance_to(at) < PERSON_SPACING:
+			return true
+	return false
 
 
 func _ray(from: Vector3, to: Vector3, back_faces := true) -> Dictionary:

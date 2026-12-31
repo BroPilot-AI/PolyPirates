@@ -33,6 +33,20 @@ var target_waypoint := Vector3.ZERO
 
 var _renderer: MultiMeshInstance3D
 var _grid: Dictionary = {}
+# Each grid rebuild starts a new snapshot. Fish in one cell share the same
+# ordered candidates, but still test each distance and force independently.
+var _neighbors_by_cell: Dictionary = {}
+static var _stencil: Array[Vector3i] = _make_stencil()
+var _obstacle_ray := PhysicsRayQueryParameters3D.new()
+
+
+static func _make_stencil() -> Array[Vector3i]:
+	var offsets: Array[Vector3i] = []
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for z in range(-1, 2):
+				offsets.append(Vector3i(x, y, z))
+	return offsets
 var _cached_avoidance := PackedVector3Array()
 var _rng := RandomNumberGenerator.new()
 var _waypoint_age: float = 0.0
@@ -86,13 +100,13 @@ func simulate_school(delta: float) -> void:
 	for index in fish_count:
 		if (_simulation_frame + index) % obstacle_check_stride == 0:
 			_cached_avoidance[index] = sample_obstacle_avoidance(index)
-		var forces := get_flocking_forces(index)
+		_compute_flocking_forces(index)
 		var threat_force := get_threat_avoidance_force(index)
 		var acceleration: Vector3 = (
-			(forces["separation"] as Vector3) * separation_weight
-			+ (forces["alignment"] as Vector3) * alignment_weight
-			+ (forces["cohesion"] as Vector3) * cohesion_weight
-			+ (forces["target"] as Vector3) * target_weight
+			_force_separation * separation_weight
+			+ _force_alignment * alignment_weight
+			+ _force_cohesion * cohesion_weight
+			+ _force_target * target_weight
 			+ _boundary_steering(positions[index]) * boundary_weight
 			+ _cached_avoidance[index] * 2.2
 			+ threat_force * threat_weight
@@ -113,6 +127,20 @@ func simulate_school(delta: float) -> void:
 func get_flocking_forces(index: int) -> Dictionary:
 	if index < 0 or index >= positions.size():
 		return {"separation": Vector3.ZERO, "alignment": Vector3.ZERO, "cohesion": Vector3.ZERO, "target": Vector3.ZERO}
+	_compute_flocking_forces(index)
+	return {"separation": _force_separation, "alignment": _force_alignment,
+		"cohesion": _force_cohesion, "target": _force_target}
+
+
+# Scratch values belong to this school. Only the public inspection API
+# needs to allocate a dictionary. The update loop consumes these immediately.
+var _force_separation: Vector3
+var _force_alignment: Vector3
+var _force_cohesion: Vector3
+var _force_target: Vector3
+
+
+func _compute_flocking_forces(index: int) -> void:
 	var current_position := positions[index]
 	var current_velocity := velocities[index]
 	var separation := Vector3.ZERO
@@ -144,12 +172,10 @@ func get_flocking_forces(index: int) -> Dictionary:
 		center_of_mass /= float(neighbor_count)
 		cohesion = _steer_toward_velocity(current_velocity, (center_of_mass - current_position).normalized() * maximum_speed)
 	var target := _steer_toward_velocity(current_velocity, (target_waypoint - current_position).normalized() * maximum_speed)
-	return {
-		"separation": _limit(separation, maximum_steering),
-		"alignment": alignment,
-		"cohesion": cohesion,
-		"target": target,
-	}
+	_force_separation = _limit(separation, maximum_steering)
+	_force_alignment = alignment
+	_force_cohesion = cohesion
+	_force_target = target
 
 
 func add_threat(threat: Node3D) -> void:
@@ -206,7 +232,10 @@ func sample_obstacle_avoidance(index: int) -> Vector3:
 	var direction := velocities[index].normalized()
 	var start := to_global(positions[index])
 	var finish := start + global_basis * direction * obstacle_look_ahead
-	var query := PhysicsRayQueryParameters3D.create(start, finish, obstacle_collision_mask)
+	var query := _obstacle_ray
+	query.from = start
+	query.to = finish
+	query.collision_mask = obstacle_collision_mask
 	query.hit_from_inside = true
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
@@ -285,6 +314,7 @@ func _sync_multimesh() -> void:
 
 func _rebuild_spatial_grid() -> void:
 	_grid.clear()
+	_neighbors_by_cell.clear()
 	var cell_size := maxf(neighbor_radius, 0.1)
 	for index in positions.size():
 		var cell := Vector3i(
@@ -298,15 +328,16 @@ func _rebuild_spatial_grid() -> void:
 
 
 func _neighbor_indices(point: Vector3) -> Array[int]:
-	var result: Array[int] = []
 	var cell_size := maxf(neighbor_radius, 0.1)
 	var center := Vector3i(floori(point.x / cell_size), floori(point.y / cell_size), floori(point.z / cell_size))
-	for x_offset in range(-1, 2):
-		for y_offset in range(-1, 2):
-			for z_offset in range(-1, 2):
-				var key := center + Vector3i(x_offset, y_offset, z_offset)
-				if _grid.has(key):
-					result.append_array(_grid[key] as Array[int])
+	if _neighbors_by_cell.has(center):
+		return _neighbors_by_cell[center]
+	var result: Array[int] = []
+	for offset in _stencil:
+		var members = _grid.get(center + offset)
+		if members != null:
+			result.append_array(members as Array[int])
+	_neighbors_by_cell[center] = result
 	return result
 
 

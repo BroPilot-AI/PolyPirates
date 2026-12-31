@@ -54,7 +54,8 @@ func smoothstep(edge0: float, edge1: float, x: float) -> float:
 ## Mesh vertices are stored as (x, get_height(x, z_noise), -z_noise), so the
 ## mesh Z axis is inverted relative to the noise sample axis.
 func sample_surface_height(mesh_x: float, mesh_z: float) -> float:
-	_ensure_height_cache()
+	if not _cache_ready or _height_cache.size() != resolution * resolution:
+		_ensure_height_cache()
 	var noise_x := mesh_x
 	var noise_z := -mesh_z
 	var fx := (noise_x + _half) / _step
@@ -65,17 +66,20 @@ func sample_surface_height(mesh_x: float, mesh_z: float) -> float:
 	var iz1 := mini(iz0 + 1, resolution - 1)
 	var tx := clampf(fx - float(ix0), 0.0, 1.0)
 	var tz := clampf(fz - float(iz0), 0.0, 1.0)
-	var h00 := _height_at(ix0, iz0)
-	var h10 := _height_at(ix1, iz0)
-	var h01 := _height_at(ix0, iz1)
-	var h11 := _height_at(ix1, iz1)
+	# Read only the three corners of the collision triangle under this point.
+	var row0 := iz0 * resolution
+	var row1 := iz1 * resolution
+	var h10 := _height_cache[row0 + ix1]
+	var h01 := _height_cache[row1 + ix0]
 	# generate_terrain_mesh splits each cell into two flat triangles along the
 	# (ix+1,iz)->(ix,iz+1) diagonal, and that mesh becomes the physics collider.
 	# Bilinear interpolation does not lie on those triangles, so props placed by
 	# this sample floated above or sank into the ground the player walks on.
 	# Interpolate across the same triangle the collider actually presents.
 	if tx + tz <= 1.0:
+		var h00 := _height_cache[row0 + ix0]
 		return h00 + (h10 - h00) * tx + (h01 - h00) * tz
+	var h11 := _height_cache[row1 + ix1]
 	return (h01 + h10 - h11) + (h11 - h01) * tx + (h11 - h10) * tz
 
 

@@ -1189,7 +1189,16 @@ func _disable_visual_collisions(node: Node) -> void:
 		_disable_visual_collisions(child)
 
 
+## The captain cannot act until the death choice has been resolved.
+func captain_down() -> bool:
+	return (is_instance_valid(player) and player.stats.current_hp <= 0) or (is_instance_valid(_death_panel) and _death_panel.visible)
+
+
 func _update_board_prompt() -> void:
+	if captain_down():
+		if is_instance_valid(starter_dock_board_prompt):
+			starter_dock_board_prompt.visible = false
+		return
 	# The ship's own "E BOARD SHIP" prompt is owned by GuidanceSystem; this
 	# function only drives the harbor-launch prompt at the starter pier.
 	if not is_instance_valid(player_ship) or not is_instance_valid(player):

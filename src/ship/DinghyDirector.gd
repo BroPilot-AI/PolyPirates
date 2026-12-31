@@ -30,7 +30,8 @@ var _wake_ribbon: Trail3D
 func setup(owner_world: WorldGame) -> void:
 	world = owner_world
 	add_to_group(GROUP)
-	Events.player_respawned.connect(func() -> void: aboard_dinghy = false)
+	Events.player_died.connect(_release_oars)
+	Events.player_respawned.connect(_release_oars)
 
 
 func try_interact() -> bool:
@@ -60,7 +61,8 @@ func takes_interact() -> bool:
 func can_board() -> bool:
 	return (not aboard_dinghy and not world.player_aboard and is_instance_valid(dinghy)
 		and not (world.harbor_craft_director and world.harbor_craft_director.is_active())
-		and is_instance_valid(world.player) and world.player.global_position.distance_to(dinghy.global_position) <= 4.0)
+		and is_instance_valid(world.player) and world.player.stats.current_hp > 0
+		and world.player.global_position.distance_to(dinghy.global_position) <= 4.0)
 
 
 func is_active() -> bool:
@@ -143,6 +145,8 @@ func _launch() -> void:
 	# The new hull only becomes solid on the next physics step; the rower lands on it.
 	await get_tree().physics_frame
 	_board_dinghy()
+	if not aboard_dinghy:
+		return
 	Events.toast_requested.emit("DINGHY", "Shove off — row quiet for night landings.")
 
 
@@ -178,7 +182,8 @@ func _build_dinghy(place: Vector3) -> void:
 
 
 func _board_dinghy() -> void:
-	if not is_instance_valid(dinghy_body):
+	# A launch or restore can finish a physics tick after the captain falls.
+	if not is_instance_valid(dinghy_body) or not is_instance_valid(world.player) or world.player.stats.current_hp <= 0:
 		return
 	aboard_dinghy = true
 	world.player_aboard = false
@@ -193,14 +198,19 @@ func _board_dinghy() -> void:
 		HarborCraftDirector.seat_rower(world.player, dinghy_body)
 
 
-func _leave() -> void:
+## Clear motion on death, revival, or a voluntary exit.
+## Only a voluntary exit should move the captain next to the boat.
+func _release_oars() -> void:
 	aboard_dinghy = false
-	# The empty hull only bobs. Don't resume its last stroke on reboarding.
 	forward_speed = 0.0
 	turn_velocity = 0.0
 	if is_instance_valid(dinghy_body):
 		dinghy_body.velocity = Vector3.ZERO
 	_stop_wake()
+
+
+func _leave() -> void:
+	_release_oars()
 	if is_instance_valid(world.player):
 		HarborCraftDirector.step_out(world.player, dinghy_body)
 
