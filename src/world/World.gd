@@ -137,6 +137,7 @@ var minor_landing_director: Node
 var pause_menu: Node
 var ocean: Ocean
 var islands: Dictionary = {}
+var sailing_depth: RefCounted
 # Remember the actors hidden on entry. No scene-wide search on surfacing.
 var _submerged_actors: Array[Node3D] = []
 var player: Player
@@ -747,6 +748,21 @@ func _spawn_islands() -> void:
 	minor_rng.seed = IslandLayout.MINOR_RING_SEED
 	for idx in minor.size():
 		_add_island(minor[idx], IslandLayout.minor_position(idx, named.size(), minor_rng))
+	_index_water_depth()
+
+
+## The islands stay in place while the ships move. Build one index per world.
+func _index_water_depth() -> void:
+	sailing_depth = null
+	if not ClassDB.class_exists(&"SailingDepth"):
+		return
+	var index: RefCounted = ClassDB.instantiate(&"SailingDepth")
+	for island: Island in islands.values():
+		var terrain: TerrainGenerator = island.builder.terrain_generator
+		if terrain == null or terrain.surface_grid == null:
+			return
+		index.add_island(island.global_position, island.definition.island_size, terrain.surface_grid)
+	sailing_depth = index
 
 
 func _add_island(def: IslandDefinition, island_position: Vector3) -> void:

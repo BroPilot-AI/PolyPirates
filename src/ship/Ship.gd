@@ -263,6 +263,9 @@ func _sample_shore(world_pos: Vector3) -> Dictionary:
 	var world_node := _resolve_world_game()
 	if world_node == null:
 		return {"found": false}
+	var depth = world_node.get(&"sailing_depth")
+	if depth != null:
+		return depth.sample(world_pos)
 	var islands: Dictionary = world_node.get("islands")
 	var result: Dictionary = {"found": false}
 	var best_seabed := -INF

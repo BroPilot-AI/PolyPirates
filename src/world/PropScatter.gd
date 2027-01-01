@@ -99,25 +99,36 @@ func configure_for_definition(definition: IslandDefinition) -> void:
 	_rng.seed = definition.terrain_noise_seed * 7919 + 37
 
 
-func scatter(terrain: TerrainGenerator, parent_node: Node) -> void:
+## Keep this order fixed. Each layer consumes the random stream left by the previous one.
+func plan(terrain: TerrainGenerator) -> Dictionary:
 	_terrain = terrain
-	_scatter_instances(tree_scenes, tree_count, parent_node, 5.5, max_tree_slope, false, &"land")
-	_scatter_instances(rock_scenes, rock_count, parent_node, 4.0, max_rock_slope, true, &"land")
-	_scatter_instances(bush_scenes, bush_count, parent_node, 3.0, max_bush_slope, false, &"land")
-	# Beauty layers: dense MultiMesh grass carpet, understory litter, shoreline kit.
-	# Grass runs through MultiMesh (thousands of tufts, a handful of draw calls);
-	# per-scene instancing at that density would bloat the tree and the frame.
-	_scatter_grass_layers(parent_node)
-	_scatter_instances(understory_scenes, understory_count, parent_node, 1.4, 0.9, false, &"land", true)
-	_scatter_instances(beach_scenes, beach_count, parent_node, 3.5, 0.45, false, &"beach", true)
+	var layout := {}
+	layout.trees = _plan_instances(tree_scenes, tree_count, 5.5, max_tree_slope, false)
+	layout.rocks = _plan_instances(rock_scenes, rock_count, 4.0, max_rock_slope, true)
+	layout.bushes = _plan_instances(bush_scenes, bush_count, 3.0, max_bush_slope, false)
+	layout.grass = _plan_grass()
+	layout.understory = _plan_instances(understory_scenes, understory_count, 1.4, 0.9, false, &"land", true)
+	layout.beach = _plan_instances(beach_scenes, beach_count, 3.5, 0.45, false, &"beach", true)
+	layout.rng_after = _rng.state
+	return layout
 
 
-## One MultiMeshInstance3D per grass variant. Layers are named GrassLayer_*
-## (no SM_ prefix, no scene path) so Grounding.ground_island_content leaves
-## their baked transforms alone.
-func _scatter_grass_layers(parent: Node) -> void:
+func scatter(terrain: TerrainGenerator, parent_node: Node, layout: Dictionary = {}) -> void:
+	_terrain = terrain
+	if layout.is_empty():
+		layout = plan(terrain)
+	_rng.state = layout.rng_after
+	_place_instances(tree_scenes, layout.trees, parent_node)
+	_place_instances(rock_scenes, layout.rocks, parent_node)
+	_place_instances(bush_scenes, layout.bushes, parent_node)
+	_scatter_grass_layers(parent_node, layout.grass)
+	_place_instances(understory_scenes, layout.understory, parent_node, &"land", true)
+	_place_instances(beach_scenes, layout.beach, parent_node, &"beach", true)
+
+
+func _plan_grass() -> Dictionary:
 	if grass_scenes.is_empty() or grass_count <= 0 or _terrain == null:
-		return
+		return {"transforms": [], "slopes": []}
 	var variant_transforms: Array = []
 	var variant_slopes: Array = []
 	var variant_count := grass_scenes.size()
@@ -156,7 +167,14 @@ func _scatter_grass_layers(parent: Node) -> void:
 		var origin := Vector3(mesh_x, surface_y - maxf(drop, TUFT_SINK), mesh_z)
 		(variant_transforms[variant] as Array).append(Transform3D(tuft_basis, origin))
 		(variant_slopes[variant] as Array).append(_ground_gradient(mesh_x, mesh_z))
-	for variant in range(variant_count):
+	return {"transforms": variant_transforms, "slopes": variant_slopes}
+
+
+## Each patch owns its mutable arrays so later trimming leaves the plan intact.
+func _scatter_grass_layers(parent: Node, grass: Dictionary) -> void:
+	var variant_transforms: Array = grass.transforms
+	var variant_slopes: Array = grass.slopes
+	for variant in range(variant_transforms.size()):
 		var transforms: Array[Transform3D] = variant_transforms[variant]
 		if transforms.is_empty():
 			continue
@@ -445,19 +463,18 @@ func _find_mesh_instance(node: Node) -> MeshInstance3D:
 	return null
 
 
-func _scatter_instances(
+func _plan_instances(
 	scenes: Array[PackedScene],
 	count: int,
-	parent: Node,
 	min_spacing: float,
 	max_slope: float,
 	prefer_flat_large: bool,
 	band: StringName = &"land",
 	no_collision: bool = false
-) -> void:
+) -> Array:
+	var placements := []
 	if scenes.is_empty() or count <= 0:
-		return
-	var island := parent.get_parent() as Island
+		return placements
 	var placed: Array[Vector2] = []
 	for _attempt in range(count * 12):
 		if placed.size() >= count:
@@ -486,20 +503,32 @@ func _scatter_instances(
 				break
 		if too_close:
 			continue
-		var scene := scenes[_rng.randi_range(0, scenes.size() - 1)]
+		var index := _rng.randi_range(0, scenes.size() - 1)
+		var scene := scenes[index]
 		if prefer_flat_large and String(scene.resource_path).contains("Rock_Huge"):
 			if slope > 0.22 or surface_y > 8.0:
 				continue
 		placed.append(Vector2(mesh_x, mesh_z))
-		var instance := scene.instantiate() as Node3D
-		if instance == null:
-			continue
 		var scale_factor := _rng.randf_range(0.75, 1.25) if no_collision else _rng.randf_range(0.8, 1.2)
 		if prefer_flat_large and String(scene.resource_path).contains("Rock_Huge"):
 			scale_factor = _rng.randf_range(0.45, 0.75)
-		instance.scale = Vector3.ONE * scale_factor
-		instance.rotation_degrees = Vector3(0.0, _rng.randf_range(0.0, 360.0), 0.0)
-		instance.position = Vector3(mesh_x, surface_y, mesh_z)
+		placements.append([index, Vector3(mesh_x, surface_y, mesh_z), scale_factor, _rng.randf_range(0.0, 360.0)])
+	return placements
+
+
+func _place_instances(
+	scenes: Array[PackedScene], placements: Array, parent: Node,
+	band: StringName = &"land", no_collision: bool = false
+) -> void:
+	var island := parent.get_parent() as Island
+	for placement: Array in placements:
+		var scene := scenes[placement[0]]
+		var instance := scene.instantiate() as Node3D
+		if instance == null:
+			continue
+		instance.scale = Vector3.ONE * float(placement[2])
+		instance.rotation_degrees = Vector3(0.0, placement[3], 0.0)
+		instance.position = placement[1]
 		if no_collision:
 			_strip_collision(instance)
 		var scene_file := String(scene.resource_path).get_file()
@@ -525,7 +554,7 @@ func _scatter_instances(
 			_leave_out_if_hanging(instance, island)
 		else:
 			var bottom := Grounding.global_bottom_y(instance)
-			instance.global_position.y += (surface_y + 0.02) - bottom
+			instance.global_position.y += (placement[1].y + 0.02) - bottom
 
 
 ## A ledge too sharp to sink into or lie along: the piece would hang in the air.

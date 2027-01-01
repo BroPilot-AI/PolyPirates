@@ -2,7 +2,7 @@
 
 An open-world pirate adventure in a low-poly Caribbean. You wash ashore with no name, no ship and no crew. Whether you become a respected captain or the terror of the trade lanes is up to you.
 
-Built in **Godot 4.8** with **GDScript**. The whole story can be played from start to finish.
+Built in **Godot 4.8** with **GDScript** and a **Rust** extension for island terrain, ship depth checks and building foundations. The whole story can be played from start to finish.
 
 [![Download for Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC41djEwLjVIMXpNMTIuNSAxSDIzdjEwLjVIMTIuNXpNMSAxMi41aDEwLjVWMjNIMXpNMTIuNSAxMi41SDIzVjIzSDEyLjV6Ii8%2BPC9zdmc%2B)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
 [![Download for Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
@@ -100,8 +100,9 @@ To keep a voyage indefinitely, close the game and copy the entire saves folder s
 
 This repository has all the code. The character and building models (`Assets/PolygonPirates/` and `Assets/animations/`) aren't included, and the game needs them to run. With those two folders in place:
 
-1. Install **[Godot 4.8](https://godotengine.org/download)** (the standard build, not .NET).
-2. Open `project.godot` in the Godot editor and press **F5**.
+1. Install [Godot 4.8](https://godotengine.org/download), Python 3.9+ and Rust 1.94+.
+2. Run `python tools/build_foundations.py` from the project root to build the native library for x86-64 Windows or Linux. On Windows, add `--with-linux` to build both targets using Docker. Close Godot before rebuilding the library.
+3. Open `project.godot` in the Godot editor and press **F5**. A checkout without a native build uses the GDScript fallback.
 
 To build the game, use **Project → Export**, or:
 
@@ -111,7 +112,7 @@ godot --headless --path . --export-release "Windows Desktop" build/PolyPirates.e
 godot --headless --path . --export-release "Linux" build/PolyPirates.x86_64
 ```
 
-The `.godot/` import cache is regenerated automatically on first open and is intentionally not tracked.
+Keep the exported DLL or shared library beside the executable. Players need no Rust installation. The `.godot/` import cache is regenerated automatically on first open.
 
 ## 🎨 Credits & licensing
 

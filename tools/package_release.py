@@ -29,14 +29,16 @@ def package(project, builds, destination):
     """Use release exports with embedded packs. Never alter an input binary."""
     destination.mkdir(parents=True, exist_ok=True)
     results = {}
-    for platform, binary, extension in (
-        ("Windows", "PolyPirates.exe", ".zip"),
-        ("Linux", "PolyPirates.x86_64", ".tar.gz"),
+    for platform, binary, library, extension in (
+        ("Windows", "PolyPirates.exe", "pirate_foundations.dll", ".zip"),
+        ("Linux", "PolyPirates.x86_64", "libpirate_foundations.so", ".tar.gz"),
     ):
-        files = [project / name for name in DOCUMENTS] + [builds / binary]
+        files = [project / name for name in DOCUMENTS] + [builds / binary, builds / library]
         if not all(f.is_file() for f in files):
             raise FileNotFoundError(f"Missing release input for {platform}")
-        with files[-1].open("rb") as fp:
+        if sha256(builds / library) != sha256(project / "native" / "bin" / library):
+            raise ValueError(f"Export does not match the current native library for {platform}")
+        with (builds / binary).open("rb") as fp:
             fp.seek(-4, os.SEEK_END)
             if fp.read(4) != b"GDPC":
                 raise ValueError(f"An embedded Godot pack is required in {binary}")

@@ -1,4 +1,6 @@
 class_name IslandBuilder extends Node
+const SceneryCache := preload("res://src/world/SceneryCache.gd")
+var used_scenery_cache := false
 @export var terrain_generator: TerrainGenerator
 @export var prop_scatter: PropScatter
 @export var set_registry: ModularSetRegistry
@@ -13,7 +15,9 @@ var _placed_footprints: Array[Rect2] = []
 
 func build_island(definition: IslandDefinition, parent_node: Node) -> void:
 	_placed_footprints.clear()
-	var terrain_mesh := terrain_generator.generate_terrain_mesh()
+	var baked := SceneryCache.read(definition.island_id, terrain_generator, prop_scatter)
+	used_scenery_cache = not baked.is_empty()
+	var terrain_mesh: ArrayMesh = baked.mesh if used_scenery_cache else terrain_generator.generate_terrain_mesh()
 	var terrain_instance := MeshInstance3D.new()
 	terrain_instance.name = "TerrainMesh"
 	terrain_instance.mesh = terrain_mesh
@@ -40,7 +44,7 @@ func build_island(definition: IslandDefinition, parent_node: Node) -> void:
 	parent_node.add_child(collision)
 	parent_node.add_child(terrain_instance)
 
-	prop_scatter.scatter(terrain_generator, parent_node)
+	prop_scatter.scatter(terrain_generator, parent_node, baked.get("layout", {}))
 
 	if definition.has_port:
 		_place_port_settlement(definition, parent_node)

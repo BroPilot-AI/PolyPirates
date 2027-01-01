@@ -12,6 +12,16 @@ func _ready() -> void:
 		_build()
 
 func _build() -> void:
+	configure_builder()
+	var content := Node3D.new()
+	content.name = "Content"
+	add_child(content)
+	builder.build_island(definition, content)
+	# Discovery is handled when the player sails within range.
+
+
+## Also used by the offline scenery baker, without spawning any gameplay nodes.
+func configure_builder() -> void:
 	builder = IslandBuilder.new()
 	builder.name = "IslandBuilder"
 	add_child(builder)
@@ -62,12 +72,6 @@ func _build() -> void:
 	builder.set_registry = registry
 	add_child(registry)
 
-	var content := Node3D.new()
-	content.name = "Content"
-	add_child(content)
-	builder.build_island(definition, content)
-	# Discovery is handled by IslandDiscoveryDirector when the player actually
-	# sails within range; doing it here charted every island during boot.
 
 func get_spawn_point(index: int = 0) -> Vector3:
 	if spawn_points and spawn_points.get_child_count() > index:

@@ -22,12 +22,20 @@ const FLOOR_MIN_UP := 0.75
 ## A lifted floor clears the ground by this much.
 const FLOOR_CLEAR := 0.02
 
+# The native library only receives packed vertex arrays. A source checkout
+# without a compiled extension can still load the same islands in GDScript.
+static var _geometry: RefCounted = ClassDB.instantiate(&"FoundationGeometry") \
+		if ClassDB.class_exists(&"FoundationGeometry") else null
+
 
 static func settle_island(island: Node3D) -> void:
 	var content := island.get_node_or_null("Content")
 	var terrain: TerrainGenerator = island.builder.terrain_generator if content else null
 	if terrain == null:
 		return
+	# The batch path uses island-relative XZ. Keep the callable for arbitrary
+	# transforms, custom ground probes and the script-only comparison.
+	var grid := terrain.surface_grid if _geometry != null and island.global_basis == Basis.IDENTITY else null
 	var ground := func(at: Vector3) -> float:
 		var local := island.to_local(at)
 		return island.global_position.y + Grounding.mesh_height(terrain, local.x, local.z)
@@ -37,35 +45,54 @@ static func settle_island(island: Node3D) -> void:
 		for building: Node3D in holder.get_children():
 			# A walk-in floor must stay above the ground.
 			var walk_in := InteriorCatalog.DOOR_XZ_BY_SCENE.has(InteriorCatalog.scene_key(building))
-			settle(building, ground, not walk_in)
+			settle(building, ground, not walk_in, grid, island.global_position)
 
 
 ## `ground` gives the height of the ground under a world position.
-static func settle(building: Node3D, ground: Callable, may_lower: bool) -> void:
-	var rise := floor_rise(building, ground)
+static func settle(building: Node3D, ground: Callable, may_lower: bool,
+		grid: RefCounted = null, origin := Vector3.ZERO) -> void:
+	var faces := _faces(building)
+	var rise := _rise(faces, String(building.name).contains("Stairs"), ground)
 	if rise > 0.0:
 		building.global_position.y += rise + FLOOR_CLEAR
-	var edges := _base_edges(building)
+		# Edge deduplication snaps world coordinates to centimetres after a lift.
+		faces = _faces(building)
+	var edges := _base_edges(faces)
 	if may_lower and rise <= 0.0:
 		var gap := 0.0
-		for edge: Array in edges:
-			for at: Vector3 in edge:
-				gap = maxf(gap, at.y - ground.call(at))
+		for at in edges:
+			gap = maxf(gap, at.y - ground.call(at))
 		var lower := minf(minf(gap, MAX_LOWER), maxf(-rise - FLOOR_CLEAR, 0.0))
 		building.global_position.y -= lower
-		for edge: Array in edges:
-			edge[0].y -= lower
-			edge[1].y -= lower
-	_build(building, edges, ground)
+		for i in edges.size():
+			edges[i].y -= lower
+	if grid == null:
+		_build(building, edges, ground)
+	else:
+		var faces_world: PackedVector3Array = grid.skirts(edges, origin, SINK, TOLERANCE)
+		if not faces_world.is_empty():
+			_add_footing(building, building.global_transform.affine_inverse() * faces_world)
 
 
 ## How far the ground stands above the floor where it is worst: negative is the
 ## room left under the lowest floor.
 static func floor_rise(building: Node3D, ground: Callable) -> float:
-	var faces := _faces(building)
-	var lowest := _lowest(faces)
-	var from := lowest + (STAIR_FOOT if String(building.name).contains("Stairs") else 0.0)
+	return _rise(_faces(building), String(building.name).contains("Stairs"), ground)
+
+
+static func _rise(faces: PackedVector3Array, stairs: bool, ground: Callable) -> float:
 	var rise := -INF
+	for at in _floor_points(faces, stairs):
+		rise = maxf(rise, float(ground.call(at)) - at.y)
+	return 0.0 if rise == -INF else rise
+
+
+static func _floor_points(faces: PackedVector3Array, stairs: bool) -> PackedVector3Array:
+	if _geometry != null:
+		return _geometry.floor_points(faces, stairs)
+	var lowest := _lowest(faces)
+	var from := lowest + (STAIR_FOOT if stairs else 0.0)
+	var points := PackedVector3Array()
 	for first in range(0, faces.size(), 3):
 		var a := faces[first]
 		var b := faces[first + 1]
@@ -76,8 +103,8 @@ static func floor_rise(building: Node3D, ground: Callable) -> float:
 			continue
 		for at: Vector3 in [(a + b + c) / 3.0, (a * 4.0 + b + c) / 6.0, (a + b * 4.0 + c) / 6.0, (a + b + c * 4.0) / 6.0]:
 			if at.y >= from and at.y <= lowest + FLOOR_BAND:
-				rise = maxf(rise, float(ground.call(at)) - at.y)
-	return 0.0 if rise == -INF else rise
+				points.append(at)
+	return points
 
 
 ## Base points still hanging with no footing under them.
@@ -90,11 +117,10 @@ static func hanging_points(building: Node3D, ground: Callable) -> Array[Vector3]
 			if world_at.y <= float(ground.call(world_at)):
 				feet.append(world_at)
 	var hanging: Array[Vector3] = []
-	for edge: Array in _base_edges(building):
-		for at: Vector3 in edge:
-			if at.y - float(ground.call(at)) > TOLERANCE and not Array(feet).any(func(foot: Vector3) -> bool:
-					return Vector2(foot.x - at.x, foot.z - at.z).length() < 0.05):
-				hanging.append(at)
+	for at in _base_edges(_faces(building)):
+		if at.y - float(ground.call(at)) > TOLERANCE and not Array(feet).any(func(foot: Vector3) -> bool:
+				return Vector2(foot.x - at.x, foot.z - at.z).length() < 0.05):
+			hanging.append(at)
 	return hanging
 
 
@@ -107,8 +133,7 @@ static func _faces(building: Node3D) -> PackedVector3Array:
 		meshes.append(building)
 	for mesh_node: MeshInstance3D in meshes:
 		if mesh_node.mesh != null and mesh_node.name != NODE_NAME:
-			for at in mesh_node.mesh.get_faces():
-				faces.append(mesh_node.global_transform * at)
+			faces.append_array(mesh_node.global_transform * mesh_node.mesh.get_faces())
 	return faces
 
 
@@ -119,32 +144,36 @@ static func _lowest(faces: PackedVector3Array) -> float:
 	return lowest
 
 
-## The base outline in world space, cut into pieces no longer than STEP.
-static func _base_edges(building: Node3D) -> Array:
-	var faces := _faces(building)
-	var lowest := _lowest(faces)
+## Consecutive pairs are oriented world-space segments no longer than STEP.
+static func _base_edges(faces: PackedVector3Array) -> PackedVector3Array:
+	if _geometry != null:
+		return _geometry.base_edges(faces)
+	var top := _lowest(faces) + BASE_BAND
 	var seen := {}
-	var edges: Array = []
+	var edges := PackedVector3Array()
 	for first in range(0, faces.size(), 3):
 		for side in 3:
 			var a := faces[first + side]
 			var b := faces[first + (side + 1) % 3]
+			if maxf(a.y, b.y) > top:
+				continue
 			var key := [a.snappedf(0.01), b.snappedf(0.01)]
-			if maxf(a.y, b.y) > lowest + BASE_BAND or seen.has(key) or seen.has([key[1], key[0]]):
+			if seen.has(key) or seen.has([key[1], key[0]]):
 				continue
 			seen[key] = true
 			var pieces := maxi(ceili(a.distance_to(b) / STEP), 1)
 			for piece in pieces:
-				edges.append([a.lerp(b, float(piece) / pieces), a.lerp(b, float(piece + 1) / pieces)])
+				edges.append(a.lerp(b, float(piece) / pieces))
+				edges.append(a.lerp(b, float(piece + 1) / pieces))
 	return edges
 
 
-static func _build(building: Node3D, edges: Array, ground: Callable) -> void:
+static func _build(building: Node3D, edges: PackedVector3Array, ground: Callable) -> void:
 	var to_local := building.global_transform.affine_inverse()
 	var faces := PackedVector3Array()
-	for edge: Array in edges:
-		var a: Vector3 = edge[0]
-		var b: Vector3 = edge[1]
+	for i in range(0, edges.size(), 2):
+		var a := edges[i]
+		var b := edges[i + 1]
 		var under_a := Vector3(a.x, minf(float(ground.call(a)) - SINK, a.y), a.z)
 		var under_b := Vector3(b.x, minf(float(ground.call(b)) - SINK, b.y), b.z)
 		if maxf(a.y - under_a.y, b.y - under_b.y) <= TOLERANCE + SINK:

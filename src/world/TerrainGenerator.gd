@@ -17,6 +17,8 @@ var _height_cache: PackedFloat32Array = PackedFloat32Array()
 var _half: float = 0.0
 var _step: float = 1.0
 var _cache_ready: bool = false
+## Shared by the hull depth index and foundation builder for this voyage.
+var surface_grid: RefCounted
 
 func _ready() -> void:
 	_noise = FastNoiseLite.new()
@@ -56,6 +58,8 @@ func smoothstep(edge0: float, edge1: float, x: float) -> float:
 func sample_surface_height(mesh_x: float, mesh_z: float) -> float:
 	if not _cache_ready or _height_cache.size() != resolution * resolution:
 		_ensure_height_cache()
+	if surface_grid != null:
+		return surface_grid.height(mesh_x, mesh_z)
 	var noise_x := mesh_x
 	var noise_z := -mesh_z
 	var fx := (noise_x + _half) / _step
@@ -95,20 +99,38 @@ func _height_at(ix: int, iz: int) -> float:
 	return _height_cache[iz * resolution + ix]
 
 
+func _configure_grid() -> void:
+	_half = size * 0.45 + seabed_margin
+	_step = (_half * 2.0) / float(maxi(resolution - 1, 1))
+
+
+func restore_heights(heights: PackedFloat32Array) -> void:
+	_configure_grid()
+	_height_cache = heights
+	_publish_heights()
+
+
+func _publish_heights() -> void:
+	_cache_ready = true
+	if surface_grid == null and ClassDB.class_exists(&"IslandSurface"):
+		surface_grid = ClassDB.instantiate(&"IslandSurface")
+	if surface_grid != null and not surface_grid.configure(_height_cache, resolution, _half, _step):
+		surface_grid = null
+
+
 func _ensure_height_cache() -> void:
 	if _cache_ready and _height_cache.size() == resolution * resolution:
 		return
 	if _noise == null:
 		_ready()
-	_half = size * 0.45 + seabed_margin
-	_step = (_half * 2.0) / float(maxi(resolution - 1, 1))
+	_configure_grid()
 	_height_cache.resize(resolution * resolution)
 	for iz in range(resolution):
 		for ix in range(resolution):
 			var x := -_half + float(ix) * _step
 			var z := -_half + float(iz) * _step
 			_height_cache[iz * resolution + ix] = get_height(x, z)
-	_cache_ready = true
+	_publish_heights()
 
 
 func generate_terrain_mesh() -> ArrayMesh:
