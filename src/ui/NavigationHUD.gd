@@ -8,6 +8,8 @@ var world: WorldGame
 var location_label: Label
 var wind_label: Label
 var breath_label: Label
+var _compact_line: Label
+var _strip: Control
 var _heading_text := "N 000°"
 var _breath_text := "BREATH 100%"
 var _last_location := ""
@@ -38,6 +40,23 @@ func _process(delta: float) -> void:
 	_update_location()
 	_update_wind()
 	_update_breath()
+	_fit_strip()
+
+
+func _fit_strip() -> void:
+	var talking: bool = (world.story_director and world.story_director.dialogue_open) \
+			or (world.coastal_director and world.coastal_director.dialogue_open)
+	var compact := _compact_line != null and get_viewport().get_visible_rect().size.x < 900.0
+	_strip.visible = not compact and not talking
+	if _compact_line:
+		_compact_line.visible = compact and not talking
+		if _compact_line.visible:
+			var lines := PackedStringArray([location_label.text])
+			if world.player_aboard:
+				lines.append(wind_label.text)
+			if breath_label.visible:
+				lines.append(breath_label.text)
+			_compact_line.text = "  •  ".join(lines)
 
 
 func get_heading_text() -> String:
@@ -70,8 +89,18 @@ func _update_location() -> void:
 			var dist := tracked.global_position.distance_to(waypoint)
 			var to_wp := waypoint - tracked.global_position
 			to_wp.y = 0.0
-			var bearing := fposmod(rad_to_deg(atan2(to_wp.x, -to_wp.z)), 360.0)
-			var loc := "%s  •  OBJ %.0f m @ %03d°" % [base if not base.is_empty() else "At sea", dist, roundi(bearing)]
+			var target := "OBJ"
+			var sea := world.sea_encounter_director
+			if sea and sea.get_active_encounter_id() != &"" and waypoint.is_equal_approx(sea.target()):
+				target = "Cargo" if sea.get_active_encounter_id() == &"cargo_field" else "Signal"
+			elif world.minor_site_director and world.minor_site_director.dialogue_open and world.guidance:
+				var goal: String = world.guidance.get_objective_bundle().objective
+				if goal.contains("MARA VANE"):
+					target = "Mara"
+			var loc := "%s  •  %s %.0f m" % [base if not base.is_empty() else "At sea", target, dist]
+			if not to_wp.is_zero_approx():
+				var bearing := fposmod(rad_to_deg(atan2(to_wp.x, -to_wp.z)), 360.0)
+				loc += " @ %03d°" % (roundi(bearing) % 360)
 			if loc != _last_location:
 				_last_location = loc
 				location_label.text = loc
@@ -83,7 +112,7 @@ func _update_location() -> void:
 
 
 func _update_wind() -> void:
-	var text := "M chart  •  ⚓ docks"
+	var text := "M chart  •  ⚓ fish"
 	if world.player_aboard and is_instance_valid(world.player_ship):
 		var angle_degrees := rad_to_deg(world.player_ship.wind_angle)
 		var wind_name := SailingSystem.get_wind_name(angle_degrees)
@@ -117,6 +146,7 @@ func _update_breath() -> void:
 func _build_panel() -> void:
 	# Flat labels only — no Kenney panel / inset / third frame around the compass.
 	var root := Control.new()
+	_strip = root
 	root.name = "NavStrip"
 	root.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	root.position = Vector2(-300.0, 14.0)
@@ -144,3 +174,12 @@ func _build_panel() -> void:
 	breath_label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.06, 0.9))
 	breath_label.add_theme_constant_override("outline_size", 4)
 	box.add_child(breath_label)
+	var mission := get_parent().get_node_or_null("AlphaHUD/SafeArea/Panel/Margin/VBox")
+	if mission:
+		_compact_line = Label.new()
+		_compact_line.name = "CompactNavigation"
+		_compact_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_compact_line.add_theme_font_size_override("font_size", 14)
+		_compact_line.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
+		_compact_line.hide()
+		mission.add_child(_compact_line)

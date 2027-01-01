@@ -90,9 +90,12 @@ func guidance() -> Dictionary:
 		return {}
 	var gap := tracker.global_position.distance_to(target())
 	var title := String(Catalog.get_encounter(_active_id).title)
-	var action := recovery.hint(world.player_aboard, world.player.is_swimming, gap)
+	var action := recovery.hint(world.player_aboard, world.player.is_swimming, tracker.global_position)
 	if world.player_aboard:
 		action = "E launch dinghy" if world.player_ship.is_anchored else "E swim or X anchor to row"
+	elif world.dinghy_director and world.dinghy_director.aboard_dinghy and not _near_prop():
+		action = world.dinghy_director.get_status_text()
+		return {"objective": "%s  •  %.0f m" % [title, gap], "status": action, "tier": &"side", "position": target()}
 	return {"objective": "%s  •  %.0f m" % [title, gap], "status": action + "  •  Leave the area to pass", "tier": &"side", "position": target()}
 
 
@@ -356,7 +359,7 @@ func _resolve_choice(index: int) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		recovery.advance(index)
 		_save_recovery()
-		Events.toast_requested.emit("FOLLOW THE SIGNAL", recovery.hint(false, false, 12))
+		Events.toast_requested.emit("FOLLOW THE SIGNAL", recovery.hint(false, world.player.is_swimming, world.player.global_position))
 		return
 	_finish_choice(index)
 

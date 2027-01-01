@@ -8,6 +8,7 @@ const CONFIG_PATH := "user://polypirates_settings.cfg"
 var mouse_sensitivity: float = 0.002
 var look_sensitivity: float = 1.0
 var invert_y: bool = false
+var camera_shake: bool = true
 var master_volume: float = 1.0
 var music_volume: float = 0.85
 var sfx_volume: float = 1.0
@@ -26,6 +27,7 @@ func load_settings() -> void:
 	mouse_sensitivity = float(config.get_value("controls", "mouse_sensitivity", mouse_sensitivity))
 	look_sensitivity = float(config.get_value("controls", "look_sensitivity", look_sensitivity))
 	invert_y = bool(config.get_value("controls", "invert_y", invert_y))
+	camera_shake = bool(config.get_value("controls", "camera_shake", true))
 	master_volume = float(config.get_value("audio", "master_volume", master_volume))
 	music_volume = float(config.get_value("audio", "music_volume", music_volume))
 	sfx_volume = float(config.get_value("audio", "sfx_volume", sfx_volume))
@@ -37,6 +39,7 @@ func save_settings() -> void:
 	config.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
 	config.set_value("controls", "look_sensitivity", look_sensitivity)
 	config.set_value("controls", "invert_y", invert_y)
+	config.set_value("controls", "camera_shake", camera_shake)
 	config.set_value("audio", "master_volume", master_volume)
 	config.set_value("audio", "music_volume", music_volume)
 	config.set_value("audio", "sfx_volume", sfx_volume)

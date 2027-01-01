@@ -140,7 +140,8 @@ func _process(delta: float) -> void:
 	if _stage(RIB) == &"surface_case" and here.y >= -0.65:
 		if _advance(RIB, &"surface_case"):
 			_update_town()
-			Events.toast_requested.emit("DOUBLE TOLLS", "Every dockworker paid twice. Find Jocelyn at King's Quays, Port Royal.")
+			var course := chart_course(here, jocelyn.global_position) if is_instance_valid(jocelyn) else "M chart  •  turquoise ring"
+			Events.toast_requested.emit("DOUBLE TOLLS  •  JOCELYN AT KING'S QUAYS", course)
 	if is_instance_valid(rescue) and (rescue.remaining > 0 or here.distance_to(rescue.start) < 80):
 		if _stage(LIGHT) == &"" and here.distance_to(rescue.start) < 36:
 			_accept(LIGHT)
@@ -239,17 +240,31 @@ func _meet_sailors() -> void:
 		witness = StoryCharacterFactory.spawn(world, "Finn", "Character_Pirate_Seaman_01", sailor.global_position + Vector3.RIGHT * 1.8, "")
 
 
+## When the crew does not hold the quays, meet the courier on the pier side of customs.
+## A clear line to the district center can still put her behind a market stall.
+func _courier_spot(ours: bool, returning := false) -> Vector3:
+	if ours:
+		return _street_spot(QUAYS, 2.5, 4.0 if returning else 5.5)
+	var post := world.get_node_or_null("PortRoyalCustomsPost") as Node3D
+	if post:
+		var island := world.islands["port_royal"] as Island
+		var beach := Ground.standing_point(island, post.to_global(Vector3(2.8, 0, -1.3)), 0.6)
+		if beach != Ground.NOWHERE:
+			return beach
+	return _street_spot(QUAYS, 7.0, 10.0)
+
+
 func _update_town() -> void:
 	if _stage(RIB) != &"return_receipts" and not _done(RIB):
 		return
 	var holder := TurfLedger.holder(QUAYS)
 	var ours := holder == TurfLedger.PLAYER
 	if not is_instance_valid(jocelyn):
-		jocelyn = _resident(QUAYS, "QuaysJocelyn", "Character_Female_Wench_01", 2.5 if ours else 7.0)
+		jocelyn = StoryCharacterFactory.spawn(world, "QuaysJocelyn", "Character_Female_Wench_01", _courier_spot(ours), "")
 		if GameState.story_state.get_flag(RESULT, "") != "posted" and not is_instance_valid(collector):
 			collector = _resident(QUAYS, "TollCollector", "Character_Gentleman_01")
 	elif holder != _owner and not dialogue_open:
-		jocelyn.global_position = _street_spot(QUAYS, 2.5 if ours else 7.0, 4.0 if ours else 10.0)
+		jocelyn.global_position = _courier_spot(ours, true)
 		world.placement_pass.settle_person(jocelyn)
 	else:
 		return
@@ -509,6 +524,13 @@ func targets() -> Dictionary:
 
 ## Show local instructions without replacing a main quest on the far side of
 ## the map. The chart and journal always include every accepted trip.
+## A chart lead need not replace an active mission on the compass.
+static func chart_course(origin: Vector3, destination: Vector3) -> String:
+	var delta := destination - origin
+	var bearing := posmod(roundi(rad_to_deg(atan2(delta.x, -delta.z))), 360)
+	return "%.0f m @ %03d°  •  M chart  •  turquoise ring" % [Vector2(delta.x, delta.z).length(), bearing]
+
+
 func guidance() -> Dictionary:
 	var points := targets()
 	var best := &""

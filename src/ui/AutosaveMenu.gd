@@ -4,7 +4,7 @@ class_name AutosaveMenu extends CanvasLayer
 
 const PirateTheme := preload("res://src/ui/PirateUITheme.gd")
 
-const HINT := "[1-8] Load   [Esc] Back"
+const BACK := "[Esc] Back"
 
 signal closed
 
@@ -33,6 +33,8 @@ func open_menu() -> void:
 
 
 func close_menu() -> void:
+	if _loading:
+		return
 	_open = false
 	visible = false
 	closed.emit()
@@ -50,23 +52,34 @@ func _refresh() -> void:
 		child.queue_free()
 	_slots.clear()
 	var manager := SaveManager.new()
+	var reference := GameState.voyage
 	for slot in SaveManager.AUTOSAVE_COUNT:
 		var info := manager.get_save_info(slot)
 		if info == null:
 			continue
 		_slots.append(slot)
+		if _slots.size() == 1 and reference.is_empty():
+			reference = info.voyage
 		var button := Button.new()
-		button.text = "%d  %s" % [_slots.size(), describe(info)]
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var origin := ""
+		if info.voyage != reference:
+			origin = "Other voyage  •  "
+		button.text = "%d  %s%s" % [_slots.size(), origin, describe(info)]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.pressed.connect(_load.bind(slot))
 		_list.add_child(button)
 		if _slots.size() == 1:
 			button.grab_focus()
 	manager.free()
+	_hint.text = BACK
 	if _slots.is_empty():
 		var label := Label.new()
 		label.text = "No checkpoint yet."
 		_list.add_child(label)
+	else:
+		var keys := "1" if _slots.size() == 1 else "1–%d" % _slots.size()
+		_hint.text = "[%s] Load   %s" % [keys, BACK]
 
 
 func _load(slot: int) -> void:
@@ -78,7 +91,6 @@ func _load(slot: int) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_loading = false
-	_hint.text = HINT
 	var manager := SaveManager.new()
 	var ok := manager.load_into_new_scene(slot, get_tree())
 	manager.free()
@@ -115,11 +127,9 @@ func _build() -> void:
 	dim.color = Color(0.02, 0.04, 0.08, 0.72)
 	root.add_child(dim)
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(820, 520)
-	panel.position = Vector2(-410, -260)
 	PirateTheme.apply(panel)
 	root.add_child(panel)
+	PirateTheme.fit_dialog(root, panel, Vector2(820, 520))
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_top", 22)
@@ -134,12 +144,17 @@ func _build() -> void:
 	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.28))
 	box.add_child(title)
+	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 8)
-	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(_list)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
 	_hint = Label.new()
-	_hint.text = HINT
+	_hint.text = BACK
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
 	box.add_child(_hint)

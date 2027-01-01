@@ -239,7 +239,7 @@ func _process(_delta: float) -> void:
 		var recruit := recruits[recruit_id] as StoryNPC
 		if is_instance_valid(recruit):
 			var gone := _has_left(recruit_id)
-			recruit.visible = not gone or (dialogue_open and recruit_id == _joining_recruit)
+			world.set_surface_actor_visible(recruit, not gone or (dialogue_open and recruit_id == _joining_recruit))
 			recruit.set_interaction_available(recruit_id == nearest)
 	for target_id in mission_props:
 		var prop := mission_props[target_id] as Node3D

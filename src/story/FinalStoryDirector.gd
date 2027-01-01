@@ -79,8 +79,8 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(mourning_star):
 		var captain := mourning_star.get_node_or_null("Captain") as Node3D
 		if captain:
-			captain.visible = not (is_instance_valid(nyx_opponent) or mourning_star.is_captured \
-				or world.prize_duel_prize == mourning_star)
+			world.set_surface_actor_visible(captain, not (is_instance_valid(nyx_opponent)
+				or mourning_star.is_captured or world.prize_duel_prize == mourning_star))
 	var finale_active := GameState.campaign_state.get_quest_stage(&"captains_return") in FINALE_STAGES
 	if is_instance_valid(finale_mara):
 		world.set_surface_actor_visible(finale_mara, finale_active)

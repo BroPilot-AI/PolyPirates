@@ -369,7 +369,7 @@ func apply_hull_class_defaults() -> void:
 
 func get_wind_status_text() -> String:
 	var angle_deg := rad_to_deg(wind_angle)
-	return "%s %.0f° ×%.2f  •  %s" % [SailingSystem.get_wind_name(angle_deg), angle_deg, _wind_strength, SailingSystem.current_text(global_position)]
+	return "%.0f° to wind  •  %s" % [angle_deg, SailingSystem.current_text(global_position)]
 
 
 func get_sail_status_text() -> String:

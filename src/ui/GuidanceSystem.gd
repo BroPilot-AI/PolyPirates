@@ -101,16 +101,9 @@ func get_objective_bundle() -> Dictionary:
 			"tier": &"story",
 		}
 
-	if world.coastal_director:
-		var coastal: Dictionary = world.coastal_director.guidance()
-		if not coastal.is_empty():
-			if world.player_aboard and is_instance_valid(world.player_ship):
-				coastal.status += "  •  E launch dinghy" if world.player_ship.is_anchored else "  •  E leave ship"
-			return coastal
-	if world.sea_encounter_director and not world.player_aboard:
-		var signal_info: Dictionary = world.sea_encounter_director.guidance()
-		if not signal_info.is_empty():
-			return signal_info
+	var water := _water_guidance()
+	if not water.is_empty():
+		return water
 	if world.dinghy_director and world.dinghy_director.aboard_dinghy:
 		return {"objective": "ROW THE DINGHY", "status": world.dinghy_director.get_status_text(), "tier": &"side"}
 	if world.player_aboard and world.player_ship.is_anchored:
@@ -245,6 +238,20 @@ func _course_guidance() -> Dictionary:
 	return {}
 
 
+## A dive and a drifting signal can overlap. Both the compass and the
+## instruction strip must follow the same objective while off the ship.
+func _water_guidance() -> Dictionary:
+	if world.coastal_director:
+		var coastal: Dictionary = world.coastal_director.guidance()
+		if not coastal.is_empty():
+			if world.player_aboard and is_instance_valid(world.player_ship):
+				coastal.status += "  •  E launch dinghy" if world.player_ship.is_anchored else "  •  E leave ship"
+			return coastal
+	if not world.player_aboard and world.sea_encounter_director:
+		return world.sea_encounter_director.guidance()
+	return {}
+
+
 func get_waypoint_world() -> Vector3:
 	if world == null or not is_instance_valid(world.player):
 		return Vector3.ZERO
@@ -256,8 +263,8 @@ func get_waypoint_world() -> Vector3:
 			and world.kraken_sight_director.is_active() \
 			and world.kraken_sight_director.has_method("get_guidance_target"):
 		return world.kraken_sight_director.get_guidance_target()
-	if world.sea_encounter_director and world.sea_encounter_director.get_active_encounter_id() != &"":
-		if not world.player_aboard or (world.get_prize_delivery_status().is_empty() and not world.get_nearest_legendary_prize(140.0)):
+	if world.player_aboard and world.sea_encounter_director and world.sea_encounter_director.get_active_encounter_id() != &"":
+		if world.get_prize_delivery_status().is_empty() and not world.get_nearest_legendary_prize(140.0):
 			return world.sea_encounter_director.target()
 	var course := _course_guidance()
 	if not course.is_empty():
@@ -267,10 +274,12 @@ func get_waypoint_world() -> Vector3:
 		var target: Vector3 = story.get_guidance_target()
 		if target != Vector3.ZERO:
 			return target
-	if world.coastal_director:
-		var coastal: Dictionary = world.coastal_director.guidance()
-		if not coastal.is_empty():
-			return coastal.position
+	var water := _water_guidance()
+	if not water.is_empty():
+		return water.position
+	if not world.player_aboard and world.sea_encounter_director and world.sea_encounter_director.get_active_encounter_id() != &"":
+		# Other encounters have a world prop but no recovery instructions.
+		return world.sea_encounter_director.target()
 	var campaign := world.campaign_director
 	if campaign and campaign.has_method("is_campaign_active") and campaign.is_campaign_active() and campaign.has_method("get_guidance_target"):
 		var camp_target: Vector3 = campaign.get_guidance_target()
@@ -554,7 +563,7 @@ static func _format_sailing(hp: int, max_hp: int, breaches: int, flood_percent: 
 	if not sail_text.is_empty():
 		details.append(sail_text)
 	if not wind_text.is_empty():
-		details.append("Wind %s" % wind_text)
+		details.append(wind_text)
 	var guns := _compact_broadside(broadside)
 	if not guns.is_empty():
 		details.append(guns)

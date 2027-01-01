@@ -39,7 +39,7 @@ func _process(_delta: float) -> void:
 		_force_redraw = true
 	var world_map := world.get_node_or_null("WorldMap")
 	var map_open := world_map != null and bool(world_map.get("is_open"))
-	var should_show: bool = not map_open
+	var should_show: bool = not map_open and not (world.story_director and world.story_director.dialogue_open)
 	if visible != should_show:
 		visible = should_show
 		_force_redraw = true
@@ -76,6 +76,7 @@ func _tracked_pose_changed() -> bool:
 
 func _place_in_viewport() -> void:
 	_last_viewport_size = get_viewport_rect().size
+	size = Vector2.ONE * clampf(floorf(_last_viewport_size.y * 0.36), 112.0, 196.0)
 	position = Vector2(
 		maxf(12.0, _last_viewport_size.x - size.x - 16.0),
 		maxf(12.0, _last_viewport_size.y - size.y - 16.0)

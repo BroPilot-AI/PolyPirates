@@ -52,6 +52,19 @@ static func apply(root: Control) -> void:
 	root.set_meta("kenney_rpg_ui", true)
 
 
+## Keep the original desktop dimensions when they fit. Reflow the contents on resize.
+static func fit_dialog(root: Control, panel: Control, preferred: Vector2) -> void:
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	var resize := func() -> void:
+		var half := (preferred.min(root.size - Vector2(24, 24)) * 0.5).floor()
+		panel.offset_left = -half.x
+		panel.offset_right = half.x
+		panel.offset_top = -half.y
+		panel.offset_bottom = half.y
+	root.resized.connect(resize)
+	resize.call()
+
+
 static func panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = GLASS_BG

@@ -40,9 +40,15 @@ func _process(delta: float) -> void:
 	elif dialogue_open and _menu == &"mutiny" and _sum_shown != int(GameState.story_state.get_flag(&"crew_wage_arrears", 0)):
 		_open_mutiny()
 	if customs_prompt:
-		customs_prompt.visible = _near_customs() and not dialogue.visible and not world.is_key_taken_before(self)
+		customs_prompt.visible = _near_customs() and not DialoguePanel.is_any_open(get_tree()) \
+				and not _coastal_interaction() and not world.is_key_taken_before(self)
 		if customs_prompt.visible:
 			customs_prompt.text = _customs_prompt_text()
+
+
+func _coastal_interaction() -> bool:
+	var coast = world.get("coastal_director")
+	return coast != null and not coast.interaction().is_empty()
 
 
 ## True where E is answered here: the lesser prompts then stay silent.
@@ -206,7 +212,8 @@ func _spawn_customs_post() -> void:
 	officer.rotation.y = PI
 	customs_post.add_child(officer)
 	officer.set_interaction_available(false)
-	_disable_visual_collisions(customs_post)
+	# The officer is decorative. Patrols need the desk's original tabletop and legs.
+	_disable_visual_collisions(officer)
 	customs_prompt = Label3D.new()
 	customs_prompt.name = "CustomsPrompt"
 	customs_prompt.position = Vector3.UP * 2.5

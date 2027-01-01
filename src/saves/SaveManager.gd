@@ -145,20 +145,61 @@ func load_game(slot: int) -> bool:
 			push_error("Autosave rotation failed for slot %d" % slot)
 			return false
 
-	apply_save_data(data)
+	if not apply_save_data(data):
+		return false
 	Events.game_loaded.emit(slot)
 	return true
 
 
-func apply_save_data(data: SaveData) -> void:
-	apply_global_save_data(data)
+func apply_save_data(data: SaveData) -> bool:
+	if not apply_global_save_data(data):
+		return false
 	if apply_node_save_data(data):
 		GameState.pending_node_save_data = null
 	else:
 		GameState.pending_node_save_data = data
+	return true
 
 
-func apply_global_save_data(data: SaveData) -> void:
+func _campaign_from_save(data: SaveData) -> CampaignState:
+	var campaign := CAMPAIGN_STATE_SCRIPT.new()
+	campaign.reputation = data.campaign_reputation.duplicate(true)
+	campaign.ensure_factions()
+	campaign.quest_stages.clear()
+	for quest_id in data.campaign_quest_stages.keys():
+		campaign.quest_stages[StringName(quest_id)] = StringName(data.campaign_quest_stages[quest_id])
+	campaign.quest_objective_progress = data.campaign_quest_objective_progress.duplicate(true)
+	for quest_id in data.campaign_completed_quests:
+		campaign.completed_quests.append(StringName(quest_id))
+	for module_id in data.installed_ship_modules:
+		campaign.installed_ship_modules.append(StringName(module_id))
+	campaign.shipyard_unlocked = data.shipyard_unlocked
+	for lesson_id in data.completed_lessons:
+		campaign.completed_lessons.append(StringName(lesson_id))
+	campaign.onboarding_complete = data.onboarding_complete
+	campaign.active_treasure_map = StringName(data.active_treasure_map)
+	for map_id in data.completed_treasures:
+		campaign.completed_treasures.append(StringName(map_id))
+	for prize_id in data.owned_prize_ships:
+		campaign.owned_prize_ships.append(StringName(prize_id))
+	campaign.active_prize_ship = StringName(data.active_prize_ship)
+	campaign.fleet_ship_records = data.fleet_ship_records.duplicate(true)
+	campaign.navy_heat = clampi(data.navy_heat, 0, 100)
+	campaign.livelihood_xp = data.livelihood_xp.duplicate(true)
+	campaign.livelihood_catches = data.livelihood_catches.duplicate(true)
+	campaign.lawful_cycles = maxi(data.lawful_cycles, 0)
+	campaign.island_owners = data.island_owners.duplicate(true) if data.island_owners else {}
+	campaign.war_strength_bonus = data.war_strength_bonus.duplicate(true) if data.war_strength_bonus else {}
+	campaign.war_ticks_completed = maxi(data.war_ticks_completed, 0)
+	return campaign
+
+
+func apply_global_save_data(data: SaveData) -> bool:
+	if not _valid_progress(data):
+		return false
+	var campaign := _campaign_from_save(data)
+	if campaign == null:
+		return false
 	GameState.gold = data.gold
 	# Saves from before levels worked hold XP but always say level 1.
 	GameState.player_level = CaptainProgress.level_for_xp(data.player_xp)
@@ -178,44 +219,18 @@ func apply_global_save_data(data: SaveData) -> void:
 	for memory_id in data.unlocked_memories:
 		GameState.story_state.unlocked_memories.append(StringName(memory_id))
 	GameState.story_state.story_flags = data.story_flags.duplicate(true)
-	GameState.campaign_state = CAMPAIGN_STATE_SCRIPT.new()
-	GameState.campaign_state.reputation = data.campaign_reputation.duplicate(true)
-	GameState.campaign_state.ensure_factions()
-	GameState.campaign_state.quest_stages.clear()
-	for quest_id in data.campaign_quest_stages.keys():
-		GameState.campaign_state.quest_stages[StringName(quest_id)] = StringName(data.campaign_quest_stages[quest_id])
-	GameState.campaign_state.quest_objective_progress = data.campaign_quest_objective_progress.duplicate(true)
-	for quest_id in data.campaign_completed_quests:
-		GameState.campaign_state.completed_quests.append(StringName(quest_id))
-	for module_id in data.installed_ship_modules:
-		GameState.campaign_state.installed_ship_modules.append(StringName(module_id))
-	GameState.campaign_state.shipyard_unlocked = data.shipyard_unlocked
-	for lesson_id in data.completed_lessons:
-		GameState.campaign_state.completed_lessons.append(StringName(lesson_id))
-	GameState.campaign_state.onboarding_complete = data.onboarding_complete
-	GameState.campaign_state.active_treasure_map = StringName(data.active_treasure_map)
-	for map_id in data.completed_treasures:
-		GameState.campaign_state.completed_treasures.append(StringName(map_id))
-	for prize_id in data.owned_prize_ships:
-		GameState.campaign_state.owned_prize_ships.append(StringName(prize_id))
-	GameState.campaign_state.active_prize_ship = StringName(data.active_prize_ship)
-	GameState.campaign_state.fleet_ship_records = data.fleet_ship_records.duplicate(true)
-	GameState.campaign_state.navy_heat = clampi(data.navy_heat, 0, 100)
-	GameState.campaign_state.livelihood_xp = data.livelihood_xp.duplicate(true)
-	GameState.campaign_state.livelihood_catches = data.livelihood_catches.duplicate(true)
-	GameState.campaign_state.lawful_cycles = maxi(data.lawful_cycles, 0)
-	GameState.campaign_state.island_owners = data.island_owners.duplicate(true) if data.island_owners else {}
-	GameState.campaign_state.war_strength_bonus = data.war_strength_bonus.duplicate(true) if data.war_strength_bonus else {}
-	GameState.campaign_state.war_ticks_completed = maxi(data.war_ticks_completed, 0)
+	GameState.campaign_state = campaign
 	PrizeCaptainOutcomes.settle_nyx()
 	GameState.sync_campaign_views()
 
-	GameState.get_inventory().items.clear()
+	var items: Array[ItemStack] = []
 	for entry in data.inventory_items:
 		var stack := ItemStack.new()
 		stack.item_id = entry.item_id
 		stack.quantity = entry.quantity
-		GameState.get_inventory().items.append(stack)
+		items.append(stack)
+	GameState.get_inventory().items.assign(items)
+	return true
 
 
 func apply_node_save_data(data: SaveData) -> bool:
@@ -276,7 +291,37 @@ func get_save_info(slot: int) -> SaveData:
 	var data := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as SaveData
 	if data == null or data.timestamp.is_empty() or (data.format >= SaveData.FORMAT and not data.complete):
 		return null
-	return data
+	return data if _valid_progress(data) else null
+
+
+# Validate before the picker, Continue or death can promote a broken save.
+func _valid_progress(data: SaveData) -> bool:
+	if data == null:
+		return false
+	for key in data.campaign_quest_stages:
+		var stage = data.campaign_quest_stages[key]
+		if not (key is String or key is StringName) or String(key).is_empty():
+			return false
+		if not (stage is String or stage is StringName) or String(stage).is_empty():
+			return false
+	for entry in data.inventory_items:
+		if not entry is Dictionary or not entry.get("item_id") is String or not _known_item(entry.item_id):
+			return false
+		if not entry.get("quantity") is int or entry.quantity <= 0:
+			return false
+	return true
+
+
+func _known_item(id: String) -> bool:
+	if id.is_empty():
+		return false
+	if not ItemDatabase.get_item(id).is_empty():
+		return true
+	# Some map rewards, including the ledger stone, have no shop entry.
+	for treasure in TreasureCatalog.MAPS.values():
+		if treasure.get("loot_item") == id:
+			return true
+	return false
 
 
 func delete_save(slot: int) -> void:

@@ -62,7 +62,7 @@ func update_marker(tracker: Node3D, aboard: bool, swimming: bool) -> void:
 	if not diving():
 		contact.global_position.y = 0.16 + Ocean.surface_at(contact, contact.global_position)
 	var gap := tracker.global_position.distance_to(contact.global_position)
-	marker.text = hint(aboard, swimming, gap)
+	marker.text = hint(aboard, swimming, tracker.global_position)
 	marker.visible = gap <= 75.0
 
 
@@ -74,11 +74,13 @@ func can_reach(aboard: bool, swimming: bool, position: Vector3) -> bool:
 	return position.distance_to(contact.global_position) <= (2.2 if diving() else 4.0)
 
 
-func hint(aboard: bool, swimming: bool, gap: float) -> String:
+func hint(aboard: bool, swimming: bool, at: Vector3) -> String:
 	if aboard:
-		return "Anchor and row or swim  •  %.0f m" % gap
+		return "Anchor and row or swim  •  %.0f m" % at.distance_to(contact.global_position)
+	if not can_reach(aboard, swimming, at):
+		return "Dive for the hold  •  C descend" if diving() else "Row or swim closer"
 	if diving():
-		return "Dive for the hold  •  C descend, E recover" if not swimming or gap > 2.2 else "E  RECOVER STRONGBOX"
+		return "E  RECOVER STRONGBOX"
 	if kind == &"message_bottle":
 		return "E  READ BOTTLE"
 	if kind == &"drifting_survivor":

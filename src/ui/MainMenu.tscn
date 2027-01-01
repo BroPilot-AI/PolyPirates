@@ -1,7 +1,8 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/ui/MainMenu.gd" id="1"]
 [ext_resource type="Texture2D" path="res://Assets/ui/title.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://Assets/ui/castaway_compass.png" id="3"]
 
 [sub_resource type="Gradient" id="1"]
 colors = PackedColorArray(0.02, 0.03, 0.07, 0.8, 0.02, 0.03, 0.07, 0)
@@ -53,9 +54,22 @@ grow_vertical = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="Title" type="Label" parent="VBox"]
+[node name="Masthead" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 48
+alignment = 1
+theme_override_constants/separation = 0
+
+[node name="CastawayCompass" type="TextureRect" parent="VBox/Masthead"]
+texture_filter = 4
+custom_minimum_size = Vector2(68, 64)
+layout_mode = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="VBox/Masthead"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 42
 theme_override_colors/font_color = Color(1, 0.8, 0.25, 1)
 text = "POLY PIRATES"
 
@@ -90,28 +104,64 @@ text = "Quit"
 [node name="Loading" type="Label" parent="."]
 visible = false
 layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 72.0
-offset_top = -24.0
-offset_right = 412.0
-offset_bottom = 24.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 28
-theme_override_colors/font_color = Color(1, 0.8, 0.25, 1)
+theme_override_colors/font_color = Color(1, 0.886, 0.635, 1)
+theme_override_colors/font_shadow_color = Color(0.01, 0.025, 0.03, 1)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 26
 text = "Building the islands…"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="VoyageWarning" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+
+[node name="Content" type="VBoxContainer" parent="VoyageWarning"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Heading" type="Label" parent="VoyageWarning/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.25, 1)
+theme_override_font_sizes/font_size = 25
+text = "START ANOTHER VOYAGE?"
+
+[node name="History" type="Label" parent="VoyageWarning/Content"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 18
+text = "All voyages share 8 checkpoints. Your saves stay in place for now. As you play, new checkpoints can replace the oldest ones from any voyage."
+
+[node name="Choices" type="HBoxContainer" parent="VoyageWarning/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Back" type="Button" parent="VoyageWarning/Content/Choices"]
+layout_mode = 2
+text = "Back"
+
+[node name="Start" type="Button" parent="VoyageWarning/Content/Choices"]
+layout_mode = 2
+text = "Start New Game"
 
 [node name="Notice" type="Label" parent="."]
 visible = false
 layout_mode = 1
-anchors_preset = 2
+anchors_preset = 12
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 72.0
 offset_top = -44.0
-offset_right = 72.0
+offset_right = -92.0
 offset_bottom = -16.0
+autowrap_mode = 3
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(1, 0.8, 0.25, 1)

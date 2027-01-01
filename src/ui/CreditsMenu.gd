@@ -25,5 +25,10 @@ func _fill(box: VBoxContainer) -> void:
 	box.add_child(rows)
 	for subject: String in CREDITS:
 		rows.add_child(_label(subject, 16, PirateTheme.GOLD))
-		rows.add_child(_label(CREDITS[subject], 16, PirateTheme.PARCHMENT))
-	box.add_child(_label("The full licences are in THIRD_PARTY_NOTICES.md and LICENSE.godot.txt, next to the game.", 14, PirateTheme.PARCHMENT))
+		var credit := _label(CREDITS[subject], 16, PirateTheme.PARCHMENT)
+		credit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rows.add_child(credit)
+	var licences := _label("The full licences are in THIRD_PARTY_NOTICES.md and LICENSE.godot.txt, next to the game.", 14, PirateTheme.PARCHMENT)
+	licences.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(licences)

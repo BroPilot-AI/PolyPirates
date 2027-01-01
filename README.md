@@ -52,6 +52,8 @@ These are also in the game under **How to Play**, and you can change the keys an
 | **Switch broadside** | `Q` | `Y` |
 | **Fire the guns** | `Space` | `RB` |
 | **Anchor** | `X` | `LB` |
+| **Launch the dinghy** while anchored | `E` | `X` |
+| **Stow the dinghy** after rowing back alongside your ship | `E` | `X` |
 | **Plank a leak** at anchor | `R` | `R3` |
 | **Bail water** at anchor | `C` | `L3` |
 | **Board, go ashore** | `E` | `X` |
@@ -82,6 +84,15 @@ Get it from the **[latest release](https://github.com/BroPilot-AI/PolyPirates/re
 | 🐧 **Linux** | **PolyPirates-Linux.tar.gz** | Extract it anywhere, open a terminal in the folder and run `./PolyPirates.x86_64` |
 
 Windows may show a SmartScreen warning because the exe isn't signed: click **More info**, then **Run anyway**. You need a 64-bit PC and a graphics card with Vulkan support.
+
+### Keeping a voyage
+
+All captains share eight local checkpoints. Starting a new game leaves the existing files in place. As you play, new saves can replace the oldest checkpoint from any voyage. Continue opens the newest readable checkpoint. Load Checkpoint lets you choose an earlier one.
+
+To keep a voyage indefinitely, close the game and copy the entire saves folder somewhere safe.
+
+- Windows uses `%APPDATA%\Godot\app_userdata\PolyPirates\saves`.
+- Linux uses `$XDG_DATA_HOME/godot/app_userdata/PolyPirates/saves`, usually `~/.local/share/godot/app_userdata/PolyPirates/saves`.
 
 ## 🛠️ Running from source
 

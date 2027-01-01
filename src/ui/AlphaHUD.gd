@@ -192,6 +192,7 @@ func _process(delta: float) -> void:
 		if status and status.text != "Preparing Port Royal...":
 			status.text = "Preparing Port Royal..."
 		return
+	panel.visible = not (world.coastal_director and world.coastal_director.dialogue_open)
 	if world.prize_confrontation_open:
 		if crosshair:
 			crosshair.visible = false
@@ -330,7 +331,6 @@ func _on_item_collected(item_id: String, quantity: int) -> void:
 func _on_quest_accepted(quest_id: String) -> void:
 	var label := quest_id.replace("_", " ").capitalize()
 	_on_toast("QUEST ACCEPTED", label)
-	_enqueue_reward("QUEST: %s" % label, Color(0.85, 0.78, 0.45))
 
 
 func _on_memory_unlocked(memory_id: StringName) -> void:

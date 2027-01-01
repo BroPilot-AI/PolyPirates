@@ -186,6 +186,8 @@ func _board_dinghy() -> void:
 	if not is_instance_valid(dinghy_body) or not is_instance_valid(world.player) or world.player.stats.current_hp <= 0:
 		return
 	aboard_dinghy = true
+	if is_instance_valid(_prompt):
+		_prompt.hide()
 	world.player_aboard = false
 	if is_instance_valid(world.player_ship):
 		world.player_ship.is_player_controlled = false
@@ -202,6 +204,8 @@ func _board_dinghy() -> void:
 ## Only a voluntary exit should move the captain next to the boat.
 func _release_oars() -> void:
 	aboard_dinghy = false
+	if is_instance_valid(_prompt):
+		_prompt.show()
 	forward_speed = 0.0
 	turn_velocity = 0.0
 	if is_instance_valid(dinghy_body):

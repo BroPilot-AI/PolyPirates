@@ -354,7 +354,9 @@ func select_page(page_id: StringName) -> void:
 	if cargo_controls.visible:
 		_refresh_cargo_controls()
 	for tab_id in tab_buttons:
-		(tab_buttons[tab_id] as Button).disabled = tab_id == page_id
+		(tab_buttons[tab_id] as Button).set_pressed_no_signal(tab_id == page_id)
+	if is_open:
+		(tab_buttons[page_id] as Button).grab_focus()
 
 
 func get_tab_count() -> int:
@@ -465,7 +467,7 @@ func _build_interface() -> void:
 
 	var backdrop := ColorRect.new()
 	backdrop.name = "Backdrop"
-	backdrop.color = Color(0.008, 0.02, 0.03, 0.62)
+	backdrop.color = Color(0.008, 0.02, 0.03, 0.89)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	root_control.add_child(backdrop)
@@ -473,10 +475,6 @@ func _build_interface() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "LogbookPanel"
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.offset_left = 120.0
-	panel.offset_top = 48.0
-	panel.offset_right = -120.0
-	panel.offset_bottom = -48.0
 	root_control.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -502,6 +500,9 @@ func _build_interface() -> void:
 	for page_id in PAGES:
 		var button := Button.new()
 		button.text = PAGE_LABELS[page_id]
+		button.toggle_mode = true
+		button.add_theme_color_override("font_pressed_color", PirateTheme.INK)
+		button.add_theme_color_override("font_hover_pressed_color", PirateTheme.INK)
 		button.custom_minimum_size = Vector2(170.0, 44.0)
 		button.pressed.connect(select_page.bind(page_id))
 		tabs.add_child(button)
@@ -543,6 +544,7 @@ func _build_interface() -> void:
 	var cargo_scroll := ScrollContainer.new()
 	cargo_scroll.custom_minimum_size = Vector2(440.0, 150.0)
 	cargo_scroll.follow_focus = true
+	cargo_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	cargo_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cargo_controls.add_child(cargo_scroll)
 	cargo_list = VBoxContainer.new()
@@ -571,12 +573,37 @@ func _build_interface() -> void:
 	_footer.add_theme_font_size_override("font_size", 15)
 	column.add_child(_footer)
 	cargo_controls.hide()
+	# Keep item and action side by side so controller navigation stays consistent.
+	var fit := func() -> void:
+		var compact := root_control.size.x < 1080 or root_control.size.y < 610
+		var inset := Vector2(10, 8) if compact else Vector2(120, 48)
+		panel.offset_left = inset.x
+		panel.offset_right = -inset.x
+		panel.offset_top = inset.y
+		panel.offset_bottom = -inset.y
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			margin.add_theme_constant_override("margin_%s" % _side_name(side), 4 if compact else 26)
+		column.add_theme_constant_override("separation", 4 if compact else 12)
+		title.add_theme_font_size_override("font_size", 20 if compact else 31)
+		page_title.visible = not compact
+		tabs.add_theme_constant_override("separation", 5 if compact else 10)
+		for button: Button in tab_buttons.values():
+			button.custom_minimum_size = Vector2.ZERO if compact else Vector2(170, 44)
+			button.add_theme_font_size_override("font_size", 14 if compact else 16)
+		for stat: Button in stat_buttons.values():
+			stat.add_theme_font_size_override("font_size", 12 if compact else 15)
+		cargo_scroll.custom_minimum_size = Vector2(0, 130) if compact else Vector2(440, 150)
+		detail_panel.custom_minimum_size = Vector2(216, 130) if compact else Vector2(310, 150)
+		cargo_detail.add_theme_font_size_override("font_size", 14 if compact else 16)
+	root_control.resized.connect(fit)
+	fit.call()
 
 
 func _build_captain_panel() -> VBoxContainer:
 	captain_panel = VBoxContainer.new()
 	captain_panel.name = "CaptainPanel"
 	captain_label = Label.new()
+	captain_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	captain_panel.add_child(captain_label)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -585,6 +612,7 @@ func _build_captain_panel() -> VBoxContainer:
 		var button := Button.new()
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 15)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.pressed.connect(_spend_point.bind(stat))
 		row.add_child(button)
 		stat_buttons[stat] = button
@@ -732,6 +760,7 @@ func _refresh_cargo_controls() -> void:
 		button.text = "%s  x%d%s%s" % [String(data.get("name", stack.item_id.capitalize())), stack.quantity,
 			"  •  %dg each" % value if value > 0 else "", "  •  EQUIPPED" if _is_in_hand(stack.item_id) else ""]
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.toggle_mode = true
 		button.icon = ItemDatabase.get_item_icon(stack.item_id)
 		button.add_theme_constant_override("icon_max_width", 36)

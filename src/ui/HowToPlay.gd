@@ -30,6 +30,8 @@ const CONTROLS := {
 		["Switch broadside", [&"switch_weapon"]],
 		["Fire the guns", [&"cannon_fire"]],
 		["Anchor", [&"anchor_toggle"]],
+		["Launch dinghy at anchor", [&"interact"]],
+		["Stow beside ship", [&"interact"]],
 		["Plank a leak at anchor", [&"repair_ship"]],
 		["Bail water at anchor", [&"bail_water"]],
 		["Board, go ashore", [&"interact"]],
@@ -50,9 +52,12 @@ func _fill(box: VBoxContainer) -> void:
 	var steps := VBoxContainer.new()
 	box.add_child(steps)
 	for i in FIRST_STEPS.size():
-		steps.add_child(_label("%d.  %s" % [i + 1, FIRST_STEPS[i]], 16, PirateTheme.PARCHMENT))
-	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 36)
+		var step := _label("%d.  %s" % [i + 1, FIRST_STEPS[i]], 16, PirateTheme.PARCHMENT)
+		step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		steps.add_child(step)
+	var columns := HFlowContainer.new()
+	columns.add_theme_constant_override("h_separation", 30)
+	columns.add_theme_constant_override("v_separation", 18)
 	box.add_child(columns)
 	for section: String in CONTROLS:
 		var rows := GridContainer.new()

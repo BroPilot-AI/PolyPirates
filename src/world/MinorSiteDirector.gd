@@ -360,11 +360,15 @@ func _resolve_bottle(site_id: StringName, entry: Dictionary) -> void:
 		_bottle.hide()
 	GameState.story_state.set_flag(StringName("minor_hook_done_%s" % String(site_id)), true)
 	GameState.story_state.set_flag(&"bottle_reef_chart_lead", true)
+	var lead := "chart lead recorded"
 	if world.coastal_director:
 		world.coastal_director.sync_leads()
+		var wreck = world.coastal_director.chest
+		if is_instance_valid(wreck):
+			lead = "Wreck  " + world.coastal_director.chart_course(world.player.global_position, wreck.global_position)
 	GameState.gold += 12
 	Events.gold_changed.emit(12)
-	_show(String(entry.display_name), "A sealed bottle holds a scrap chart and a single line: 'East of Glass Sandbar, under the third rib.'", "+12G  •  chart lead recorded")
+	_show(String(entry.display_name), "A sealed bottle holds a scrap chart and a single line: 'East of Glass Sandbar, under the third rib.'", "+12G  •  " + lead)
 
 
 func _show(title: String, body: String, hint: String) -> void:

@@ -28,6 +28,9 @@ var dialogue_open: bool = false
 var last_npc_reaction: String = ""
 var wash_intro_shown: bool = false
 var _talk_began_at := Vector3.INF
+var _wreck_call := Vector3.INF
+var _restore_hud := false
+var attack_warning_left := 0.0
 
 
 func _ready() -> void:
@@ -35,10 +38,25 @@ func _ready() -> void:
 	process_priority = -1
 	dialog.visible = false
 	PirateTheme.apply(dialog)
+	dialog.resized.connect(_fit_dialogue)
+	_fit_dialogue()
 	choices.add_to_group(DialoguePanel.LIST_GROUP)
 	good_choice.pressed.connect(func() -> void: choose_medicine_path(true))
 	evil_choice.pressed.connect(func() -> void: choose_medicine_path(false))
 	continue_button.pressed.connect(_on_continue_pressed)
+
+
+func _fit_dialogue() -> void:
+	var panel := dialog.get_node("Panel") as PanelContainer
+	var small := dialog.size.y < 440.0
+	var inset := clampf((dialog.size.x - 612.0) * 0.5, 10.0, 110.0)
+	panel.offset_left = inset
+	panel.offset_right = -inset
+	panel.offset_bottom = -10.0 if small else -35.0
+	var margin = panel.get_node("Margin")
+	for side in ["margin_top", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 10 if small else 18)
+	margin.get_node("VBox").add_theme_constant_override("separation", 5 if small else 9)
 
 
 func setup(owner_world: WorldGame) -> void:
@@ -69,9 +87,16 @@ func setup(owner_world: WorldGame) -> void:
 	call_deferred("_connect_cutlass_raider")
 	if GameState.story_state.get_flag(&"medicine_choice", "") == "":
 		# Setup runs before World restores the saved position and helm.
-		if GameState.pending_node_save_data != null:
+		var checkpoint := GameState.pending_node_save_data
+		if checkpoint != null:
 			mission_stage = STAGE_MEET
 			wash_intro_shown = true
+			# A save on the starting beach skips the greeting, but the default
+			# view looks into the pier. Keep the reveal only at the spawn point.
+			var offset := checkpoint.player_position - world.player.global_position
+			if not checkpoint.player_aboard and Vector2(offset.x, offset.z).length() < 1.0:
+				_wreck_call = checkpoint.player_position
+				call_deferred("_turn_to_mara")
 		else:
 			call_deferred("_open_wash_intro")
 	else:
@@ -80,11 +105,12 @@ func setup(owner_world: WorldGame) -> void:
 	_emit_stage_changed()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	attack_warning_left = maxf(0.0, attack_warning_left - delta)
 	if not is_instance_valid(mara) or not world or not is_instance_valid(world.player):
 		return
 	var can_talk := mission_stage in [STAGE_WASH, STAGE_MEET, STAGE_RETURN] \
-		and world.player.global_position.distance_to(mara.global_position) <= TALK_RANGE
+		and _is_in_earshot()
 	mara.set_interaction_available(can_talk and not dialogue_open)
 	# Face the player when close so the rescuer beat reads correctly.
 	if can_talk or dialogue_open:
@@ -125,6 +151,12 @@ func _mentor_wants_interact() -> bool:
 ## He wakes further from Mara than she can be spoken to, and still hears her out.
 func _is_in_earshot() -> bool:
 	var at := world.player.global_position
+	# Only a captain who resumed the first checkpoint can answer Mara
+	# from the wreck. Her call ends when he leaves or answers it.
+	if _wreck_call.is_finite():
+		if at.distance_to(_wreck_call) <= TALK_RANGE and at.distance_to(mara.global_position) <= 8.5:
+			return true
+		_wreck_call = Vector3.INF
 	return at.distance_to(mara.global_position) <= TALK_RANGE or (dialogue_open and at.distance_to(_talk_began_at) <= TALK_RANGE)
 
 
@@ -157,7 +189,7 @@ func choose_medicine_path(is_good: bool) -> void:
 	if mission_stage != STAGE_MEET:
 		return
 	if is_good:
-		GameState.story_state.adjust_morality(25, "returned_wreck_medicine")
+		GameState.story_state.adjust_morality(25, "promised_the_medicine_to_the_dockworkers")
 		GameState.story_state.set_flag(&"medicine_choice", "dockworkers")
 	else:
 		GameState.story_state.adjust_morality(-25, "claimed_wreck_medicine")
@@ -184,7 +216,13 @@ func _start_scavenger_fight() -> void:
 			world.starter_enemy.mark_as_opening_attacker()
 	if is_instance_valid(world.starter_melee_enemy):
 		world.starter_melee_enemy.set_meta("contract_target", &"outlaw")
-	Events.toast_requested.emit("SCAVENGERS!", "Q weapons  •  LMB fire/block  •  RMB cutlass/whip  •  R reload")
+	var attacker := world.starter_enemy
+	if not is_instance_valid(attacker) or attacker.is_defeated:
+		attacker = world.starter_melee_enemy
+	if is_instance_valid(attacker) and not attacker.is_defeated:
+		world.player.camera_pivot.snap_to_target(attacker.global_position)
+		attack_warning_left = 3.2
+		Events.toast_requested.emit("SCAVENGERS!", "Gunner ahead  •  Take cover!" if attacker == world.starter_enemy else "Watch the blade ahead!")
 	_emit_stage_changed()
 	# The player may have beaten one or both before talking to Mara.
 	_connect_cutlass_raider()
@@ -310,7 +348,7 @@ func _open_wash_intro() -> void:
 	_ensure_castaway_blade()
 	speaker_name.text = "MARA VANE — PIRATE SURGEON & SALVAGER"
 	dialogue_body.text = "Breathe. You washed up half-drowned after the wreck. I dragged you past the surf before the tide took the rest of you.\n\nNo name. No crew. Only a broken compass and hands that still know a blade. Stay with me a moment."
-	choice_hint.text = "[Enter] Continue  •  E Talk"
+	choice_hint.hide()
 	choices.visible = false
 	continue_button.visible = true
 	continue_button.text = "I'm listening  [Enter]"
@@ -354,6 +392,7 @@ func _on_continue_pressed() -> void:
 
 
 func _open_opening_dialogue() -> void:
+	choice_hint.show()
 	speaker_name.text = "MARA VANE — PIRATE SURGEON & SALVAGER"
 	dialogue_body.text = "Those scavengers on the beach were stripping the wreck when I found you. They have a medicine chest that belongs to the dockworkers — or to whoever is bold enough to keep it.\n\nWhen we take it back, what happens to the chest?"
 	choice_hint.text = "Your choice shapes who you become. The scavengers will not leave quietly."
@@ -367,6 +406,7 @@ func _open_opening_dialogue() -> void:
 
 
 func _open_return_dialogue() -> void:
+	choice_hint.show()
 	var disposition := GameState.story_state.get_npc_disposition()
 	if disposition in [&"warm", &"devoted"]:
 		last_npc_reaction = "Maybe the sea spared the right soul after all. The dockworkers will live because of you."
@@ -396,6 +436,11 @@ func _open_return_dialogue() -> void:
 func _open_dialogue() -> void:
 	if not dialogue_open:
 		_talk_began_at = world.player.global_position
+		_wreck_call = Vector3.INF
+		var hud := world.get_node_or_null("AlphaHUD") as CanvasLayer
+		_restore_hud = hud != null and hud.visible
+		if _restore_hud:
+			hud.hide()
 	dialogue_open = true
 	dialog.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -403,6 +448,9 @@ func _open_dialogue() -> void:
 
 func _close_dialogue() -> void:
 	dialogue_open = false
+	if _restore_hud:
+		world.get_node("AlphaHUD").show()
+		_restore_hud = false
 	dialog.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if is_instance_valid(mara) and mara.has_method("set_walking"):

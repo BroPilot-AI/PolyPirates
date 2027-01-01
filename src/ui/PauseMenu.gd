@@ -60,13 +60,18 @@ func _autosave() -> String:
 	var keeper := get_parent().get_node_or_null("CheckpointKeeper") as CheckpointKeeper
 	if keeper != null and keeper.is_lost():
 		return ""
-	if keeper != null and not keeper.can_save():
-		return "Not saved in the middle of this: your last checkpoint stands. "
 	# SaveManager does not need to be in the tree for ResourceSaver I/O.
 	var manager := SaveManager.new()
-	var saved := manager.autosave(SaveManager.PAUSE_REASON)
+	var blocked := keeper != null and not keeper.can_save()
+	var saved := not blocked and manager.autosave(SaveManager.PAUSE_REASON)
+	var prior := not saved and manager.newest_slot_of_this_voyage() >= 0
 	manager.free()
-	return "Autosaved. " if saved else "The game could not be saved: your last checkpoint stands. "
+	if saved:
+		return "Autosaved."
+	var status := "Not saved." if blocked else "The game could not be saved."
+	if prior:
+		return status + " Check the last checkpoint before quitting."
+	return status + " No checkpoint for this voyage yet. Quitting will lose your progress."
 
 
 func close_menu() -> void:
@@ -222,7 +227,7 @@ func _quit_to_menu() -> void:
 
 func _refresh_root() -> void:
 	_title.text = "PAUSED"
-	_body.text = _save_note + "The archipelago waits. Adjust the helm, or return to the title chart."
+	_body.text = _save_note
 	_panel.show()
 	_resume_button.grab_focus()
 
@@ -237,12 +242,11 @@ func _build() -> void:
 	dim.color = Color(0.02, 0.04, 0.08, 0.72)
 	root.add_child(dim)
 	_panel = PanelContainer.new()
-	_panel.custom_minimum_size = Vector2(860, 280)
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	PirateTheme.apply(_panel)
 	root.add_child(_panel)
+	PirateTheme.fit_dialog(root, _panel, Vector2(980, 290))
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_top", 22)
@@ -260,14 +264,21 @@ func _build() -> void:
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_font_size_override("font_size", 18)
 	box.add_child(_body)
-	var choices := HBoxContainer.new()
-	choices.add_theme_constant_override("separation", 10)
+	var choices := HFlowContainer.new()
+	choices.add_theme_constant_override("h_separation", 10)
+	choices.add_theme_constant_override("v_separation", 10)
 	box.add_child(choices)
+	var previous: Button
 	for choice: Array in [["[1] Settings", _open_settings], ["[2] Resume", _resume],
 			["[3] Load Checkpoint", _open_autosaves], ["[4] How to Play", _open_how_to_play], ["[5] Quit to Title", _quit_to_menu]]:
 		var button := Button.new()
 		button.text = choice[0]
 		button.pressed.connect(choice[1])
 		choices.add_child(button)
+		# Left and right follow the numbered sequence even across a line break.
+		if previous != null:
+			previous.focus_neighbor_right = previous.get_path_to(button)
+			button.focus_neighbor_left = button.get_path_to(previous)
+		previous = button
 		if choice[1] == _resume:
 			_resume_button = button

@@ -156,7 +156,7 @@ func _draw() -> void:
 	if world == null:
 		return
 	# One dark backdrop + one gold hairline. No stacked Kenney panel/inset frames.
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.035, 0.055, 0.7))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.015, 0.035, 0.055, 0.94))
 	# Square, like the sea it shows.
 	var side := minf(size.x - MAP_MARGIN.x * 2.0, size.y - MAP_MARGIN.y * 2.0)
 	_map_rect = Rect2((size - Vector2.ONE * side) * 0.5, Vector2.ONE * side)
@@ -167,8 +167,8 @@ func _draw() -> void:
 	_draw_cover()
 	draw_rect(_map_rect, Color(0.86, 0.7, 0.32, 0.9), false, 2.0)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(_map_rect.position.x + 8.0, _map_rect.position.y + 28.0), "ARCHIPELAGO CHART", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Color(1.0, 0.79, 0.3))
-	draw_multiline_string(font, Vector2(_map_rect.position.x, _map_rect.end.y + 24.0), tr(hint()), HORIZONTAL_ALIGNMENT_LEFT, side, HINT_SIZE, -1, Color(0.78, 0.86, 0.88))
+	draw_string(font, Vector2(0, _map_rect.position.y - 18), "ARCHIPELAGO CHART", HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color(1.0, 0.79, 0.3))
+	draw_multiline_string(font, Vector2(24, _map_rect.end.y + 24.0), tr(hint()), HORIZONTAL_ALIGNMENT_CENTER, size.x - 48, HINT_SIZE, -1, Color(0.78, 0.86, 0.88))
 
 	# Discovered minor sites only — never show fog-hidden texture.
 	if world.minor_site_director and world.minor_site_director.has_method("get_discovered_ids"):
@@ -283,7 +283,13 @@ func _legend_key_name() -> String:
 
 
 func hint() -> String:
-	return "%s / ESC close  •  %s legend%s" % [SettingsService.get_binding_text(&"toggle_map"), _legend_key_name(), "  •  you  •  ⚓ fish  •  ◦ minor  •  ▣ fort  •  colored rings = owner  •  X treasure  •  gold diamond = your goal" if legend_visible else ""]
+	var keys := "%s / ESC close  •  %s legend" % [SettingsService.get_binding_text(&"toggle_map"), _legend_key_name()]
+	if not legend_visible:
+		return keys
+	var marks := "  •  you  •  gold diamond = your goal"
+	if world and world.coastal_director and not world.coastal_director.targets().is_empty():
+		marks += "  •  turquoise ring = sea lead"
+	return keys + marks + "  •  ⚓ fish  •  ◦ minor  •  ▣ fort  •  island rings = owner  •  X treasure"
 
 
 func _draw_land() -> void:
@@ -332,6 +338,8 @@ func _position_is_discovered(position: Vector3) -> bool:
 
 func _draw_compass_rose(font: Font) -> void:
 	var center := _map_rect.position + Vector2(58.0, 92.0)
+	if _map_rect.size.x < 350 and _map_rect.position.x >= 110:
+		center = Vector2(_map_rect.position.x - 68, _map_rect.get_center().y)
 	draw_circle(center, 36.0, Color(0.02, 0.08, 0.1, 0.7))
 	draw_circle(center, 36.0, Color(0.8, 0.67, 0.38), false, 2.0)
 	draw_line(center + Vector2(0.0, 24.0), center + Vector2(0.0, -25.0), Color.WHITE, 2.0)

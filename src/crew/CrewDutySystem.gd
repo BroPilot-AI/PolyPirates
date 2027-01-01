@@ -764,22 +764,22 @@ func _build_management_ui() -> void:
 	management_layer.visible = false
 	add_child(management_layer)
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.008, 0.02, 0.03, 0.62)
+	backdrop.color = Color(0.008, 0.02, 0.03, 0.89)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	management_layer.add_child(backdrop)
-	var center := CenterContainer.new()
+	var center := Control.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	management_layer.add_child(center)
 	management_panel = PanelContainer.new()
-	management_panel.custom_minimum_size = Vector2(820.0, 570.0)
 	management_panel.visible = false
 	PirateTheme.apply(management_panel)
 	center.add_child(management_panel)
+	PirateTheme.fit_dialog(center, management_panel, Vector2(820, 570))
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_top", 8)
 	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_bottom", 22)
+	margin.add_theme_constant_override("margin_bottom", 8)
 	management_panel.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
@@ -793,7 +793,14 @@ func _build_management_ui() -> void:
 	hint.text = "Assign duties by aptitude, treat injuries, and keep faith with wages."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
+	var fit := func() -> void:
+		hint.visible = center.size.y >= 500
+		title.add_theme_font_size_override("font_size", 22 if center.size.y < 500 else 28)
+		column.add_theme_constant_override("separation", 5 if center.size.y < 500 else 10)
+	center.resized.connect(fit)
+	fit.call()
 	_management_quarrel = Button.new()
+	_management_quarrel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_management_quarrel.pressed.connect(hear_quarrel)
 	column.add_child(_management_quarrel)
 	_management_scroll = ScrollContainer.new()
@@ -840,6 +847,7 @@ func _refresh_management_ui() -> void:
 	var focus: Button = held if held == _management_close or (held == _management_quarrel and quarrel != &"") or (held == _management_pay and arrears > 0 and not _management_pay.disabled) else null
 	if recruited.is_empty():
 		var empty := Label.new()
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.text = "No named officers recruited. Tortuga's crew board carries personal notices."
 		management_list.add_child(empty)
 	for recruit_id in recruited:
@@ -850,7 +858,9 @@ func _refresh_management_ui() -> void:
 		var loyalty := int(GameState.story_state.get_flag(StringName("crew_%s_loyalty" % recruit_id), 50))
 		var condition := get_loyalty_condition(loyalty, is_injured(recruit_id), arrears)
 		var info := Label.new()
-		info.custom_minimum_size = Vector2(430.0, 64.0)
+		info.custom_minimum_size = Vector2(0.0, 64.0)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		info.text = "%s — %s\nLoyalty %d/100 • Wage %dG • %s" % [String(entry.name), String(DUTY_NAMES.get(get_assignment(recruit_id), "Unassigned")), loyalty, int(entry.wage), String(condition).replace("_", " ").capitalize()]
 		row.add_child(info)
 		var assign := Button.new()

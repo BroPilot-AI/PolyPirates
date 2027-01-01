@@ -68,6 +68,13 @@ func _on_node_added(node: Node) -> void:
 func tidy(camera: Camera3D) -> void:
 	if not camera:
 		return
+	var world := get_parent() as WorldGame
+	if world and ((world.coastal_director and world.coastal_director.dialogue_open) \
+			or (world.story_director and world.story_director.attack_warning_left > 0.0)):
+		for label in _labels:
+			if is_instance_valid(label):
+				label.layers = 0
+		return
 	# Reject out-of-range text before calculating font metrics and overlap.
 	var candidates: Array[Label3D] = []
 	for label in _candidates(camera):
@@ -88,7 +95,7 @@ func tidy(camera: Camera3D) -> void:
 			panel = _panel_over(rect)
 		var hidden := panel != null or _is_doubled(label, shown_prompts) \
 			or shown_rects.any(func(other: Rect2) -> bool: return other.intersects(rect)) \
-			or _is_behind_a_wall(label, camera)
+			or _is_behind_a_wall(label, camera, rect)
 		label.layers = 0 if hidden else LABEL_LAYER
 		if hidden:
 			continue
@@ -214,11 +221,21 @@ func _move_below(label: Label3D, rect: Rect2, panel: Control) -> Rect2:
 
 
 ## Prompts are left alone: they only show within reach.
-func _is_behind_a_wall(label: Label3D, camera: Camera3D) -> bool:
+func _is_behind_a_wall(label: Label3D, camera: Camera3D, rect: Rect2) -> bool:
 	if is_prompt(label.text):
 		return false
 	var ray := PhysicsRayQueryParameters3D.create(camera.global_position, label.global_position, VisibleSolids.CAMERA_LAYER)
-	return not camera.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+	var space := camera.get_world_3d().direct_space_state
+	if not space.intersect_ray(ray).is_empty():
+		return true
+	# A narrow pier post can clip a word while leaving the central ray clear.
+	var depth := -camera.to_local(label.global_position).z
+	for side in [-0.44, 0.44]:
+		var pixel := rect.get_center() + Vector2(rect.size.x * side, 0)
+		ray.to = camera.project_position(pixel, depth)
+		if not space.intersect_ray(ray).is_empty():
+			return true
+	return false
 
 
 ## A prompt beside a shown prompt, or a name that a prompt beside it already gives.

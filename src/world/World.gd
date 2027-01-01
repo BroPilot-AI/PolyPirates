@@ -137,6 +137,8 @@ var minor_landing_director: Node
 var pause_menu: Node
 var ocean: Ocean
 var islands: Dictionary = {}
+# Remember the actors hidden on entry. No scene-wide search on surfacing.
+var _submerged_actors: Array[Node3D] = []
 var player: Player
 var player_ship: Ship
 var player_aboard: bool = false
@@ -2585,22 +2587,24 @@ func set_surface_detail_visible(enabled: bool) -> void:
 				if not surface_detail.has_meta("SurfaceDetailHidden"):
 					surface_detail.set_meta("SurfaceDetailHidden", not surface_detail.visible)
 				surface_detail.visible = false
-	# Story casts and land enemies are commonly parented directly to World by
-	# their directors, so they need a separate streaming pass from island Content.
+	if enabled:
+		for actor in _submerged_actors:
+			if is_instance_valid(actor) and actor.has_meta("SurfaceActorHidden"):
+				actor.visible = not bool(actor.get_meta("SurfaceActorHidden"))
+				actor.remove_meta("SurfaceActorHidden")
+		_submerged_actors.clear()
+		return
+
+	# Directors also spawn actors outside the streamed island content.
 	for actor_type in ["StoryNPC", "CombatPirate", "BossEnemy"]:
 		for actor in find_children("*", actor_type, true, false):
 			if actor == player or not actor is Node3D:
 				continue
 			var surface_actor := actor as Node3D
-			if enabled:
-				if not actor.has_meta("SurfaceActorHidden"):
-					continue
-				surface_actor.visible = not bool(actor.get_meta("SurfaceActorHidden", false))
-				actor.remove_meta("SurfaceActorHidden")
-			else:
-				if not actor.has_meta("SurfaceActorHidden"):
-					actor.set_meta("SurfaceActorHidden", not surface_actor.visible)
-				surface_actor.visible = false
+			if not surface_actor.has_meta("SurfaceActorHidden"):
+				surface_actor.set_meta("SurfaceActorHidden", not surface_actor.visible)
+				_submerged_actors.append(surface_actor)
+			surface_actor.visible = false
 
 
 func get_nearby_fishing_activity() -> FishingActivity:

@@ -104,6 +104,8 @@ func update_body_visibility(player: Node3D, camera_distance: float) -> void:
 
 
 func add_shake(strength: float = 0.12, duration: float = 0.18) -> void:
+	if not GameSettings.camera_shake:
+		return
 	_shake_strength = maxf(_shake_strength, strength)
 	_shake_time = maxf(_shake_time, duration)
 	_shake_duration = maxf(duration, 0.05)
@@ -149,6 +151,8 @@ func _tick_cinematic_focus(delta: float) -> void:
 
 
 func _tick_shake(delta: float) -> Vector3:
+	if not GameSettings.camera_shake:
+		_shake_time = 0.0
 	if _shake_time <= 0.0:
 		_shake_strength = 0.0
 		return Vector3.ZERO

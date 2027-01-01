@@ -283,6 +283,11 @@ func set_invert_y(on: bool) -> void:
 	GameSettings.save_settings()
 
 
+func set_camera_shake(on: bool) -> void:
+	GameSettings.camera_shake = on
+	GameSettings.save_settings()
+
+
 # --- key rebinding ---
 
 func get_rebindable_actions() -> Array[StringName]:

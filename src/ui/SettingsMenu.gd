@@ -33,6 +33,7 @@ var _fps_option: OptionButton
 var _sensitivity_slider: HSlider
 var _sensitivity_value_label: Label
 var _invert_check: CheckButton
+var _shake_check: CheckButton
 var _bus_value_labels: Dictionary = {}
 var _binding_buttons: Dictionary = {}
 
@@ -113,7 +114,8 @@ func _select_tab(tab_id: StringName) -> void:
 	_audio_page.visible = tab_id == &"audio"
 	_controls_page.visible = tab_id == &"controls"
 	for tab_key in _tab_buttons:
-		(_tab_buttons[tab_key] as Button).disabled = tab_key == tab_id
+		(_tab_buttons[tab_key] as Button).set_pressed_no_signal(tab_key == tab_id)
+	(_tab_buttons[tab_id] as Button).grab_focus()
 
 
 func _refresh_all() -> void:
@@ -169,6 +171,7 @@ func _refresh_controls_page() -> void:
 	_sensitivity_slider.set_value_no_signal(SettingsService.get_look_sensitivity())
 	_sensitivity_value_label.text = "%.0f%%" % (SettingsService.get_look_sensitivity() * 100.0)
 	_invert_check.set_pressed_no_signal(SettingsService.get_invert_y())
+	_shake_check.set_pressed_no_signal(GameSettings.camera_shake)
 	var bindings_box := _controls_page.get_node("BindingsBox") as VBoxContainer
 	for action in SettingsService.get_rebindable_actions():
 		var pad := KeyNames.pad_text([action])
@@ -254,15 +257,9 @@ func _build() -> void:
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.offset_left = 160.0
-	panel.offset_top = 70.0
-	panel.offset_right = -160.0
-	panel.offset_bottom = -70.0
 	root.add_child(panel)
 
 	var margin := MarginContainer.new()
-	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
-		margin.add_theme_constant_override("margin_%s" % _side_name(side), 26)
 	panel.add_child(margin)
 
 	var column := VBoxContainer.new()
@@ -283,6 +280,9 @@ func _build() -> void:
 	for tab_id in TABS:
 		var button := Button.new()
 		button.text = TAB_LABELS[tab_id]
+		button.toggle_mode = true
+		button.add_theme_color_override("font_pressed_color", PirateTheme.INK)
+		button.add_theme_color_override("font_hover_pressed_color", PirateTheme.INK)
 		button.custom_minimum_size = Vector2(170.0, 44.0)
 		button.pressed.connect(_select_tab.bind(tab_id))
 		tabs.add_child(button)
@@ -312,6 +312,19 @@ func _build() -> void:
 	hint.add_theme_font_size_override("font_size", 15)
 	hint.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
 	column.add_child(hint)
+	var fit := func() -> void:
+		var compact := root.size.y <= 480 or root.size.x < 900
+		var edge := clampf((root.size.x - 750.0) * 0.5, 8.0, 160.0)
+		panel.offset_left = edge
+		panel.offset_right = -edge
+		panel.offset_top = 8.0 if compact else 70.0
+		panel.offset_bottom = -panel.offset_top
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			margin.add_theme_constant_override("margin_%s" % _side_name(side), 8 if compact else 26)
+		column.add_theme_constant_override("separation", 6 if compact else 12)
+		title.visible = root.size.y > 400
+	root.resized.connect(fit)
+	fit.call()
 
 
 func _build_display_page() -> VBoxContainer:
@@ -389,9 +402,19 @@ func _build_controls_page() -> VBoxContainer:
 	_invert_check = CheckButton.new()
 	_invert_check.text = "Invert Look Y"
 	_invert_check.toggled.connect(_on_invert_toggled)
-	page.add_child(_invert_check)
+	var toggles := HBoxContainer.new()
+	page.add_child(toggles)
+	_invert_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toggles.add_child(_invert_check)
+	_shake_check = CheckButton.new()
+	_shake_check.name = "CameraShake"
+	_shake_check.text = "Camera shake"
+	_shake_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shake_check.toggled.connect(SettingsService.set_camera_shake)
+	toggles.add_child(_shake_check)
 
 	var bindings_label := Label.new()
+	bindings_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bindings_label.text = "Key or mouse / Gamepad    •    Select and press an input • occupied controls swap"
 	bindings_label.add_theme_color_override("font_color", PirateTheme.GOLD)
 	page.add_child(bindings_label)
