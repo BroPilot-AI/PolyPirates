@@ -37,6 +37,7 @@ var deck := Node3D.new()
 var beach := Node3D.new()
 var depths := Node3D.new()
 var compass := Node3D.new()
+var crystal := ShaderMaterial.new()
 var mast: Node3D
 var needle: AnimationPlayer
 var lightning := Node3D.new()
@@ -89,6 +90,12 @@ func _ready() -> void:
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var model := COMPASS.instantiate()
 	compass.add_child(model)
+	var cover := preload("res://Assets/models/props/CompassCrystal.glb").instantiate()
+	compass.add_child(cover)
+	var glass := cover.find_child("Crystal", true, false) as MeshInstance3D
+	crystal.shader = preload("res://src/cinematic/CompassCrystal.gdshader")
+	glass.material_override = crystal
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	needle = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	needle.play("Needle")
 	needle.pause()
@@ -381,6 +388,8 @@ func compose(t: float) -> void:
 	beach.visible = land
 	sea.visible = storm.visible or land
 	compass.visible = close or under or land
+	# Sample the damage from the shot clock so replay and seeking agree.
+	crystal.set_shader_parameter(&"damaged", under or land)
 	for material in [sky_mat,sea_mat]:
 		material.set_shader_parameter("phase",t)
 		material.set_shader_parameter("flash",flash)
