@@ -217,6 +217,8 @@ func _physics_process(delta: float) -> void:
 			if animation_player:
 				animation_player.speed_scale = 1.0
 			_play("idle" if _loader and _loader.is_loading() else "pistol_idle", 0.12)
+			if not is_mid_blow(animation_player):
+				WeaponGrip.sight(cutlass, target.global_position + Vector3.UP * 1.1)
 			if _shot_timer <= 0.0:
 				_fire_musket(target)
 				_shot_timer = shot_cooldown

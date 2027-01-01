@@ -68,8 +68,13 @@ func _on_node_added(node: Node) -> void:
 func tidy(camera: Camera3D) -> void:
 	if not camera:
 		return
-	var candidates := _candidates(camera)
-	for label in candidates:
+	# Reject out-of-range text before calculating font metrics and overlap.
+	var candidates: Array[Label3D] = []
+	for label in _candidates(camera):
+		if _is_too_far(label, camera):
+			label.layers = 0
+			continue
+		candidates.append(label)
 		_resize(label, camera)
 		_sharpen(label)
 	var shown_rects: Array[Rect2] = []
@@ -81,7 +86,7 @@ func tidy(camera: Camera3D) -> void:
 		while panel and is_prompt(label.text):
 			rect = _move_below(label, rect, panel)
 			panel = _panel_over(rect)
-		var hidden := panel != null or _is_too_far(label, camera) or _is_doubled(label, shown_prompts) \
+		var hidden := panel != null or _is_doubled(label, shown_prompts) \
 			or shown_rects.any(func(other: Rect2) -> bool: return other.intersects(rect)) \
 			or _is_behind_a_wall(label, camera)
 		label.layers = 0 if hidden else LABEL_LAYER
@@ -189,6 +194,9 @@ func _is_too_far(label: Label3D, camera: Camera3D) -> bool:
 		return camera.global_position.distance_to(label.global_position) > FAR_RANGE
 	if not is_prompt(label.text):
 		return camera.global_position.distance_to(label.global_position) > NAME_RANGE
+	# A detached view must not show a prompt back on the captain's shore.
+	if camera.global_position.distance_to(label.global_position) > PROMPT_RANGE + NAME_RANGE:
+		return true
 	return is_instance_valid(captain) and captain.global_position.distance_to(label.global_position) > PROMPT_RANGE
 
 

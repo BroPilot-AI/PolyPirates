@@ -1,7 +1,7 @@
 class_name MarketStallCatalog
 extends RefCounted
 
-## Physical market rows. Prices reuse PortUI multipliers so Sallie / charter /
+## Physical market rows. Prices reuse PortEconomy multipliers so Sallie / charter /
 ## monopoly / war ownership all hit the street stalls.
 
 const INTERACT_RANGE := 4.0
@@ -106,7 +106,7 @@ static func list_price(item_id: String, island_id: StringName) -> int:
 		var owner: StringName = GameState.campaign_state.get_island_owner(island_id)
 		if owner != &"" and owner != &"neutral":
 			fort_mult *= float(WarCatalog.port_price_multiplier_for_owner(owner))
-	var port := PortUI.calculate_supply_price(base, sallie, faction, charter, monopoly, fort_mult)
+	var port := PortEconomy.calculate_supply_price(base, sallie, faction, charter, monopoly, fort_mult)
 	var price := roundi(float(port) * _mult(BUY_MULT, island_id, item_id, 1.0))
 	# Favours stack, so without a floor a port could buy goods back for more than it asked.
 	price = roundi(price * Ledger.factor(island_id, item_id))
@@ -121,7 +121,7 @@ static func sell_price(item_id: String, island_id: StringName, stock_delta := 0)
 	var smuggler := bool(flags.get(&"smuggler_manifest_market", false))
 	var monopoly := bool(flags.get(&"merchant_compact_monopoly", false)) \
 		or bool(flags.get(&"merchant_monopoly", false))
-	var revenue := PortUI.calculate_sale_revenue(
+	var revenue := PortEconomy.calculate_sale_revenue(
 		maxi(int(float(base) * _mult(SELL_MULT, island_id, item_id, 0.6)), 1),
 		smuggler,
 		monopoly,
@@ -227,7 +227,7 @@ static func sell_one_trade_good(island_id: StringName = &"", requested := "") ->
 static func _legacy_sell(item_id: String) -> int:
 	var data: Dictionary = ItemDatabase.get_item(item_id)
 	var base := int(data.get("base_price", data.get("value", 1)))
-	return PortUI.calculate_sale_revenue(
+	return PortEconomy.calculate_sale_revenue(
 		maxi(int(float(base) * 0.6), 1),
 		bool(GameState.story_state.get_flag(&"smuggler_manifest_market", false)),
 		bool(GameState.story_state.get_flag(&"merchant_monopoly", false)),

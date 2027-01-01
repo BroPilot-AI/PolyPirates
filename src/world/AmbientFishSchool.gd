@@ -19,6 +19,10 @@ const SWIM_ANIMATION := &"Swim"
 @export_range(0.02, 0.5, 0.01) var fish_scale: float = 0.11
 @export var random_seed: int = 73013
 
+const FISH_RANGE := 38.0
+const FADE_MARGIN := 6.0
+var _swimmers: Array[AnimationPlayer] = []
+var _resting := false
 var fish_members: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -29,7 +33,21 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	simulate_school(delta)
+	# Only decorative swimming sleeps. Fishing still sees the same members.
+	# Include the whole patrol volume and the fade so a camera cut wakes
+	# the entire school before the closest fish can come into view.
+	var camera := get_viewport().get_camera_3d()
+	var axes := global_basis.get_scale().abs()
+	var radius := Vector2(patrol_radius, maxf(maximum_depth, near_surface_maximum_depth)).length() * axes[axes.max_axis_index()]
+	var reach := FISH_RANGE + FADE_MARGIN + radius + 3.0
+	var rest := camera != null and global_position.distance_squared_to(camera.global_position) > reach * reach
+	if rest != _resting:
+		_resting = rest
+		for swimmer in _swimmers:
+			if is_instance_valid(swimmer):
+				swimmer.active = not rest
+	if not rest:
+		simulate_school(delta)
 
 
 func spawn_school() -> void:
@@ -37,6 +55,8 @@ func spawn_school() -> void:
 		if is_instance_valid(existing):
 			existing.queue_free()
 	fish_members.clear()
+	_swimmers.clear()
+	_resting = false
 
 	var near_surface_count := maxi(1, roundi(fish_count * near_surface_fraction))
 	for index in fish_count:
@@ -67,7 +87,16 @@ func spawn_school() -> void:
 		model.scale = Vector3.ONE * fish_scale
 		model.rotation.y = PI * 0.5
 		member.add_child(model)
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			part.visibility_range_end = FISH_RANGE
+			part.visibility_range_end_margin = FADE_MARGIN
+			part.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			# Small fish casting onto the seabed look suspended in air.
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		play_swim_animation(model, _rng.randf())
+		var swimmer := _find_animation_player(model)
+		if swimmer:
+			_swimmers.append(swimmer)
 		_update_facing(member)
 		fish_members.append(member)
 

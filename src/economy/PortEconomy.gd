@@ -1,52 +1,22 @@
-class_name PortEconomy extends Node
+class_name PortEconomy extends RefCounted
 
-@export var port_id: String = ""
-@export var buy_price_modifiers: Dictionary = {}
-@export var sell_price_modifiers: Dictionary = {}
-
-var stock: Dictionary = {}
-
-
-func _ready() -> void:
-	_init_stock()
-
-
-func _init_stock() -> void:
-	var trade_items: Array[String] = ItemDatabase.get_items_by_type("trade")
-	for item_id in trade_items:
-		var item_data: Dictionary = ItemDatabase.get_item(item_id)
-		if item_data.get("base_price", 0) > 0:
-			stock[item_id] = randi_range(10, 50)
+## Shared port modifiers. MarketStallCatalog handles stock, trade and regional prices.
+static func calculate_supply_price(base_price: int, has_sallie_favor: bool, has_faction_favor: bool = false, has_open_charter: bool = false, has_merchant_monopoly: bool = false, fort_price_mult: float = 1.0) -> int:
+	var multiplier := 1.0
+	if has_sallie_favor:
+		multiplier *= 0.85
+	if has_faction_favor:
+		multiplier *= 0.90
+	if has_open_charter:
+		multiplier *= 0.90
+	if has_merchant_monopoly:
+		multiplier *= 1.10
+	multiplier *= fort_price_mult
+	return roundi(float(maxi(base_price, 0)) * multiplier)
 
 
-func get_buy_price(item_id: String) -> int:
-	var item_data: Dictionary = ItemDatabase.get_item(item_id)
-	var base: int = item_data.get("base_price", 10)
-	var modifier: float = buy_price_modifiers.get(item_id, 1.0) as float
-	var variance: int = randi_range(-2, 2)
-	return maxi(int(base * modifier) + variance, 1)
-
-
-func get_sell_price(item_id: String) -> int:
-	var item_data: Dictionary = ItemDatabase.get_item(item_id)
-	var base: int = item_data.get("base_price", 10)
-	var modifier: float = sell_price_modifiers.get(item_id, 1.0) as float
-	return maxi(int(base * modifier * 0.6), 1)
-
-
-func buy(item_id: String, quantity: int) -> int:
-	var current: int = stock.get(item_id, 0)
-	if current < quantity:
-		return -1
-	stock[item_id] = current - quantity
-	return get_buy_price(item_id) * quantity
-
-
-func sell(item_id: String, quantity: int) -> int:
-	var current: int = stock.get(item_id, 0)
-	stock[item_id] = current + quantity
-	return get_sell_price(item_id) * quantity
-
-
-func restock() -> void:
-	_init_stock()
+static func calculate_sale_revenue(base_revenue: int, has_smuggler_market: bool, has_merchant_monopoly: bool = false) -> int:
+	var multiplier := 1.25 if has_smuggler_market else 1.0
+	if has_merchant_monopoly:
+		multiplier *= 1.15
+	return roundi(float(maxi(base_revenue, 0)) * multiplier)

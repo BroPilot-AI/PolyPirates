@@ -2,6 +2,10 @@ extends SkeletonModifier3D
 ## Adapt a flat-ground pose to the surface below each shoe. The body origin,
 ## combat collision and animation resources stay where their owners put them.
 
+# Fade only the cosmetic shoe correction. Keep the authored pose and all
+# collision, navigation and combat updates running beyond the detailed range.
+const FULL_FIT_DISTANCE := 12.0
+const END_FIT_DISTANCE := 18.0
 const MAX_DROP := 0.28
 const DROP_FADE := 0.2
 const SOLE_PAD := 0.008
@@ -45,6 +49,7 @@ var _terrain_origin: Vector3
 var _pelvis: int
 var _left: int
 var _right: int
+var _leg_bones: Array[int] = []
 var _boot := BOOT
 var _shoe_on_step := false
 var _easing := false
@@ -72,6 +77,13 @@ func attach(person: Node3D, land: Island, map) -> void:
 			for part: String in BOOTS:
 				if part in model.name:
 					_boot = BOOTS[part]
+	for ball in [_left, _right]:
+		var joint := rig.get_bone_parent(ball)
+		for depth in 3: # ankle, knee, thigh
+			if joint < 0 or joint == _pelvis:
+				break
+			_leg_bones.append(joint)
+			joint = rig.get_bone_parent(joint)
 	name = "FootPlacement"
 	actor = person
 	island = land
@@ -88,6 +100,35 @@ func _process_modification_with_delta(delta: float) -> void:
 	if not rig.is_visible_in_tree():
 		return
 	var origin := actor.global_position
+	var weight := 1.0
+	var camera := get_viewport().get_camera_3d()
+	if camera and camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		var distance := origin.distance_to(camera.global_position)
+		if distance >= END_FIT_DISTANCE:
+			# Re-enter with fresh contacts even when only the camera moved.
+			if _last_origin != Vector3.INF:
+				_last_origin = Vector3.INF
+				_last_toe.clear()
+				_easing = false
+			return
+		weight = 1.0 - smoothstep(FULL_FIT_DISTANCE, END_FIT_DISTANCE, distance)
+	if weight >= 1.0:
+		_fit_pose(rig, origin, delta)
+		return
+	# Slope pitch and knee bias can change rotation even at zero lift.
+	# Blend the complete solution with this frame's animated pose.
+	var pelvis := rig.get_bone_pose_position(_pelvis)
+	var rotations: Array[Quaternion] = []
+	for bone in _leg_bones:
+		rotations.append(rig.get_bone_pose_rotation(bone))
+	_fit_pose(rig, origin, delta)
+	rig.set_bone_pose_position(_pelvis, pelvis.lerp(rig.get_bone_pose_position(_pelvis), weight))
+	for i in _leg_bones.size():
+		var bone := _leg_bones[i]
+		rig.set_bone_pose_rotation(bone, rotations[i].slerp(rig.get_bone_pose_rotation(bone), weight))
+
+
+func _fit_pose(rig: Skeleton3D, origin: Vector3, delta: float) -> void:
 	var hip := rig.global_transform * rig.get_bone_global_pose(_pelvis).origin
 	if hip.y - origin.y < 0.58:
 		return

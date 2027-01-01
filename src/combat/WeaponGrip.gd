@@ -198,8 +198,48 @@ static func _is_below(skeleton: Skeleton3D, bone: int, ancestor: int) -> bool:
 	return parent >= 0
 
 
+## NPCs refresh the target only while holding their firing stance. Aim the
+## dominant hand before placing the support hand. Include the first fire
+## pose, then allow recoil and reload to take over.
+var _aim_frame := -2
+var _aim_point := Vector3.ZERO
+var _aim_gun: Node3D
+
+
+static func sight(gun: Node3D, point: Vector3) -> void:
+	if not is_instance_valid(gun) or not gun.get_parent() is BoneAttachment3D:
+		return
+	var grip := gun.get_parent().get_parent().get_node_or_null(NODE_NAME)
+	if grip:
+		grip._aim_frame = Engine.get_physics_frames()
+		grip._aim_point = point
+		grip._aim_gun = gun
+
+
+func _sight_barrel(skeleton: Skeleton3D) -> void:
+	if Engine.get_physics_frames() - _aim_frame > 1 or reloading or not is_instance_valid(_aim_gun):
+		return
+	if not _animations or not _animations.active:
+		return
+	if _animations.assigned_animation not in [&"pistol_idle", &"rifle_aim", &"pistol_fire", &"rifle_fire"]:
+		return
+	var hand := skeleton.find_bone(HAND_BONE)
+	if hand < 0:
+		return
+	var pose := skeleton.get_bone_global_pose(hand) * _aim_gun.transform
+	var forward := pose.basis.z.normalized()
+	var toward := (skeleton.to_local(_aim_point) - pose.origin).normalized()
+	# Limit wrist travel when the torso has yet to turn into the shot.
+	if forward.dot(toward) > 0.0:
+		var angle := forward.angle_to(toward)
+		if angle > 0.001:
+			var weight := minf(1.0, deg_to_rad(16.0) / angle)
+			_swing(skeleton, hand, forward, forward.slerp(toward, weight))
+
+
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
+	_sight_barrel(skeleton)
 	_aim_off_hand(skeleton, delta)
 	_support_long_gun(skeleton, delta)
 	for hand: StringName in _fists:

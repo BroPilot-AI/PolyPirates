@@ -164,7 +164,21 @@ func _scatter_grass_layers(parent: Node) -> void:
 		if source.mesh == null:
 			continue
 		var slopes: Array[Vector2] = variant_slopes[variant]
-		add_grass_layer(parent, "GrassLayer_%d" % variant, source.mesh, source.mesh_transform, transforms, slopes)
+		# MultiMesh culls the whole AABB. Keep every tuft and its slope in
+		# one patch so placement and later trimming use the same indices.
+		var cells := {}
+		for i in transforms.size():
+			var at := transforms[i].origin
+			var cell := Vector2i(floori(at.x / 32.0), floori(at.z / 32.0))
+			cells.get_or_add(cell, []).append(i)
+		for cell: Vector2i in cells:
+			var patch: Array[Transform3D] = []
+			var gradients: Array[Vector2] = []
+			for index: int in cells[cell]:
+				patch.append(transforms[index])
+				gradients.append(slopes[index])
+			var label := "GrassLayer_%d_%d_%d" % [variant, cell.x, cell.y]
+			add_grass_layer(parent, label, source.mesh, source.mesh_transform, patch, gradients)
 
 
 func add_grass_layer(
@@ -183,8 +197,8 @@ func add_grass_layer(
 	# Null for a non-StandardMaterial3D surface: that layer then stays static.
 	layer.material_override = _sway_material_for(mesh)
 	layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	layer.visibility_range_end = 240.0
-	layer.visibility_range_end_margin = 30.0
+	layer.visibility_range_end = 64.0
+	layer.visibility_range_end_margin = 12.0
 	layer.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	parent.add_child(layer)
 	grass_layers.append({"layer": layer, "transforms": transforms, "slopes": slopes, "mesh_transform": mesh_transform})
@@ -496,6 +510,14 @@ func _scatter_instances(
 			var sway := _sway_twin(plant_mesh.get_active_material(0) as StandardMaterial3D) if plant_mesh else null
 			if sway:
 				plant_mesh.set_surface_override_material(0, sway)
+		# Low leaf litter has no navigational silhouette. Leave trunks,
+		# harvestables and collision-bearing scenery at their authored range.
+		if no_collision and ("Fern" in scene_file or "GroundLeaves" in scene_file or "Flowers" in scene_file):
+			var detail := _find_mesh_instance(instance)
+			if detail:
+				detail.visibility_range_end = 60.0
+				detail.visibility_range_end_margin = 9.0
+				detail.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		parent.add_child(instance)
 		remember(instance, scene_file)
 		if island:

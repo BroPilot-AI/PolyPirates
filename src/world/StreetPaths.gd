@@ -111,7 +111,11 @@ func _bake(island: Island, centre: Vector3) -> void:
 	var half := Vector3(HALF_WIDTH, HALF_HEIGHT, HALF_WIDTH)
 	# Level ground lying exactly between two layers of cells comes out cracked, so
 	# the box is set half a layer off the round heights that towns are built on.
+	# Keep overlapping patches on the same island grid. Sub-cell shifts
+	# can collapse narrow street corners into duplicated navigation edges.
 	var middle := island.to_local(centre)
+	middle.x = snappedf(middle.x, CELL_SIZE)
+	middle.z = snappedf(middle.z, CELL_SIZE)
 	middle.y = snappedf(middle.y, 1.0) + CELL_HEIGHT * 0.5
 	mesh.filter_baking_aabb = AABB(middle - half, half * 2.0)
 	var source := NavigationMeshSourceGeometryData3D.new()

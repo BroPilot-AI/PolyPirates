@@ -643,6 +643,9 @@ func revive() -> void:
 
 
 func heal(amount: int) -> void:
+	# Payroll and meal events continue while the captain is down.
+	if _is_dead:
+		return
 	stats.heal(amount)
 	Events.player_healed.emit(amount)
 

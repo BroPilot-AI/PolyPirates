@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwighgbx5lnix"
-path="res://.godot/imported/treasure_chest_treasure_chest_orm.png-ac613f6c2ca8ee4ad70268a910f65ed0.ctex"
+uid="uid://ce6x8oixe0x8i"
+path="res://.godot/imported/submerged_net_floats_submerged_net_floats_emit.png-84e1cde4da44297168d662a004d74ce1.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "06401ccda56a95f075781d588d2f61e7"
+"md5": "7b130834d6e7440635790243235c7af1"
 }
 
 [deps]
 
-source_file="res://Assets/models/props/treasure_chest_treasure_chest_orm.png"
-dest_files=["res://.godot/imported/treasure_chest_treasure_chest_orm.png-ac613f6c2ca8ee4ad70268a910f65ed0.ctex"]
+source_file="res://Assets/models/props/submerged_net_floats_submerged_net_floats_emit.png"
+dest_files=["res://.godot/imported/submerged_net_floats_submerged_net_floats_emit.png-84e1cde4da44297168d662a004d74ce1.ctex"]
 
 [params]
 

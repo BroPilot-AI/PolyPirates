@@ -145,6 +145,12 @@ func _spawn_authored_model() -> void:
 	var Blend := load("res://src/world/VisualBlend.gd")
 	if Blend:
 		Blend.soft_harmonize_wildlife(authored_model)
+	# Only the render surfaces fade. Hunting, wandering, damage, death and
+	# harvest still run on the original character and collision body.
+	for part: MeshInstance3D in authored_model.find_children("*", "MeshInstance3D", true, false):
+		part.visibility_range_end = 115.0
+		part.visibility_range_end_margin = 15.0
+		part.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	animation_player = _find_animation_player(authored_model)
 	if animation_player:
 		for animation_name in animation_player.get_animation_list():

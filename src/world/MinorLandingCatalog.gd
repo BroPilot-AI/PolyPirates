@@ -44,6 +44,10 @@ static func loot(island_id: StringName, current_cycle: int) -> Dictionary:
 		return {"ok": false, "reason": "unknown"}
 	if not is_ready(island_id, current_cycle):
 		return {"ok": false, "reason": "empty"}
+	var item_id := String(entry.get("item", ""))
+	var qty := int(entry.get("qty", 0))
+	if not item_id.is_empty() and qty > ShipStats.player_room_for(item_id):
+		return {"ok": false, "reason": "hold", "qty": qty}
 	GameState.story_state.set_flag(cycle_flag(island_id), current_cycle)
 	var kind := StringName(entry.get("kind", &"cache"))
 	if kind == &"hide":
@@ -53,8 +57,6 @@ static func loot(island_id: StringName, current_cycle: int) -> Dictionary:
 	if gold > 0:
 		GameState.gold += gold
 		Events.gold_changed.emit(gold)
-	var item_id := String(entry.get("item", ""))
-	var qty := int(entry.get("qty", 0))
 	if not item_id.is_empty() and qty > 0:
 		GameState.add_item(item_id, qty)
 	return {"ok": true, "kind": kind, "gold": gold, "item": item_id, "qty": qty}

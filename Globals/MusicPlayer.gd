@@ -24,22 +24,48 @@ func _notification(what: int) -> void:
 		request_quit()
 
 
-func request_quit() -> void:
+func request_quit(exit_code: int = 0) -> void:
 	if _quitting:
 		return
-	_quitting = true
+	# SceneTree._initialize runs before the autoload enters the tree.
+	if not is_inside_tree():
+		request_quit.call_deferred(exit_code)
+		return
 	var tree := get_tree()
-	tree.paused = true
-	# The mixer retires stopped playbacks asynchronously. Keep the tree
-	# alive briefly so the final loop references are released before exit.
+	var drained := await drain_audio()
+	tree.quit(exit_code if drained or exit_code != 0 else 1)
+
+
+## GUT owns its exit code and can await the same teardown before quitting.
+func drain_audio() -> bool:
+	_quitting = true
+	var healthy := true
+	var tree := get_tree()
+	var effects := tree.root.get_node_or_null("PolishAudio")
+	if effects:
+		if "enabled" in effects:
+			effects.enabled = false
+		else:
+			healthy = false
+			push_error("PolishAudio is missing the enabled property")
 	for type in ["AudioStreamPlayer", "AudioStreamPlayer3D", "AudioStreamPlayer2D"]:
 		for player in tree.root.find_children("*", type, true, false):
 			player.stop()
-	await tree.create_timer(0.2, true, false, true).timeout
-	tree.quit()
+			player.stream = null
+	tree.paused = true
+	# The audio mixer runs on wall time, even with --fixed-fps. Let the
+	# engine retire stopped playbacks over several frames before teardown.
+	var deadline := Time.get_ticks_msec() + 200
+	var frames := 0
+	while Time.get_ticks_msec() < deadline or frames < 3:
+		await tree.process_frame
+		frames += 1
+	return healthy
 
 
 func play_music(stream: AudioStream, fade_time: float = 1.0, speed: float = 1.0, bus: String = music_bus) -> void:
+	if _quitting:
+		return
 	if _current_music:
 		var old: AudioStreamPlayer = _current_music
 		var tween := create_tween()
@@ -59,6 +85,8 @@ func play_music(stream: AudioStream, fade_time: float = 1.0, speed: float = 1.0,
 
 
 func play_context_music(context: StringName, stream: AudioStream, fade_time: float = 1.0, speed: float = 1.0, bus: String = music_bus) -> void:
+	if _quitting:
+		return
 	if context == _music_context and is_instance_valid(_current_music) and _current_music.playing:
 		return
 	_music_context = context
@@ -70,6 +98,8 @@ func get_music_context() -> StringName:
 
 
 func play_ambient(stream: AudioStream, fade_time: float = 2.0) -> void:
+	if _quitting:
+		return
 	if _current_ambient:
 		var old: AudioStreamPlayer = _current_ambient
 		var tween := create_tween()
@@ -88,6 +118,8 @@ func play_ambient(stream: AudioStream, fade_time: float = 2.0) -> void:
 
 
 func play_sfx(stream: AudioStream) -> void:
+	if _quitting:
+		return
 	var player := AudioStreamPlayer.new()
 	player.bus = sfx_bus
 	player.stream = stream

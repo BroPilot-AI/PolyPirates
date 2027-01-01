@@ -48,7 +48,12 @@ func get_fog_density() -> float:
 	return environment.fog_density if environment != null else 0.0
 
 
-func _apply_grade(delta: float, immediate: bool) -> void:
+func restore_surface_grade() -> void:
+	# Update only the values overridden underwater. Preserve storm easing.
+	_apply_grade(0.0, false, true)
+
+
+func _apply_grade(delta: float, immediate: bool, restore_surface := false) -> void:
 	if environment == null or not is_instance_valid(world):
 		return
 	var day_fraction := world.day_night.time_of_day if is_instance_valid(world.day_night) else 0.45
@@ -58,26 +63,31 @@ func _apply_grade(delta: float, immediate: bool) -> void:
 	var storm := 1.0 if weather_type == Weather.WeatherType.STORM else (0.55 if weather_type == Weather.WeatherType.RAIN else (0.25 if weather_type == Weather.WeatherType.CLOUDY else 0.0))
 	_storm = storm if immediate else move_toward(_storm, storm, STORM_EASE * delta)
 	var underwater := is_instance_valid(world.player) and world.player.is_swimming
-	var target_exposure := lerpf(1.0, 1.07, daylight) - storm * 0.12 + (0.1 if underwater else 0.0)
+	# A storm already darkens the sea, clouds and key light. Preserve deck detail.
+	var target_exposure := lerpf(1.0, 1.07, daylight) + storm * lerpf(-0.12, 0.53, daylight) + (0.1 if underwater else 0.0)
 	var target_saturation := lerpf(0.9, 1.08, daylight) - storm * 0.12
 	var target_contrast := 1.04 + storm * 0.04
 	var target_fog := lerpf(0.0014, 0.00055, daylight) + storm * 0.0022
 	var blend := 1.0 if immediate else clampf(delta * 0.42, 0.0, 1.0)
+	var surface_blend := 1.0 if restore_surface else blend
 	var view := world.get_node_or_null("UnderwaterView") as UnderwaterView
 	var submerged := is_instance_valid(view) and view.is_underwater_active()
 	if not submerged:
-		environment.tonemap_exposure = lerpf(environment.tonemap_exposure, target_exposure, blend)
+		environment.tonemap_exposure = lerpf(environment.tonemap_exposure, target_exposure, surface_blend)
 	environment.adjustment_saturation = lerpf(environment.adjustment_saturation, target_saturation, blend)
 	environment.adjustment_contrast = lerpf(environment.adjustment_contrast, target_contrast, blend)
 	environment.adjustment_brightness = lerpf(environment.adjustment_brightness, 0.97 + daylight * 0.05, blend)
 	if not submerged:
-		environment.fog_density = lerpf(environment.fog_density, target_fog, blend)
-		environment.fog_aerial_perspective = lerpf(environment.fog_aerial_perspective, 0.48 + storm * 0.24, blend)
+		environment.fog_density = lerpf(environment.fog_density, target_fog, surface_blend)
+		environment.fog_aerial_perspective = lerpf(environment.fog_aerial_perspective, 0.48 + storm * 0.24, surface_blend)
 	environment.fog_light_energy = lerpf(environment.fog_light_energy, 0.22 + daylight * 0.35, blend)
-	environment.ambient_light_energy = lerpf(environment.ambient_light_energy, 0.28 + daylight * 0.38 - storm * 0.08 + (0.08 if underwater else 0.0), blend)
-	# The sky alone leaves shaded wood and canvas black after dark. ambient_light_energy
-	# only counts for the share the sky does not provide.
+	# At low sun angles the pier buildings block the key light before the
+	# night fill comes on. Bridge dawn and dusk without washing out noon.
+	var shade := smoothstep(0.28, 0.50, daylight) * (1.0 - smoothstep(0.64, 0.82, daylight))
+	var energy := 0.28 + daylight * 0.38 - storm * 0.08 + (0.08 if underwater else 0.0)
+	environment.ambient_light_energy = lerpf(environment.ambient_light_energy, lerpf(energy, 0.98, shade), blend)
 	var fill := 0.5 * (1.0 - smoothstep(0.1, 0.5, daylight)) + 0.25 * storm
+	fill = lerpf(fill, 0.58, shade)
 	environment.ambient_light_sky_contribution = lerpf(environment.ambient_light_sky_contribution, 1.0 - fill, blend)
 	var night_top := Color(0.035, 0.07, 0.17)
 	var night_horizon := Color(0.09, 0.155, 0.29)
@@ -95,7 +105,7 @@ func _apply_grade(delta: float, immediate: bool) -> void:
 		_sky_material.sky_horizon_color = _sky_material.sky_horizon_color.lerp(horizon, blend)
 		_sky_material.ground_horizon_color = _sky_material.sky_horizon_color
 		if not submerged:
-			environment.fog_light_color = environment.fog_light_color.lerp(horizon, blend)
+			environment.fog_light_color = environment.fog_light_color.lerp(horizon, surface_blend)
 	var sun := world.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
 	if is_instance_valid(sun):
 		sun.light_energy = get_sky_light_energy(day_fraction, _storm)

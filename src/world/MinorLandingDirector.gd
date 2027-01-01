@@ -128,6 +128,10 @@ func _open(island_id: StringName) -> void:
 	if island and island.definition:
 		title = island.definition.display_name
 	if not bool(result.get("ok", false)):
+		if result.get("reason") == "hold":
+			var space := "one free space" if result.qty == 1 else "%d free spaces" % result.qty
+			dialogue_panel.show_message(title.to_upper(), "You need %s in the hold. The cargo is still here." % space, "[Enter] Leave")
+			return
 		dialogue_panel.show_message(title.to_upper(), "Picked clean. The tide restocks with the next day.", "[Enter] Leave")
 		return
 	if StringName(result.get("kind", &"")) == &"hide":

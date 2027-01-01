@@ -131,6 +131,8 @@ func _physics_process(delta: float) -> void:
 		if animation_player:
 			animation_player.speed_scale = 1.0
 		_play("dual_pistol_idle" if _loader and _loader.is_loading() else "pistol_idle", 0.15)
+		if not CutlassPirate.is_mid_blow(animation_player):
+			WeaponGrip.sight(right_pistol, target.global_position + Vector3.UP)
 		_shot_timer -= delta
 		if _shot_timer <= 0.0:
 			_fire_at(target)

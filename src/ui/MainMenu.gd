@@ -122,4 +122,4 @@ func _on_credits() -> void:
 
 
 func _on_quit() -> void:
-	MusicPlayer.request_quit()
+	preload("res://src/audio/GameExit.gd").request(get_tree())

@@ -252,7 +252,10 @@ void fragment() {
 	float patches = value_noise(p * 0.009 + t * 0.012) * 0.75 + foam_noise(p * 0.12, t) * 0.25;
 	vec3 open_water = mix(deep_color, mid_color,
 		clamp(0.3 * smoothstep(0.1, 1.2, crest) + 0.22 * (patches - 0.4), 0.0, 1.0));
-	open_water = mix(open_water, storm_color * (0.65 + 0.5 * patches + 0.35 * max(crest, 0.0)), storm * 0.85);
+	// Daylight still scatters through deep water under cloud cover.
+	// Leave shallow visibility, foam, swell and the night palette unchanged.
+	vec3 storm_water = storm_color * (1.0 + 1.25 * daylight);
+	open_water = mix(open_water, storm_water * (0.65 + 0.5 * patches + 0.35 * max(crest, 0.0)), storm * 0.85);
 	float night_dim = mix(0.6, 1.0, max(daylight, storm));
 	water_tint = mix(water_tint, open_water, smoothstep(0.38, 1.0, depth_mix)) * night_dim;
 	// Clear Caribbean shallows reveal the sand and an occasional fish. Color and

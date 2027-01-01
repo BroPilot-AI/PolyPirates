@@ -863,6 +863,15 @@ func rebuild_cannon_battery() -> void:
 		gun_visual.rotate_y(PI)  # the model's barrel points along +Z
 		visual_root.add_child(gun_visual)
 		_disable_module_collisions(gun_visual)
+		# Leave the hull, rigging, faction flag, muzzle and actual gun
+		# intact. Fade the miniature carriage, barrel and cover together.
+		var detail: Array[Node] = gun_visual.find_children("*", "MeshInstance3D", true, false)
+		if gun_visual is MeshInstance3D:
+			detail.append(gun_visual)
+		for part: MeshInstance3D in detail:
+			part.visibility_range_end = 148.0
+			part.visibility_range_end_margin = 18.0
+			part.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	_fit_hit_body()
 	_fit_bow_wave()
 	_fit_wake()

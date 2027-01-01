@@ -61,7 +61,9 @@ func _process(delta: float) -> void:
 
 ## The captain is dead or went down with the ship.
 func is_lost() -> bool:
-	return not is_instance_valid(world.player) or world.player.stats.current_hp <= 0 or world._ship_lost
+	if not is_instance_valid(world.player) or world._ship_lost:
+		return true
+	return world.captain_down() if world.has_method("captain_down") else world.player.stats.current_hp <= 0
 
 
 func is_fighting() -> bool:

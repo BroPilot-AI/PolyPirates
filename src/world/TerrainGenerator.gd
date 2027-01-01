@@ -124,13 +124,16 @@ func generate_terrain_mesh() -> ArrayMesh:
 			var y := _height_at(ix, iz)
 			var u := float(ix) / float(resolution - 1)
 			var v := float(iz) / float(resolution - 1)
-			var color := Color(0.16, 0.38, 0.08)
-			if y <= -3.0:
-				color = Color(0.055, 0.16, 0.16)
-			elif y < 0.0:
-				color = Color(0.54, 0.44, 0.24).lerp(Color(0.055, 0.16, 0.16), smoothstep(-0.5, -3.0, y))
+			# Bake broad patches into the existing vertices. No extra texture,
+			# terrain samples or random draws in the scatter stream.
+			var patch := 0.5 + 0.28 * sin(x * 0.20 + z * 0.12) + 0.22 * cos(z * 0.36 - x * 0.09)
+			var color := Color(0.085, 0.26, 0.075).lerp(Color(0.22, 0.39, 0.10), patch)
+			if y < 0.0:
+				var deep := Color(0.028, 0.095, 0.12).lerp(Color(0.08, 0.195, 0.17), patch)
+				color = Color(0.45, 0.345, 0.19).lerp(deep, smoothstep(0.0, 3.0, -y))
 			elif y <= beach_level + 0.5:
-				color = Color(0.64, 0.54, 0.27)
+				var sand := Color(0.54, 0.405, 0.22).lerp(Color(0.66, 0.54, 0.32), patch)
+				color = Color(0.45, 0.345, 0.19).lerp(sand, smoothstep(0.0, 0.85, y))
 			st.set_uv(Vector2(u, v))
 			st.set_color(color)
 			st.set_normal(Vector3.UP)

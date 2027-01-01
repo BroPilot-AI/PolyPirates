@@ -103,7 +103,14 @@ func update_camera_visibility(camera_height: float, camera_position: Variant = n
 	if is_instance_valid(micro_details):
 		micro_details.visible = should_show
 	if is_instance_valid(reef_boid_school):
+		# Visibility alone leaves flocking, threat queries and raycasts running.
+		reef_boid_school.set_process(should_show)
 		reef_boid_school.visible = should_show
+	for creature in large_creatures:
+		if is_instance_valid(creature):
+			var swimmer := _find_animation_player(creature)
+			if swimmer:
+				swimmer.active = should_show
 	if is_instance_valid(_accent_multimesh_root):
 		_accent_multimesh_root.visible = should_show
 
@@ -397,6 +404,12 @@ func _spawn_small_reef_life() -> void:
 		model.name = "Model"
 		wrapper.add_child(model)
 		_fit_grounded_model_to_extent(model, _rng.randf_range(0.4, 0.65))
+		# These hand-sized accents cost more triangles than the large reef
+		# forms. Keep their authored colours and fade before the fog horizon.
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			part.visibility_range_end = 24.0
+			part.visibility_range_end_margin = 5.0
+			part.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		anemones.append(wrapper)
 	for index in seahorse_count:
 		var variant := index % SEAHORSE_SCENES.size()
