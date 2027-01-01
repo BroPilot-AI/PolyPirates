@@ -155,6 +155,21 @@ const FLEE_DISTANCE := 8.0
 const FLEE_TURNS: Array[float] = [0.0, 60.0, -60.0]
 var _spawn_positions_validated: bool = false
 
+## A rejected destination may cost hundreds of rays. Only one resident plans
+## at a time, and a long search continues on the next unpaused town update.
+signal _continue_route
+## Charge one unit per path sample. Destination probes also test a ring
+## around the body and check other walkers' reserved spots.
+const ROUTE_BUDGET := 96
+const EXTRA_PER_WAITER := 10
+const MAX_EXTRA_WAITERS := 8
+var _route_limit := ROUTE_BUDGET
+const DESTINATION_COST := 16
+const ESCAPE_COST := 12
+var _route_work := 0
+var _planning: Node3D
+var _route_queue: Array[Dictionary] = []
+
 
 func setup(owner_world: Node3D) -> void:
 	world = owner_world
@@ -171,19 +186,24 @@ func _process(delta: float) -> void:
 		_validate_after_physics()
 		return
 	_index_walkers()
+	_route_work = 0
+	# Spend extra samples only when earlier requests are still queued.
+	# Keep a ceiling even when the whole town changes shifts at once.
+	_route_limit = ROUTE_BUDGET + mini(_route_queue.size(), MAX_EXTRA_WAITERS) * EXTRA_PER_WAITER
+	_continue_route.emit()
 	for record in _records:
 		var person := record.get("person") as Node3D
-		if not is_instance_valid(person):
+		if not is_instance_valid(person) or record.get("waiting_for_route", false):
 			continue
 		var wait: float = float(record.get("wait", 0.0))
 		if wait > 0.0:
-			record["wait"] = maxf(wait - delta, 0.0)
 			person.set_walking(false)
-			if float(record["wait"]) <= 0.0:
-				record["target"] = _choose_target(record)
-				# No way out just now, or only half a step: try again soon, not after another long rest.
-				if record.get("route", []).is_empty() and person.global_position.distance_to(record["target"]) < 0.3:
-					record["wait"] = _rng.randf_range(0.5, 1.2)
+			if wait > delta:
+				record["wait"] = wait - delta
+			else:
+				record["wait"] = 0.0
+				record["waiting_for_route"] = true
+				_route_queue.append(record)
 			continue
 		var target: Vector3 = record.get("target", person.global_position)
 		var offset := target - person.global_position
@@ -235,6 +255,11 @@ func _process(delta: float) -> void:
 		direction = direction.normalized()
 		person.rotation.y = lerp_angle(person.rotation.y, _yaw_toward(person, direction), minf(delta * 5.0, 1.0))
 		person.set_walking(true, speed)
+	# Oldest request first, even when the same residents retry frequently.
+	while _planning == null and _route_work < _route_limit and not _route_queue.is_empty():
+		var pending: Dictionary = _route_queue.pop_front()
+		if is_instance_valid(pending.person) and pending.get("waiting_for_route", false):
+			_plan_walk(pending, pending.person)
 	_recoil_timer -= delta
 	if _recoil_timer <= 0.0:
 		_recoil_timer = 0.4
@@ -538,6 +563,32 @@ func _spawn_person(island: Island, island_id: StringName, faction: StringName, e
 	_records.append(record)
 
 
+## New orders take effect immediately, even in the middle of a search.
+func _cancel_walk(record: Dictionary) -> void:
+	if not record.erase("waiting_for_route"):
+		return
+	if _planning == record.person:
+		_planning = null
+	else:
+		_route_queue.erase(record)
+
+
+func _plan_walk(record: Dictionary, person: Node3D) -> void:
+	_planning = person
+	# A reaction to danger can supersede a walk while the search is suspended.
+	var plan := record.duplicate()
+	var target := await _choose_target(plan)
+	_planning = null
+	if not record.erase("waiting_for_route") or not is_instance_valid(person) or record.target != plan.target:
+		return
+	for key in ["schedule_step", "destination_type", "home", "route", "inside"]:
+		if plan.has(key):
+			record[key] = plan[key]
+	record["target"] = target
+	if record.get("route", []).is_empty() and person.global_position.distance_to(target) < 0.3:
+		record["wait"] = _rng.randf_range(0.5, 1.2)
+
+
 func _choose_target(record: Dictionary) -> Vector3:
 	var island := record.get("island") as Island
 	var terrain: TerrainGenerator = island.builder.terrain_generator
@@ -592,7 +643,11 @@ func _choose_target(record: Dictionary) -> Vector3:
 		var old_door: Vector3 = record.get("interior_door", Vector3.ZERO)
 		if old_door != Vector3.ZERO:
 			if is_instance_valid(person) and not _has_clear_path_to(current_position, old_door, person, true):
-				var aside := _way_round_to(old_door, record, person)
+				var aside := await _way_round_to(old_door, record, person)
+				if not is_instance_valid(person) or not is_instance_valid(island):
+					return current_position
+				if record.get("waiting_for_route", false) and _planning != person:
+					return current_position
 				if aside != current_position:
 					legs.append({"pos": aside, "inside": true})
 			legs.append({"pos": old_door, "inside": true})
@@ -604,6 +659,11 @@ func _choose_target(record: Dictionary) -> Vector3:
 	record["home"] = current_position
 	var jitter := 3.0
 	for attempt in range(20):
+		if _planning != null and _route_work >= _route_limit:
+			await _continue_route
+			if _planning != person or not is_instance_valid(person) or not is_instance_valid(island):
+				return current_position
+		_route_work += DESTINATION_COST
 		var candidate := anchor
 		if use_interior:
 			if attempt > 0:
@@ -638,7 +698,14 @@ func _choose_target(record: Dictionary) -> Vector3:
 	# the loop cannot strand the resident forever.
 	var fallback: Vector3 = record.get("home") as Vector3
 	if is_instance_valid(person):
-		fallback = _find_clear_escape_point(current_position, island, terrain, person)
+		for ring in 8:
+			if _planning != null and _route_work >= _route_limit:
+				await _continue_route
+				if _planning != person or not is_instance_valid(person) or not is_instance_valid(island):
+					return current_position
+			fallback = _find_clear_escape_point(current_position, island, terrain, person, ring, ring + 1)
+			if fallback != current_position:
+				break
 	legs.append({"pos": fallback, "inside": false})
 	return _begin_route(record, legs)
 
@@ -649,6 +716,10 @@ func _way_round_to(door: Vector3, record: Dictionary, person: Node3D) -> Vector3
 	var at := person.global_position
 	for ring: float in [0.3, 0.6, 0.9, 1.2, 1.8]:
 		for turn in 16:
+			if _planning != null and _route_work >= _route_limit:
+				await _continue_route
+				if _planning != person or not is_instance_valid(person):
+					return at
 			var aside := at + Vector3.RIGHT.rotated(Vector3.UP, turn * TAU / 16.0) * ring
 			aside.y = _surface_y(record, aside)
 			if _has_clear_path_to(at, aside, person, true) and _has_clear_path_to(aside, door, person, true):
@@ -795,30 +866,31 @@ func _is_under_roof(at: Vector3) -> bool:
 	return placement != null and placement.done and placement.solids.is_covered(at + Vector3.UP * WALK_HEIGHT)
 
 
-func _find_clear_escape_point(origin: Vector3, island: Island, terrain: TerrainGenerator, exclude_body: Node3D = null) -> Vector3:
+func _find_clear_escape_point(origin: Vector3, island: Island, terrain: TerrainGenerator, exclude_body: Node3D = null, first_ring := 0, end_ring := 8) -> Vector3:
 	## Find a nearby point that is clear of geometry and not the origin itself.
 	## Used as an exhausted-attempts fallback so residents never freeze at home.
 	const SAFETY_RADIUS: float = 0.35
 	# First out in the open. Someone inside a building's rough collision box or
 	# under its floor has no such point near: what can be seen decides for him.
-	for by_sight: bool in [false, true]:
-		for ring in range(1, 5):
-			var radius := float(ring) * 1.5
-			for angle_idx in range(8):
-				var angle := angle_idx * TAU / 8.0 + _rng.randf_range(-0.2, 0.2)
-				var probe := origin + Vector3(cos(angle), 0.0, sin(angle)) * radius
-				var local := probe - island.global_position
-				var height := Grounding.mesh_height(terrain, local.x, local.z)
-				if height < 1.0 or height > 7.5:
+	for index in range(first_ring, end_ring):
+		var by_sight := index >= 4
+		var radius := float(index % 4 + 1) * 1.5
+		for angle_idx in range(8):
+			_route_work += ESCAPE_COST
+			var angle := angle_idx * TAU / 8.0 + _rng.randf_range(-0.2, 0.2)
+			var probe := origin + Vector3(cos(angle), 0.0, sin(angle)) * radius
+			var local := probe - island.global_position
+			var height := Grounding.mesh_height(terrain, local.x, local.z)
+			if height < 1.0 or height > 7.5:
+				continue
+			probe.y = island.global_position.y + height + 0.02
+			if by_sight:
+				if not _has_visible_space(probe):
 					continue
-				probe.y = island.global_position.y + height + 0.02
-				if by_sight:
-					if not _has_visible_space(probe):
-						continue
-				elif _is_under_roof(probe) or not _has_clear_space_around(probe, SAFETY_RADIUS, exclude_body):
-					continue
-				if not _is_spot_occupied(probe, exclude_body) and _has_clear_path_to(origin, probe, exclude_body):
-					return probe
+			elif _is_under_roof(probe) or not _has_clear_space_around(probe, SAFETY_RADIUS, exclude_body):
+				continue
+			if not _is_spot_occupied(probe, exclude_body) and _has_clear_path_to(origin, probe, exclude_body):
+				return probe
 	# Try again after idling instead of walking blindly through a wall.
 	return origin
 
@@ -845,6 +917,7 @@ func _has_clear_path_to(from: Vector3, to: Vector3, exclude_body: Node3D = null,
 		shares.append(float(i) / float(steps - 1))
 	var before := from
 	for share in shares:
+		_route_work += 1
 		var sample := from.lerp(to, share)
 		if solids == null:
 			if not _is_position_clear_of_geometry(sample, exclude_body):
@@ -886,6 +959,7 @@ func free_if_walled_in(person: Node3D) -> bool:
 		person.global_position = _choose_spawn_point(island)
 	if person.global_position == start:
 		return false
+	_cancel_walk(record)
 	record.merge({"home": person.global_position, "target": person.global_position, "route": []}, true)
 	return true
 
@@ -908,6 +982,7 @@ func _validate_spawn_positions() -> void:
 		if island == null:
 			continue
 		var new_home := _choose_spawn_point(island)
+		_cancel_walk(record)
 		person.global_position = new_home
 		record["home"] = new_home
 		record["target"] = new_home
@@ -990,7 +1065,9 @@ func resident_near(at: Vector3, reach: float) -> Node3D:
 
 ## Stops a resident where they stand, looking along `facing`.
 func hold(person: Node3D, seconds: float, facing: Vector3) -> void:
-	_record_of(person)["wait"] = seconds
+	var record := _record_of(person)
+	_cancel_walk(record)
+	record["wait"] = seconds
 	person.rotation.y = _yaw_toward(person, facing)
 
 
@@ -1012,6 +1089,7 @@ func send_away(person: Node3D, from: Vector3) -> void:
 		var goal: Vector3 = Ground.standing_point(record.island,
 				person.global_position + away.rotated(Vector3.UP, deg_to_rad(turn)) * FLEE_DISTANCE)
 		if goal != Ground.NOWHERE and _has_clear_path_to(person.global_position, goal, person):
+			_cancel_walk(record)
 			record.merge({"target": goal, "route": [], "wait": 0.0, "destination_type": &"home", "recoiling": true, "running": true}, true)
 			return
 
@@ -1047,6 +1125,7 @@ func _apply_heat_recoil() -> void:
 			continue
 		if not _has_clear_path_to(person.global_position, flee, person):
 			continue
+		_cancel_walk(record)
 		record["target"] = flee
 		record["route"] = []
 		record["wait"] = 0.0

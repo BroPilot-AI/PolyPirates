@@ -16,10 +16,12 @@ var _heading_text := "N"
 var _last_draw_origin := Vector3.INF
 var _last_draw_heading_deg: float = -999.0
 var _force_redraw := true
+var _home := Vector2.ZERO
 
 
 func _ready() -> void:
 	world = get_parent() as WorldGame
+	process_priority = 10 # Read the camera after it follows the helm.
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	# Square chart only — no padded multi-border frame chewing the corner.
 	size = Vector2(196.0, 196.0)
@@ -45,6 +47,7 @@ func _process(_delta: float) -> void:
 		_force_redraw = true
 	if not visible:
 		return
+	_avoid_ship()
 	_refresh_heading()
 	if _force_redraw or _tracked_pose_changed():
 		_force_redraw = false
@@ -77,10 +80,41 @@ func _tracked_pose_changed() -> bool:
 func _place_in_viewport() -> void:
 	_last_viewport_size = get_viewport_rect().size
 	size = Vector2.ONE * clampf(floorf(_last_viewport_size.y * 0.36), 112.0, 196.0)
-	position = Vector2(
+	_home = Vector2(
 		maxf(12.0, _last_viewport_size.x - size.x - 16.0),
 		maxf(12.0, _last_viewport_size.y - size.y - 16.0)
 	)
+	position = _home
+
+
+## Keep one corner through a turn. The other berth is above the health bars.
+## Change sides only if the hull encroaches and the other side is clear.
+func _avoid_ship() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var ship := world.player_ship as Ship
+	if not world.player_aboard or not is_instance_valid(ship) or not camera or _last_viewport_size.y < 540:
+		position = _home
+		return
+	var hull := ship.get_node_or_null("Hull") as Node3D
+	if not hull or camera.is_position_behind(hull.global_position):
+		return
+	var kind := ship._get_hull_size()
+	var half_width := ship.get_hull_half_width()
+	var bounds := Rect2(camera.unproject_position(hull.global_position), Vector2.ZERO)
+	for z: float in Ship.HULL_ENDS[kind]:
+		for x: float in [-half_width, half_width]:
+			for y: float in [ship.waterline_depth, ship.get_deck_y_offset(z) + 2.0]:
+				var at := hull.to_global(Vector3(x, y, z))
+				if not camera.is_position_behind(at):
+					bounds = bounds.expand(camera.unproject_position(at))
+	position = _clear_corner(bounds)
+
+
+func _clear_corner(bounds: Rect2) -> Vector2:
+	var other := Vector2(16.0, _home.y - 112.0) if position == _home else _home
+	if Rect2(position, size).grow(16.0).intersects(bounds) and not Rect2(other, size).grow(48.0).intersects(bounds):
+		return other
+	return position
 
 
 func get_visible_island_count() -> int:

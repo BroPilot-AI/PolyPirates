@@ -12,6 +12,27 @@ const FLASH_SIZE := 3.5
 const SMALL_ARMS := 0.35
 
 
+## Render only the smoke and flash in a separate world during scene startup.
+## This gives the driver time to compile the effects before the first volley.
+static func prepare(parent: Node) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var preview := SubViewport.new()
+	preview.size = Vector2i(32, 32)
+	preview.own_world_3d = true
+	preview.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	parent.add_child(preview)
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 0, 5)
+	preview.add_child(camera)
+	camera.make_current()
+	muzzle(preview, Vector3.ZERO, Vector3.RIGHT)
+	for frame in 4:
+		await RenderingServer.frame_post_draw
+	if is_instance_valid(preview):
+		preview.queue_free()
+
+
 static func muzzle(parent: Node, at: Vector3, direction: Vector3, size: float = 1.0) -> void:
 	var smoke := _puff(parent, at, direction, Color(0.78, 0.76, 0.72, 0.55), 14, 1.4)
 	if smoke == null:

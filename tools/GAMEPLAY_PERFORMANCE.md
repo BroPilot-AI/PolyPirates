@@ -1,6 +1,6 @@
 # PolyPirates 2.0 gameplay performance
 
-Against optimized GDScript, Rust saved **293 ms on scene load** and **0.20 ms per typical sailing tick** on this machine. The [51 building foundations](bench_foundations/README.md) account for most of the loading gain. The slowest sailing frames still vary. The game keeps the original ocean shader, wave simulation, buoyancy, camera and controls.
+Against optimized GDScript, Rust saved **293 ms on scene load** and **0.20 ms per typical sailing tick** on this machine. The [51 building foundations](bench_foundations/README.md) account for most of the loading gain. The slowest sailing frames still vary. These figures cover v2.0. See the [sailing report](SAILING_PERFORMANCE.md) for the v2.1 camera and route changes.
 
 ## What changed
 
@@ -81,4 +81,4 @@ $env:LOCALAPPDATA = $env:APPDATA
 $null | Godot_console.exe --headless --audio-driver Dummy --fixed-fps 60 --path . -s "$PWD/tools/bench_gameplay.gd"
 ```
 
-Use a fresh profile for each launch and run timing tests one at a time. Check for `hits=13 depth_index=true version=2.0`, the three TIME lines and a swimming dive endpoint. Use the [foundation benchmark](bench_foundations/README.md) separately to check the GDScript fallback and collision geometry.
+Use a fresh profile for each launch and run timing tests one at a time. Check for `hits=13 depth_index=true`, the three TIME lines and a swimming dive endpoint. Use the [foundation benchmark](bench_foundations/README.md) separately to check the GDScript fallback and collision geometry.

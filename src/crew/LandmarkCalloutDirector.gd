@@ -17,7 +17,7 @@ const CALLOUT_COOLDOWN := 90.0
 
 var world: WorldGame
 var _scan_timer: float = 1.0
-var _caption: Label3D
+var _caption: Label
 var _line_timer: float = 0.0
 var _last_breach: int = 0
 var _was_anchored: bool = false
@@ -27,16 +27,31 @@ var _cooldown_until: Dictionary = {} ## key -> Time.get_ticks_msec()
 
 func setup(owner_world: WorldGame) -> void:
 	world = owner_world
-	_caption = Label3D.new()
+	# Keep the lookout in open water above the First Sail controls. A world
+	# label over the ship crosses the rigging and shakes with the swell.
+	var layer := CanvasLayer.new()
+	layer.layer = 8
+	add_child(layer)
+	_caption = Label.new()
 	_caption.name = "LandmarkCalloutCaption"
-	_caption.add_to_group(&"far_label")
-	_caption.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_caption.font_size = 24
-	_caption.outline_size = 8
-	_caption.no_depth_test = true
-	_caption.modulate = Color(0.85, 0.95, 1.0)
+	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption.add_theme_font_size_override("font_size", 17)
+	_caption.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0))
+	_caption.add_theme_color_override("font_outline_color", Color(0.01, 0.04, 0.08))
+	_caption.add_theme_constant_override("outline_size", 5)
 	_caption.visible = false
-	world.add_child(_caption)
+	layer.add_child(_caption)
+	_caption.anchor_left = 0.16
+	_caption.anchor_right = 0.62
+	_caption.anchor_top = 1.0
+	_caption.anchor_bottom = 1.0
+	_caption.offset_left = 0
+	_caption.offset_right = 0
+	_caption.offset_top = -264
+	_caption.offset_bottom = -186
 	if is_instance_valid(world.player_ship):
 		_last_breach = world.player_ship.breach_count
 		_was_anchored = world.player_ship.is_anchored
@@ -172,18 +187,11 @@ func _show_line(line: String) -> void:
 	_caption.text = line
 	_caption.visible = true
 	_line_timer = LINE_HOLD
-	_follow_ship()
 
 
 func _advance_caption(delta: float) -> void:
 	if not _caption.visible:
 		return
 	_line_timer -= delta
-	_follow_ship()
-	if _line_timer <= 0.0:
+	if _line_timer <= 0.0 or not world.player_aboard:
 		_caption.visible = false
-
-
-func _follow_ship() -> void:
-	if is_instance_valid(world.player_ship):
-		_caption.global_position = world.player_ship.global_position + Vector3(0.0, 7.2, 0.0)

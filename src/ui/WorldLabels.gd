@@ -8,6 +8,7 @@ const TEXT_HEIGHT := 0.14 ## Metres.
 const LARGEST := 0.024 ## Share of the screen's height one line may take.
 const SMALLEST := 0.017
 const FONT_SIZE := 24 ## About what shows on screen, so the letters stay sharp.
+const MAX_SCREEN_FONT := 104 ## Enough for the largest line at 4K.
 const OUTLINE_SIZE := 8
 const SIZE_STEP := 0.05
 const NAME_RANGE := 25.0
@@ -151,19 +152,45 @@ func on_screen(camera: Camera3D) -> Array[Label3D]:
 	return _candidates(camera).filter(func(label: Label3D) -> bool: return label.transparency == 1.0 and label.layers != 0)
 
 
+## A prompt can cross the camera plane between tidy passes. Its projection can
+## then be thousands of pixels tall. Bound it before caching any glyphs.
+func _draw_scale(rect: Rect2, words: Vector2, offset_y: float, view: Rect2) -> float:
+	if not rect.is_finite() or words.y <= 0.0:
+		return 0.0
+	var limit := minf(MAX_SCREEN_FONT, ceilf(view.size.y * LARGEST))
+	var scale := minf(rect.size.y / words.y, limit / FONT_SIZE)
+	var centre := rect.get_center() - Vector2(0.0, offset_y * scale)
+	var size := words * scale
+	return scale if Rect2(centre - size / 2.0, size).intersects(view) else 0.0
+
+
+## Only partially visible prompts reach this edge correction. Leave room
+## for the outline and keep a line wider than the window centred.
+func _inset_prompt(centre: Vector2, size: Vector2, view: Rect2) -> Vector2:
+	var room := ((view.size - size) / 2.0 - Vector2.ONE * 10.0).max(Vector2.ZERO)
+	return centre.clamp(view.get_center() - room, view.get_center() + room)
+
+
 func _draw_on_screen() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return
+	var view := get_viewport().get_visible_rect()
 	for label in on_screen(camera):
 		var rect := screen_rect(camera, label)
-		var scale := rect.size.y / words_size(label).y # Screen pixels to one of the label's.
+		var size := words_size(label)
+		var scale := _draw_scale(rect, size, label.offset.y, view)
+		if scale <= 0.0:
+			continue
 		var font := _font(label)
 		var words := label.atr(label.text) # KeyNames puts the player's own buttons in.
 		var letters := maxi(1, roundi(FONT_SIZE * scale)) # Never 0 in a tiny window.
-		var height := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, -1, letters).y
-		var width := rect.size.x * 1.2
-		var at := (rect.get_center() - Vector2(width, height) / 2.0 - Vector2(0.0, label.offset.y * scale)).round()
+		var measured := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, -1, letters)
+		var width := maxf(size.x * scale * 1.2, measured.x + 1.0)
+		var centre := rect.get_center() - Vector2(0.0, label.offset.y * scale)
+		if is_prompt(label.text):
+			centre = _inset_prompt(centre, measured, view)
+		var at := (centre - Vector2(width, measured.y) / 2.0).round()
 		at.y += font.get_ascent(letters)
 		_sheet.draw_multiline_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, width, letters, -1, roundi(OUTLINE_SIZE * scale), label.outline_modulate)
 		_sheet.draw_multiline_string(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, width, letters, -1, label.modulate)

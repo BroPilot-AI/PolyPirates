@@ -20,6 +20,14 @@ const BODY_SHOW_DISTANCE := 1.1
 var current_zoom: float = 5.5
 var _sailing_view: bool = false
 var _sailing_hull: CollisionObject3D
+var _anchor_tick := -1
+var _previous_anchor := Vector3.ZERO
+var _current_anchor := Vector3.ZERO
+var _ship_visuals: Dictionary[Node3D, Transform3D] = {}
+var _visuals_dirty := false
+var _captain_model: Node3D
+var _previous_pose := Transform3D.IDENTITY
+var _current_pose := Transform3D.IDENTITY
 var _excluded_hull_rid: RID
 var _orbit_yaw: float = 0.0
 var _follow_offset := Vector3(0.0, 1.35, 0.0)
@@ -77,7 +85,10 @@ func _process(delta: float) -> void:
 	var player := owner as Player
 	var shake_offset := _tick_shake(delta)
 	if is_instance_valid(player):
-		global_position = _get_follow_anchor(player) + shake_offset
+		var anchor := _get_follow_anchor(player)
+		if _sailing_view and is_instance_valid(_sailing_hull):
+			anchor = _sailing_anchor(anchor, Engine.get_physics_frames(), Engine.get_physics_interpolation_fraction())
+		global_position = anchor + shake_offset
 		global_rotation = Vector3(0.0, _orbit_yaw, 0.0)
 	elif is_instance_valid(camera):
 		camera.position = shake_offset
@@ -122,6 +133,7 @@ func begin_cinematic_focus(target: Node3D, duration: float = 0.46) -> void:
 
 
 func snap_to_target(target_position: Vector3, pitch_degrees: float = -18.0) -> void:
+	_anchor_tick = -1
 	# Deterministic framing hook used by authored reveals and visual QA. The
 	# camera pivot is top-level, so rotating the player alone cannot aim it.
 	var player := owner as Player
@@ -194,6 +206,16 @@ func snap_to_exploration() -> void:
 
 
 func set_sailing_mode(enabled: bool, controlled_hull: CollisionObject3D = null) -> void:
+	_anchor_tick = -1
+	if is_instance_valid(_sailing_hull):
+		_sailing_hull.child_order_changed.disconnect(_mark_visuals_dirty)
+	for visual in _ship_visuals:
+		if is_instance_valid(visual):
+			visual.transform = _ship_visuals[visual]
+	_ship_visuals.clear()
+	if is_instance_valid(_captain_model):
+		_captain_model.position = (owner as Player).step_lag
+	_captain_model = null
 	_sailing_view = enabled
 	_sailing_hull = controlled_hull if enabled else null
 	if _excluded_hull_rid.is_valid():
@@ -208,6 +230,10 @@ func set_sailing_mode(enabled: bool, controlled_hull: CollisionObject3D = null) 
 		spring_arm.spring_length = current_zoom
 		spring_arm.rotation.x = deg_to_rad(-38.0)
 		if is_instance_valid(controlled_hull):
+			controlled_hull.child_order_changed.connect(_mark_visuals_dirty)
+			_mark_visuals_dirty()
+			if owner is Player:
+				_captain_model = owner.get_node_or_null("Model") as Node3D
 			# Synty bows point local +Z while the camera looks local -Z.
 			_orbit_yaw = controlled_hull.global_rotation.y + PI
 			_excluded_hull_rid = controlled_hull.get_rid()
@@ -235,3 +261,57 @@ func _get_follow_anchor(player: Player) -> Vector3:
 	if _sailing_view and is_instance_valid(_sailing_hull):
 		return player.global_position + Basis(Vector3.UP, _sailing_hull.global_rotation.y) * _follow_offset
 	return player.global_position + player.step_lag + _follow_offset
+
+
+func _mark_visuals_dirty() -> void:
+	_visuals_dirty = true
+
+
+## Resolve new fittings after setup, once per change. Keep the original
+## local pose of every retained visual. Muzzles and colliders stay at physics time.
+func _refresh_ship_visuals() -> void:
+	var live: Dictionary[Node3D, Transform3D] = {}
+	for child in _sailing_hull.get_children():
+		var visual := child as Node3D
+		if not visual:
+			continue
+		if visual.is_in_group(&"ship_deck_visual") or visual.name in [
+			&"Hull", &"CannonVisuals", &"InstalledModules", &"DamagePresentation",
+			&"GunnerCrew", &"PrizeBanner", &"CalmWreckPennant", &"BowWake"]:
+			live[visual] = _ship_visuals.get(visual, visual.transform)
+	_ship_visuals = live
+	_visuals_dirty = false
+
+
+## Render between helm samples. Keep orbit input and shake at render rate and
+## never write the interpolated position back to the player or the rigid body.
+func _sailing_anchor(at: Vector3, tick: int, fraction: float) -> Vector3:
+	var pose := _sailing_hull.global_transform
+	if _anchor_tick < 0 or at.distance_squared_to(_current_anchor) > 4.0:
+		# Boarding, warps and checkpoint restores start a new pair of samples.
+		_previous_anchor = at
+		_current_anchor = at
+		_previous_pose = pose
+		_current_pose = pose
+	elif tick != _anchor_tick:
+		# If a frame contained several ticks, only interpolate the last interval.
+		var share := 1.0 / maxi(tick - _anchor_tick, 1)
+		_previous_anchor = at.lerp(_current_anchor, share)
+		_current_anchor = at
+		_previous_pose = pose.interpolate_with(_current_pose, share)
+		_current_pose = pose
+	_anchor_tick = tick
+	var weight := clampf(fraction, 0.0, 1.0)
+	var drawn := _previous_pose.interpolate_with(_current_pose, weight)
+	if _visuals_dirty:
+		_refresh_ship_visuals()
+	for visual in _ship_visuals:
+		if is_instance_valid(visual):
+			visual.global_transform = drawn * _ship_visuals[visual]
+	if is_instance_valid(_captain_model):
+		# The player root is fixed at the real helm and never yaws.
+		# A step started just before boarding continues to ease at the helm.
+		var captain := owner as Player
+		var helm := captain.global_position
+		_captain_model.position = captain.step_lag + (drawn * (pose.affine_inverse() * helm) - helm)
+	return _previous_anchor.lerp(_current_anchor, weight)

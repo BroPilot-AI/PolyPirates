@@ -1,6 +1,6 @@
 # Packaging a local release
 
-Close Godot and run from the existing private checkout. Keep the licensed game files here and v2 local. Use Windows x86-64, the Godot 4.8 console and templates, Python 3.9+, the Rust toolchain and Docker with Linux containers. Both export presets embed the game data. The native library ships beside each executable.
+Close Godot and use a checkout with the required licensed assets installed. Keep the licensed source assets out of public commits. Use Windows x86-64, the Godot 4.8 console and templates, Python 3.9+, the Rust toolchain and Docker with Linux containers. Both export presets embed the game data. The native library ships beside each executable.
 
 In a fresh PowerShell session start with an unused `build/release-staging`. The commands isolate editor settings and copy only the release templates needed by the exporters.
 

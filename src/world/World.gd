@@ -215,6 +215,7 @@ func get_open_dialogue_directors() -> Array[String]:
 
 func _ready() -> void:
 	_rng.seed = 1337
+	preload("res://src/combat/ShotEffects.gd").prepare(self)
 	_spawn_weather()
 	_setup_atmosphere()
 	_spawn_ocean()

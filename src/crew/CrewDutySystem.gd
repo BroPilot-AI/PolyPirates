@@ -447,6 +447,9 @@ func _refresh_active_ship() -> void:
 		return
 	stations_root = Node3D.new()
 	stations_root.name = "NamedCrewStations"
+	# A replacement can share a frame with its queued predecessor, so its
+	# generated node name is not a reliable way to find the live crew.
+	stations_root.add_to_group(&"ship_deck_visual")
 	active_ship.add_child(stations_root)
 	for recruit_id in _get_recruited_ids():
 		var entry: Dictionary = CREW[recruit_id]

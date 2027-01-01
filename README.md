@@ -2,7 +2,7 @@
 
 An open-world pirate adventure in a low-poly Caribbean. You wash ashore with no name, no ship and no crew. Whether you become a respected captain or the terror of the trade lanes is up to you.
 
-Built in **Godot 4.8** with **GDScript** and a **Rust** extension for island terrain, ship depth checks and building foundations. The whole story can be played from start to finish.
+**PolyPirates v2.1** smooths the view from the helm and keeps the minimap clear of your ship during tight turns. The [sailing report](https://github.com/BroPilot-AI/PolyPirates/blob/v2.1/tools/SAILING_PERFORMANCE.md) covers the changes and test results.
 
 [![Download for Windows](https://img.shields.io/badge/Download-Windows-2ea44f?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiI%2BPHBhdGggZD0iTTEgMWgxMC41djEwLjVIMXpNMTIuNSAxSDIzdjEwLjVIMTIuNXpNMSAxMi41aDEwLjVWMjNIMXpNMTIuNSAxMi41SDIzVjIzSDEyLjV6Ii8%2BPC9zdmc%2B)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
 [![Download for Linux](https://img.shields.io/badge/Download-Linux-2ea44f?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/BroPilot-AI/PolyPirates/releases/latest)
@@ -80,16 +80,16 @@ Get it from the **[latest release](https://github.com/BroPilot-AI/PolyPirates/re
 
 | | Download | Then |
 |---|---|---|
-| 🪟 **Windows** | **PolyPirates-Windows.zip** | Unzip it anywhere and run **PolyPirates.exe** |
-| 🐧 **Linux** | **PolyPirates-Linux.tar.gz** | Extract it anywhere, open a terminal in the folder and run `./PolyPirates.x86_64` |
+| 🪟 **Windows** | [**PolyPirates-Windows.zip**](https://github.com/BroPilot-AI/PolyPirates/releases/download/v2.1/PolyPirates-Windows.zip) | Unzip it anywhere and run **PolyPirates.exe** |
+| 🐧 **Linux** | [**PolyPirates-Linux.tar.gz**](https://github.com/BroPilot-AI/PolyPirates/releases/download/v2.1/PolyPirates-Linux.tar.gz) | Extract it anywhere, open a terminal in the folder and run `./PolyPirates.x86_64` |
 
-Windows may show a SmartScreen warning because the exe isn't signed: click **More info**, then **Run anyway**. You need a 64-bit PC and a graphics card with Vulkan support.
+Keep the native library next to the executable. The Windows executable is unsigned. You need a 64-bit PC and a graphics card with Vulkan support.
 
 ### Keeping a voyage
 
 All captains share eight local checkpoints. Starting a new game leaves the existing files in place. As you play, new saves can replace the oldest checkpoint from any voyage. Continue opens the newest readable checkpoint. Load Checkpoint lets you choose an earlier one.
 
-To keep a voyage indefinitely, close the game and copy the entire saves folder somewhere safe.
+Before switching versions, close the game and back up the entire saves folder. Both [v2.0 downloads](https://github.com/BroPilot-AI/PolyPirates/releases/tag/v2.0) remain available for rollback.
 
 - Windows uses `%APPDATA%\Godot\app_userdata\PolyPirates\saves`.
 - Linux uses `$XDG_DATA_HOME/godot/app_userdata/PolyPirates/saves`, usually `~/.local/share/godot/app_userdata/PolyPirates/saves`.

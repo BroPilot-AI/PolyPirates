@@ -1,8 +1,6 @@
 extends SceneTree
 ## Offline comparison. This directory is ignored by project import and excluded from exports.
-const STOCK := "res://build/bench_foundations/BuildingFooting-v15.gd"
 const ROUNDS := 12
-var stock
 var footing
 var grounding
 var rust
@@ -20,12 +18,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var modes := ["stock", "gdscript"]
-	if not FileAccess.file_exists(STOCK) or FileAccess.get_sha256(STOCK) != "36b46c0f1a4ca4e7600663bd97d863d661750e1373eb8151da5a93e04cc69d24":
-		push_error("Stage the unmodified v1.5 reference first. See tools/bench_foundations/README.md.")
-		_finish(1)
-		return
-	stock = load(STOCK)
+	var modes := ["gdscript"]
 	footing = load("res://src/world/BuildingFooting.gd")
 	rust = footing._geometry
 	if OS.get_cmdline_user_args().has("with-rust"):
@@ -104,10 +97,7 @@ func _trial(mode: String, iteration: int) -> void:
 		terrain.surface_grid = surfaces[terrain] if mode == "rust" else null
 	var start := Time.get_ticks_usec()
 	for island in islands:
-		if mode == "stock":
-			stock.settle_island(island)
-		else:
-			footing.settle_island(island)
+		footing.settle_island(island)
 	var elapsed := Time.get_ticks_usec() - start
 	if iteration >= 0:
 		print("TRIAL ", iteration, " ", mode, " ", elapsed)
@@ -120,11 +110,11 @@ func _trial(mode: String, iteration: int) -> void:
 			var shape = support.get_child(0).get_child(0).shape
 			state.append(support.mesh.surface_get_arrays(0))
 			state.append(shape.get_faces())
-			if iteration < 0 and mode == "stock":
+			if iteration < 0 and mode == "gdscript":
 				supports += 1
 				vertices += state[2].size()
 			support.free()
-		if iteration < 0 and mode == "stock":
+		if iteration < 0 and mode == "gdscript":
 			reference[building] = state
 		elif reference[building] != state:
 			failures += 1

@@ -58,6 +58,10 @@ func drain_audio() -> bool:
 	var deadline := Time.get_ticks_msec() + 200
 	var frames := 0
 	while Time.get_ticks_msec() < deadline or frames < 3:
+		# A paused headless tree can burn through thousands of --quit-after
+		# frames before the mixer wakes up. Yield wall time during exit only.
+		if DisplayServer.get_name() == "headless":
+			OS.delay_msec(2)
 		await tree.process_frame
 		frames += 1
 	return healthy
