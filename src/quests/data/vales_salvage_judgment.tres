@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://drlrt8qxs5mpa"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -30,4 +30,3 @@ description = "Two Free Captain crews claim one wreck. Vale wants judgment befor
 objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("evidence"), SubResource("verdict")])
 reward_xp = 100
 required_quests = Array[String](["the_kings_seal"])
-

@@ -11,22 +11,22 @@ const HEALTH_BAR_TEXTURE := ASSET_ROOT + "barRed_horizontalMid.png"
 const BREATH_BAR_TEXTURE := ASSET_ROOT + "barBlue_horizontalBlue.png"
 const BAR_BACK_TEXTURE := ASSET_ROOT + "barBack_horizontalMid.png"
 
-const PARCHMENT := Color("f4dfae")
+const PARCHMENT := Color("faedd0")
 const INK := Color("34251b")
 const GOLD := Color("f2bd4b")
 const SEA_BLUE := Color("7dd7e8")
 
-const GLASS_BG := Color(0.05, 0.08, 0.11, 0.66)
-const GLASS_BORDER := Color(0.86, 0.7, 0.32, 0.5)
+const GLASS_BG := Color("091e2df5")
+const GLASS_BORDER := Color("cda45cb3")
 
 
 static func create_theme() -> Theme:
 	var result := Theme.new()
 	result.set_stylebox("panel", "PanelContainer", panel_style())
-	result.set_stylebox("normal", "Button", _button_style(Color(0.09, 0.13, 0.17, 0.85), Color(0.86, 0.7, 0.32, 0.45)))
-	result.set_stylebox("hover", "Button", _button_style(Color(0.13, 0.18, 0.23, 0.9), Color(0.95, 0.78, 0.36, 0.8)))
+	result.set_stylebox("normal", "Button", _button_style(Color("143243f2"), Color("385362")))
+	result.set_stylebox("hover", "Button", _button_style(Color("214b61"), Color("9ddfcc")))
 	result.set_stylebox("focus", "Button", _focus_style())
-	result.set_stylebox("pressed", "Button", _button_style(Color(0.83, 0.66, 0.3, 0.92), Color(0.95, 0.78, 0.36, 0.9)))
+	result.set_stylebox("pressed", "Button", _button_style(Color("edc574"), Color("ffdf9b")))
 	result.set_stylebox("hover_pressed", "Button", result.get_stylebox("pressed", "Button"))
 	result.set_stylebox("disabled", "Button", _button_style(Color(0.07, 0.1, 0.13, 0.6), Color(0.86, 0.7, 0.32, 0.18)))
 	result.set_stylebox("background", "ProgressBar", _texture_style(BAR_BACK_TEXTURE, 9.0, 5.0))
@@ -39,12 +39,24 @@ static func create_theme() -> Theme:
 	result.set_constant("shadow_offset_x", "Label", 1)
 	result.set_constant("shadow_offset_y", "Label", 2)
 	result.set_color("font_color", "Button", PARCHMENT)
-	result.set_color("font_hover_color", "Button", GOLD)
+	result.set_color("font_hover_color", "Button", Color.WHITE)
+	result.set_color("font_focus_color", "Button", Color.WHITE)
 	result.set_color("font_pressed_color", "Button", INK)
 	result.set_color("font_hover_pressed_color", "Button", INK)
-	result.set_color("font_disabled_color", "Button", Color(PARCHMENT, 0.45))
+	result.set_color("font_disabled_color", "Button", Color("a0afaf"))
 	result.set_font_size("font_size", "Button", 17)
+	for slot in ["slider", "grabber_area", "grabber_area_highlight"]:
+		var rail := StyleBoxFlat.new()
+		rail.bg_color = Color("365264") if slot == "slider" else (GOLD if slot.ends_with("highlight") else SEA_BLUE)
+		rail.set_content_margin_all(3)
+		rail.set_corner_radius_all(3)
+		result.set_stylebox(slot, "HSlider", rail)
 	return result
+
+
+static func emphasize(button: Button) -> void:
+	button.add_theme_stylebox_override("normal", _button_style(Color("155666"), Color("50abaf")))
+	button.add_theme_color_override("font_color", Color.WHITE)
 
 
 static func apply(root: Control) -> void:
@@ -102,9 +114,9 @@ static func _button_style(background: Color, border: Color) -> StyleBoxFlat:
 
 
 static func _focus_style() -> StyleBoxFlat:
-	var style := _button_style(Color.TRANSPARENT, GOLD)
-	style.draw_center = false
+	var style := _button_style(Color("ffde8f12"), GOLD)
 	style.set_border_width_all(2)
+	style.border_width_left = 6
 	return style
 
 

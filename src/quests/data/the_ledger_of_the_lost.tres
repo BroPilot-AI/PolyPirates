@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=4 format=3 uid="uid://cv56mh1hxhj2k"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]

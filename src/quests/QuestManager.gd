@@ -4,13 +4,21 @@ extends Node
 ## Resource-authored quest definitions backed by CampaignState's single
 ## persistent ledger. The manager owns behavior, not a second copy of state.
 
+const CATALOG: Registry = preload("res://src/quests/catalog.tres")
+
 var _definitions: Dictionary = {}
 
 
 func register_quest(quest_data: QuestData) -> bool:
 	if quest_data == null or quest_data.quest_id.is_empty():
 		return false
-	_definitions[StringName(quest_data.quest_id)] = quest_data
+	var id := StringName(quest_data.quest_id)
+	# Authored quests share one registry. Keep runtime and test overrides local.
+	if quest_data.resource_path.begins_with("res://src/quests/data/"):
+		if CATALOG.load_entry(id) != quest_data:
+			push_error("Quest catalog out of date for " + quest_data.quest_id)
+			return false
+	_definitions[id] = quest_data
 	return true
 
 
@@ -99,7 +107,7 @@ func fail_quest(quest_id: String) -> bool:
 func get_active_quests() -> Array[String]:
 	var result: Array[String] = []
 	for quest_id in GameState.campaign_state.quest_stages.keys():
-		if _definitions.has(StringName(quest_id)):
+		if get_quest_data(StringName(quest_id)) != null:
 			result.append(String(quest_id))
 	return result
 
@@ -109,6 +117,11 @@ func has_completed(quest_id: String) -> bool:
 
 
 func get_quest_data(quest_id: StringName) -> QuestData:
+	# Logbook and restore can ask for an objective before its director spawns.
+	if not _definitions.has(quest_id) and CATALOG.has_string_id(quest_id):
+		var quest := CATALOG.load_entry(quest_id) as QuestData
+		if quest and quest.quest_id == String(quest_id):
+			_definitions[quest_id] = quest
 	return _definitions.get(quest_id) as QuestData
 
 

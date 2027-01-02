@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://bxrrcms8142y2"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -31,4 +31,3 @@ objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("beac
 reward_xp = 175
 required_quests = Array[String](["clean_hands_dirty_books"])
 faction_id = "navy"
-

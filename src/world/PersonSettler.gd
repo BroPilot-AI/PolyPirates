@@ -37,6 +37,16 @@ func _init(target: Node3D, map) -> void:
 ## Moves a person who cannot stand, or stands on somebody, to the nearest free spot
 ## on the same floor and the same side of every wall. False if there is none within reach.
 func settle(person: Node3D) -> bool:
+	if try_settle(person):
+		return true
+	if not warned.has(person.get_instance_id()):
+		warned[person.get_instance_id()] = true
+		push_warning("No free place to stand near %s" % person.name)
+	return false
+
+
+## Callers testing a candidate may handle a failed search themselves.
+func try_settle(person: Node3D) -> bool:
 	# People settled earlier may have left the world since.
 	_people = _people.filter(func(one) -> bool: return is_instance_valid(one))
 	_placed = _placed.filter(func(one) -> bool: return is_instance_valid(one) and one != person)
@@ -70,9 +80,6 @@ func settle(person: Node3D) -> bool:
 		return true
 	if cover != null and _is_resident(person) and _move_to_free_spot(person, false, OUTDOOR_RINGS):
 		return true
-	if not warned.has(person.get_instance_id()):
-		warned[person.get_instance_id()] = true
-		push_warning("No free place to stand near %s" % person.name)
 	return false
 
 

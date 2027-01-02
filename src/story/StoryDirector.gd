@@ -31,6 +31,8 @@ var _talk_began_at := Vector3.INF
 var _wreck_call := Vector3.INF
 var _restore_hud := false
 var attack_warning_left := 0.0
+var attack_warning := ""
+var _warning_enemy: Node
 
 
 func _ready() -> void:
@@ -41,8 +43,8 @@ func _ready() -> void:
 	dialog.resized.connect(_fit_dialogue)
 	_fit_dialogue()
 	choices.add_to_group(DialoguePanel.LIST_GROUP)
-	good_choice.pressed.connect(func() -> void: choose_medicine_path(true))
-	evil_choice.pressed.connect(func() -> void: choose_medicine_path(false))
+	good_choice.pressed.connect(func() -> void: _answer_mara(0))
+	evil_choice.pressed.connect(func() -> void: _answer_mara(1))
 	continue_button.pressed.connect(_on_continue_pressed)
 
 
@@ -106,7 +108,13 @@ func setup(owner_world: WorldGame) -> void:
 
 
 func _process(delta: float) -> void:
-	attack_warning_left = maxf(0.0, attack_warning_left - delta)
+	if attack_warning_left > 0.0:
+		attack_warning_left = maxf(0.0, attack_warning_left - delta)
+		if not is_instance_valid(_warning_enemy) or _warning_enemy.get("is_defeated"):
+			attack_warning_left = 0.0
+		if attack_warning_left == 0.0:
+			attack_warning = ""
+			_warning_enemy = null
 	if not is_instance_valid(mara) or not world or not is_instance_valid(world.player):
 		return
 	var can_talk := mission_stage in [STAGE_WASH, STAGE_MEET, STAGE_RETURN] \
@@ -131,10 +139,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif mission_stage == STAGE_MEET and event is InputEventKey:
 		if event.keycode == KEY_1:
-			choose_medicine_path(true)
+			_answer_mara(0)
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_2:
-			choose_medicine_path(false)
+			_answer_mara(1)
 			get_viewport().set_input_as_handled()
 	elif mission_stage == STAGE_RETURN and event is InputEventKey and event.keycode in [KEY_ENTER, KEY_SPACE]:
 		complete_opening()
@@ -185,6 +193,12 @@ func try_interact() -> bool:
 	return false
 
 
+func _answer_mara(index: int) -> void:
+	match VoyageDialogue.action(&"medicine", index):
+		&"dockworkers": choose_medicine_path(true)
+		&"profit": choose_medicine_path(false)
+
+
 func choose_medicine_path(is_good: bool) -> void:
 	if mission_stage != STAGE_MEET:
 		return
@@ -222,7 +236,8 @@ func _start_scavenger_fight() -> void:
 	if is_instance_valid(attacker) and not attacker.is_defeated:
 		world.player.camera_pivot.snap_to_target(attacker.global_position)
 		attack_warning_left = 3.2
-		Events.toast_requested.emit("SCAVENGERS!", "Gunner ahead  •  Take cover!" if attacker == world.starter_enemy else "Watch the blade ahead!")
+		_warning_enemy = attacker
+		attack_warning = "SCAVENGERS!\n" + ("Gunner ahead  •  Take cover!" if attacker == world.starter_enemy else "Watch the blade ahead!")
 	_emit_stage_changed()
 	# The player may have beaten one or both before talking to Mara.
 	_connect_cutlass_raider()
@@ -268,23 +283,19 @@ func get_objective_text() -> String:
 
 
 func get_status_text() -> String:
-	var morality_text := get_morality_status()
 	match mission_stage:
 		STAGE_WASH:
-			return "Surf still in your lungs. Approach Mara and press E  •  " + morality_text
+			return "Approach Mara on the beach and press E to talk."
 		STAGE_MEET:
-			if not dialogue_open:
-				return "Return to Mara on the beach and press E to discuss the medicine  •  " + morality_text
-			return "She pulled you from the wreck. Choose what becomes of the medicine  •  " + morality_text
+			return "Decide who gets the medicine." if dialogue_open else "Press E to discuss the medicine with Mara."
 		STAGE_DEFEAT:
-			return "Scavengers attack!  •  HP %d  •  Q weapons  •  LMB fire/block  •  RMB cutlass/whip  •  R reload  •  %s" % [
-				world.player.stats.current_hp if is_instance_valid(world.player) else 0,
-				morality_text,
-			]
+			return "Q weapons  •  LMB fire/block  •  RMB cutlass/whip  •  R reload"
 		STAGE_RETURN:
-			return "Mara saw what you chose. Return and press E  •  " + morality_text
+			if not is_instance_valid(mara) or not is_instance_valid(world) or not is_instance_valid(world.player) or not _is_in_earshot():
+				return "Approach Mara on the beach."
+			return "Press E to tell Mara what happened."
 		_:
-			return morality_text
+			return get_morality_status()
 
 
 func get_morality_status() -> String:
@@ -346,8 +357,9 @@ func _open_wash_intro() -> void:
 		_turn_to_mara()
 	wash_intro_shown = true
 	_ensure_castaway_blade()
-	speaker_name.text = "MARA VANE — PIRATE SURGEON & SALVAGER"
-	dialogue_body.text = "Breathe. You washed up half-drowned after the wreck. I dragged you past the surf before the tide took the rest of you.\n\nNo name. No crew. Only a broken compass and hands that still know a blade. Stay with me a moment."
+	var line := VoyageDialogue.line(&"wash")
+	speaker_name.text = line.character
+	dialogue_body.text = line.text
 	choice_hint.hide()
 	choices.visible = false
 	continue_button.visible = true
@@ -393,12 +405,13 @@ func _on_continue_pressed() -> void:
 
 func _open_opening_dialogue() -> void:
 	choice_hint.show()
-	speaker_name.text = "MARA VANE — PIRATE SURGEON & SALVAGER"
-	dialogue_body.text = "Those scavengers on the beach were stripping the wreck when I found you. They have a medicine chest that belongs to the dockworkers — or to whoever is bold enough to keep it.\n\nWhen we take it back, what happens to the chest?"
+	var line := VoyageDialogue.follow(&"wash")
+	speaker_name.text = line.character
+	dialogue_body.text = line.text
 	choice_hint.text = "Your choice shapes who you become. The scavengers will not leave quietly."
 	choices.visible = true
-	good_choice.text = "1  Return it to the dockworkers"
-	evil_choice.text = "2  Keep it for profit"
+	good_choice.text = "1  " + line.responses[0].text
+	evil_choice.text = "2  " + line.responses[1].text
 	continue_button.visible = false
 	if is_instance_valid(mara) and mara.has_method("play_dialogue_gesture"):
 		mara.play_dialogue_gesture(&"Talk")
@@ -408,14 +421,15 @@ func _open_opening_dialogue() -> void:
 func _open_return_dialogue() -> void:
 	choice_hint.show()
 	var disposition := GameState.story_state.get_npc_disposition()
+	var cue := &"neutral"
 	if disposition in [&"warm", &"devoted"]:
-		last_npc_reaction = "Maybe the sea spared the right soul after all. The dockworkers will live because of you."
+		cue = &"warm"
 	elif disposition in [&"wary", &"hostile"]:
-		last_npc_reaction = "So the sea did not wash the devil out of you. I will remember where that medicine went."
-	else:
-		last_npc_reaction = "You made your choice. Around here, choices cling tighter than wet clothes."
-	speaker_name.text = "MARA VANE"
-	dialogue_body.text = last_npc_reaction + "\n\nA memory cuts through the fog: black sails folding in the storm, splintered timbers, and someone behind you shouting—‘Captain!’\n\nCome and see me about a letter of marque before you sail. After that, if honest coin sounds better than blood, my friend Old Salt Finn keeps the fishing dock on Tortuga. Tell him Mara sent you."
+		cue = &"wary"
+	var reaction := VoyageDialogue.line(cue)
+	last_npc_reaction = reaction.text
+	speaker_name.text = reaction.character
+	dialogue_body.text = last_npc_reaction + "\n\n" + VoyageDialogue.follow(cue).text
 	choice_hint.text = "MEMORY RECOVERED: THE BLACK-SAIL BRIG"
 	choices.visible = false
 	continue_button.visible = true

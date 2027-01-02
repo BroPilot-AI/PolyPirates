@@ -75,7 +75,8 @@ func _refresh() -> void:
 	_hint.text = BACK
 	if _slots.is_empty():
 		var label := Label.new()
-		label.text = "No checkpoint yet."
+		label.text = "No checkpoint yet. Start a new voyage from the title screen."
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_list.add_child(label)
 	else:
 		var keys := "1" if _slots.size() == 1 else "1–%d" % _slots.size()
@@ -157,4 +158,13 @@ func _build() -> void:
 	_hint.text = BACK
 	_hint.add_theme_font_size_override("font_size", 16)
 	_hint.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
-	box.add_child(_hint)
+	var footer := HBoxContainer.new()
+	box.add_child(footer)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	footer.add_child(_hint)
+	var back := Button.new()
+	back.text = "Back"
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(close_menu)
+	footer.add_child(back)

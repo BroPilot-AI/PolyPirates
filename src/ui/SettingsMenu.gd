@@ -30,6 +30,8 @@ var _fullscreen_check: CheckButton
 var _resolution_option: OptionButton
 var _vsync_check: CheckButton
 var _fps_option: OptionButton
+var _back: Button
+var _scroll: ScrollContainer
 var _sensitivity_slider: HSlider
 var _sensitivity_value_label: Label
 var _invert_check: CheckButton
@@ -96,6 +98,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if not event.is_pressed() or event.is_echo():
 		return
+	# Clicking Back cancels capture without assigning the left mouse button.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and _back.get_global_rect().has_point(event.position):
+		_capturing_action = &""
+		_refresh_controls_page()
+		return
 	var cancelled := event.is_action_pressed("ui_cancel")
 	get_viewport().set_input_as_handled()
 	var action := _capturing_action
@@ -109,6 +116,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _select_tab(tab_id: StringName) -> void:
+	_scroll.scroll_vertical = 0
 	_mode = tab_id
 	_display_page.visible = tab_id == &"display"
 	_audio_page.visible = tab_id == &"audio"
@@ -157,10 +165,13 @@ func _refresh_audio_page() -> void:
 		slider.max_value = 1.0
 		slider.step = 0.01
 		slider.custom_minimum_size = Vector2(220, 0)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slider.value = SettingsService.get_bus_volume_linear(bus_name)
 		slider.value_changed.connect(_on_bus_volume_changed.bind(bus_name))
 		row.add_child(slider)
 		var value_label := Label.new()
+		value_label.custom_minimum_size.x = 58
+		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		value_label.text = "%d%%" % roundi(slider.value * 100.0)
 		row.add_child(value_label)
 		_audio_page.add_child(row)
@@ -173,7 +184,9 @@ func _refresh_controls_page() -> void:
 	_invert_check.set_pressed_no_signal(SettingsService.get_invert_y())
 	_shake_check.set_pressed_no_signal(GameSettings.camera_shake)
 	var bindings_box := _controls_page.get_node("BindingsBox") as VBoxContainer
-	for action in SettingsService.get_rebindable_actions():
+	var actions := SettingsService.get_rebindable_actions()
+	actions.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	for action in actions:
 		var pad := KeyNames.pad_text([action])
 		var binding := "%s  /  %s" % [SettingsService.get_binding_text(action), pad if pad != "" else "—"]
 		# Replacing a focused row loses the scroll position after capture.
@@ -188,6 +201,7 @@ func _refresh_controls_page() -> void:
 		row.add_child(label)
 		var bind_button := Button.new()
 		bind_button.custom_minimum_size = Vector2(220, 0)
+		bind_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bind_button.text = binding
 		bind_button.pressed.connect(_on_bind_pressed.bind(action))
 		row.add_child(bind_button)
@@ -289,6 +303,7 @@ func _build() -> void:
 		_tab_buttons[tab_id] = button
 
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
 	column.add_child(scroll)
@@ -311,7 +326,15 @@ func _build() -> void:
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 15)
 	hint.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
-	column.add_child(hint)
+	var footer := HBoxContainer.new()
+	column.add_child(footer)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(hint)
+	_back = Button.new()
+	_back.name = "SettingsBack"
+	_back.text = "Back"
+	_back.pressed.connect(close_menu)
+	footer.add_child(_back)
 	var fit := func() -> void:
 		var compact := root.size.y <= 480 or root.size.x < 900
 		var edge := clampf((root.size.x - 750.0) * 0.5, 8.0, 160.0)
@@ -345,6 +368,7 @@ func _build_display_page() -> VBoxContainer:
 	res_label.custom_minimum_size = Vector2(120, 0)
 	res_row.add_child(res_label)
 	_resolution_option = OptionButton.new()
+	_resolution_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_resolution_option.item_selected.connect(_on_resolution_selected)
 	res_row.add_child(_resolution_option)
 	page.add_child(res_row)
@@ -363,6 +387,7 @@ func _build_display_page() -> VBoxContainer:
 	_fps_option = OptionButton.new()
 	for cap in SettingsService.FPS_CAPS:
 		_fps_option.add_item("Uncapped" if cap == 0 else str(cap))
+	_fps_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_fps_option.item_selected.connect(_on_fps_selected)
 	fps_row.add_child(_fps_option)
 	page.add_child(fps_row)
@@ -393,6 +418,7 @@ func _build_controls_page() -> VBoxContainer:
 	_sensitivity_slider.max_value = 2.5
 	_sensitivity_slider.step = 0.05
 	_sensitivity_slider.custom_minimum_size = Vector2(220, 0)
+	_sensitivity_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sensitivity_slider.value_changed.connect(_on_sensitivity_changed)
 	sens_row.add_child(_sensitivity_slider)
 	_sensitivity_value_label = Label.new()

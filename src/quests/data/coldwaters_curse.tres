@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3 uid="uid://c4lv1ty87gs8n"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -32,4 +32,3 @@ description = "A two-century-old crime relives itself each night aboard the Sabl
 objectives = Array[ExtResource("2")]([SubResource("rumor"), SubResource("log"), SubResource("parley"), SubResource("choice")])
 reward_gold = 0
 required_quests = Array[String](["ashes_of_the_brig"])
-

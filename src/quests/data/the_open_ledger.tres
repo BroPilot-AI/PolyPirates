@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://beae8v0x0cyre"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -31,4 +31,3 @@ objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("seal
 reward_xp = 175
 required_quests = Array[String](["the_drowned_manifest"])
 faction_id = "merchants"
-

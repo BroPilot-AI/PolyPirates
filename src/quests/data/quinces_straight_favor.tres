@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://8mycp60dmufb"]
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
 [sub_resource type="Resource" id="intro"]
@@ -19,4 +19,3 @@ quest_id = "quinces_straight_favor"
 title = "Crooked Chart, Straight Favor"
 description = "Recover Quince's marked rigging crate from Skull Cove's broken dock."
 objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
-

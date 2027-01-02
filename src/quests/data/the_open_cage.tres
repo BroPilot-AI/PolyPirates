@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://bf48r1k0i4el2"]
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
 [sub_resource type="Resource" id="intro"]
@@ -19,4 +19,3 @@ quest_id = "the_open_cage"
 title = "The Open Cage"
 description = "Tom Coates deserted an empty galley to feed his children. Decide what the law deserves."
 objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
-

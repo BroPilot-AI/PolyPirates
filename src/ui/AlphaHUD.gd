@@ -9,6 +9,11 @@ extends CanvasLayer
 @onready var vbox: VBoxContainer = $SafeArea/Panel/Margin/VBox
 
 var world: WorldGame
+var _queued_toast := ""
+var _danger_text := ""
+var _yielded_to_dialogue := false
+var _hp_caption: Label
+var _stamina_caption: Label
 var hp_bar: ProgressBar
 var stamina_bar: ProgressBar
 var gold_label: Label
@@ -45,6 +50,9 @@ func _ready() -> void:
 	_build_reward_delta()
 	_build_hurt_flash()
 	_build_toast()
+	get_viewport().size_changed.connect(_fit_hud)
+	panel.resized.connect(_place_notice)
+	_fit_hud()
 	if not Events.player_damaged.is_connected(_on_player_damaged):
 		Events.player_damaged.connect(_on_player_damaged)
 	if not Events.toast_requested.is_connected(_on_toast):
@@ -65,8 +73,6 @@ func _ready() -> void:
 		Events.memory_unlocked.connect(_on_memory_unlocked)
 	if not Events.reputation_changed.is_connected(_on_reputation_changed):
 		Events.reputation_changed.connect(_on_reputation_changed)
-	if not Events.ship_breach_opened.is_connected(_on_ship_breach_opened):
-		Events.ship_breach_opened.connect(_on_ship_breach_opened)
 	if not Events.ship_breach_planked.is_connected(_on_ship_breach_planked):
 		Events.ship_breach_planked.connect(_on_ship_breach_planked)
 	if not Events.ship_bailed.is_connected(_on_ship_bailed):
@@ -82,9 +88,40 @@ func _ready() -> void:
 		status.add_theme_constant_override("outline_size", 3)
 
 
+func _fit_hud() -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var compact := screen.x < 1080 or screen.y < 600
+	var edge := 12 if compact else 20
+	var safe := $SafeArea as MarginContainer
+	safe.offset_top = edge
+	safe.offset_left = edge
+	panel.custom_minimum_size.x = clampf(screen.x - 182.0, 240.0, 526.0)
+	var margin := $SafeArea/Panel/Margin as MarginContainer
+	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 2 if compact else 6)
+	vbox.add_theme_constant_override("separation", 3 if compact else 5)
+	objective.add_theme_font_size_override("font_size", 15 if compact else 18)
+	status.add_theme_font_size_override("font_size", 13 if compact else 15)
+	var vitals := get_node("Vitals") as Control
+	vitals.size.x = 152 if compact else 214
+	vitals.position.x = edge
+	hp_bar.custom_minimum_size.x = vitals.size.x
+	stamina_bar.custom_minimum_size.x = vitals.size.x
+	toast_label.add_theme_font_size_override("font_size", 14 if compact else 17)
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast_label.size = Vector2(clampf(screen.x - 308, 250, 600), 0)
+	toast_label.position.x = floorf((screen.x - toast_label.size.x) / 2)
+	_place_notice()
+
+
+func _place_notice() -> void:
+	if is_instance_valid(toast_label):
+		toast_label.position.y = ceilf(panel.get_global_rect().end.y) + 10.0
+
+
 func _skin_panel() -> void:
 	var flat := StyleBoxFlat.new()
-	flat.bg_color = Color(0.04, 0.07, 0.1, 0.62)
+	flat.bg_color = Color("081c2bd9")
 	flat.set_border_width_all(1)
 	flat.border_color = Color(0.86, 0.7, 0.32, 0.45)
 	flat.set_corner_radius_all(6)
@@ -107,19 +144,34 @@ func _build_vitals() -> void:
 	vitals_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(vitals_root)
 
+	var shade := Panel.new()
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.offset_left = -7
+	shade.offset_right = 7
+	shade.offset_top = 7
+	shade.offset_bottom = 4
+	var ink := StyleBoxFlat.new()
+	ink.bg_color = Color("041621ad")
+	ink.set_corner_radius_all(5)
+	shade.add_theme_stylebox_override("panel", ink)
+	vitals_root.add_child(shade)
+
 	var stack := VBoxContainer.new()
 	stack.set_anchors_preset(Control.PRESET_FULL_RECT)
 	stack.alignment = BoxContainer.ALIGNMENT_END
 	stack.add_theme_constant_override("separation", 3)
 	vitals_root.add_child(stack)
 
-	stack.add_child(_make_bar_caption("HEALTH", Color(1.0, 0.62, 0.55)))
+	_hp_caption = _make_bar_caption("HEALTH", Color("ffcdc0"))
+	stack.add_child(_hp_caption)
 	hp_bar = _make_bar(Color(0.75, 0.18, 0.16), Color(0.1, 0.04, 0.04, 0.72))
 	hp_bar.name = "HPBar"
 	hp_bar.custom_minimum_size = Vector2(190, 12)
 	stack.add_child(hp_bar)
 
-	stack.add_child(_make_bar_caption("STAMINA", Color(0.62, 0.82, 1.0)))
+	_stamina_caption = _make_bar_caption("STAMINA", Color("b3eaff"))
+	stack.add_child(_stamina_caption)
 	stamina_bar = _make_bar(Color(0.2, 0.55, 0.85), Color(0.04, 0.07, 0.12, 0.72))
 	stamina_bar.name = "StaminaBar"
 	stamina_bar.custom_minimum_size = Vector2(150, 9)
@@ -186,6 +238,14 @@ func _make_bar(fill: Color, back: Color) -> ProgressBar:
 
 func _process(delta: float) -> void:
 	_tick_hurt_flash(delta)
+	if world and world.dialogue_covers_hud:
+		if visible:
+			hide()
+			_yielded_to_dialogue = true
+		return
+	if _yielded_to_dialogue and not (world._death_panel and world._death_panel.visible):
+		show()
+		_yielded_to_dialogue = false
 	_tick_toast(delta)
 	_tick_reward_delta(delta)
 	if not world or not is_instance_valid(world.player):
@@ -231,11 +291,12 @@ func _update_vitals() -> void:
 		_last_hp = int(stats.current_hp)
 		hp_bar.max_value = stats.max_hp
 		hp_bar.value = stats.current_hp
-		hp_bar.tooltip_text = "Hull of flesh %d/%d" % [stats.current_hp, stats.max_hp]
-	if int(stats.current_stamina) != _last_stam:
+		_hp_caption.text = "HEALTH   %d / %d" % [_last_hp, stats.max_hp]
+	if int(stats.current_stamina) != _last_stam or stats.max_stamina != stamina_bar.max_value:
 		_last_stam = int(stats.current_stamina)
 		stamina_bar.max_value = stats.max_stamina
 		stamina_bar.value = stats.current_stamina
+		_stamina_caption.text = "STAMINA   %d / %d" % [_last_stam, stats.max_stamina]
 	if GameState.gold != _last_gold:
 		_last_gold = GameState.gold
 		gold_label.text = "%dG" % GameState.gold
@@ -265,7 +326,7 @@ func _update_ammo() -> void:
 	if text != _last_ammo:
 		_last_ammo = text
 		ammo_label.text = text
-		ammo_label.visible = not text.is_empty() and not world.player_aboard
+	ammo_label.visible = not text.is_empty() and not world.player_aboard
 
 
 func _update_crosshair() -> void:
@@ -400,13 +461,6 @@ static func _reputation_tier_for_value(value: int) -> StringName:
 	return &"hunted"
 
 
-func _on_ship_breach_opened(new_breaches: int, total: int, _ship: Node) -> void:
-	var noun := "BREACH" if new_breaches == 1 else "BREACHES"
-	_enqueue_reward("+%d %s (%d total)" % [new_breaches, noun, total], Color(1.0, 0.45, 0.35))
-	if total >= 3:
-		_on_toast("HULL BREACHED", "Anchor and plank — water is coming in.")
-
-
 func _on_ship_breach_planked(remaining: int, _ship: Node) -> void:
 	if remaining <= 0:
 		_enqueue_reward("HULL SEALED", Color(0.55, 0.9, 0.6))
@@ -428,7 +482,7 @@ func _on_morality_changed(value: int, tier: StringName, reason: String) -> void:
 		return
 	var tint := Color(0.55, 0.9, 0.55) if delta > 0 else Color(0.95, 0.4, 0.38)
 	var label := "%+d %s" % [delta, String(tier).to_upper()]
-	if not reason.is_empty():
+	if not reason.is_empty() and get_viewport().get_visible_rect().size.x >= 1080:
 		label = "%s  ·  %s" % [label, reason.replace("_", " ")]
 	_enqueue_reward(label, tint)
 	if tier != _last_morality_tier:
@@ -507,7 +561,7 @@ func _build_toast() -> void:
 	toast_label = Label.new()
 	toast_label.name = "Toast"
 	toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	toast_label.position = Vector2(-220, 148)
+	toast_label.position = Vector2(-220, 0)
 	toast_label.size = Vector2(440, 48)
 	toast_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -522,9 +576,12 @@ func _build_toast() -> void:
 func _on_toast(title: String, body: String) -> void:
 	if toast_label == null:
 		return
-	toast_label.text = "%s\n%s" % [title, body]
-	toast_label.visible = true
+	_queued_toast = "%s\n%s" % [title, body]
 	_toast_timer = 3.2
+	if _danger_text.is_empty():
+		toast_label.text = _queued_toast
+		toast_label.show()
+		_place_notice()
 
 
 func _on_contract_completed(_id: StringName, title: String, reward_gold: int) -> void:
@@ -532,7 +589,24 @@ func _on_contract_completed(_id: StringName, title: String, reward_gold: int) ->
 
 
 func _tick_toast(delta: float) -> void:
-	if toast_label == null or _toast_timer <= 0.0:
+	if toast_label == null:
+		return
+	var danger := ""
+	if world and world.player_aboard and is_instance_valid(world.player_ship):
+		var ship := world.player_ship
+		if ship.breach_count > 0:
+			danger = "HULL BREACHED\n" + ("R plank each leak" if ship.is_anchored else "X anchor to make repairs")
+		elif ship.flood_level > 0 or ship.get_fire_intensity() > 0:
+			danger = "DAMAGE CONTROL\n" + ("C bail" if ship.is_anchored else "X anchor to bail")
+	elif world and world.story_director:
+		danger = world.story_director.attack_warning
+	if danger != _danger_text:
+		_danger_text = danger
+		toast_label.text = _queued_toast if danger.is_empty() else danger
+		toast_label.modulate = Color.WHITE if danger.is_empty() else Color(1, 0.70, 0.58)
+		toast_label.visible = not danger.is_empty() or _toast_timer > 0.0
+		_place_notice()
+	if not danger.is_empty() or _toast_timer <= 0.0:
 		return
 	_toast_timer = maxf(_toast_timer - delta, 0.0)
 	if _toast_timer <= 0.0:

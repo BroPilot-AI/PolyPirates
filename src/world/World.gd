@@ -133,6 +133,8 @@ var interior_director: Node
 var land_encounter_director: Node
 var turf_director: Node
 var coastal_director: Node
+const VoyageChart := preload("res://src/world/VoyageChart.gd")
+var voyage_chart: VoyageChart
 var minor_landing_director: Node
 var pause_menu: Node
 var ocean: Ocean
@@ -182,8 +184,13 @@ var _key_frame := -1
 var _talk_spot := Vector3.INF
 var guidance: GuidanceSystem
 var _departure_saved: bool = false
+var dialogue_covers_hud := false
 var _sailing_onboarding_panel: PanelContainer
 var _sailing_onboarding_timer: float = 0.0
+var _sailing_hint: Label
+var _disembark_check_in := 0.0
+var _disembark_hint := ""
+var _hidden_on_death: Array[Node] = []
 var _death_panel: PanelContainer
 var _death_title: Label
 var _death_body: Label
@@ -212,6 +219,12 @@ func get_open_dialogue_directors() -> Array[String]:
 			var mode = director.get("dialogue_mode")
 			open_directors.append("%s:%s" % [node_name, mode if mode != null else "open"])
 	return open_directors
+
+
+func _init() -> void:
+	voyage_chart = VoyageChart.new()
+	add_child(voyage_chart)
+
 
 func _ready() -> void:
 	_rng.seed = 1337
@@ -1359,6 +1372,7 @@ func _process(_delta: float) -> void:
 		if not _departure_saved and player_ship.current_sail > 0.2:
 			_departure_saved = true
 			Events.checkpoint_requested.emit(CheckpointKeeper.SET_SAIL)
+	dialogue_covers_hud = is_inside_tree() and DialoguePanel.is_any_open(get_tree())
 	_tick_sailing_onboarding()
 
 
@@ -2307,12 +2321,11 @@ func get_guidance_waypoint() -> Vector3:
 
 
 func _show_sailing_onboarding() -> void:
-	if GameState.story_state.get_flag(&"sailing_onboarding_seen", false):
-		return
-	GameState.story_state.set_flag(&"sailing_onboarding_seen", true)
-	if _sailing_onboarding_panel and is_instance_valid(_sailing_onboarding_panel):
-		_sailing_onboarding_panel.visible = true
+	if not GameState.story_state.get_flag(&"sailing_onboarding_seen", false):
+		GameState.story_state.set_flag(&"sailing_onboarding_seen", true)
 		_sailing_onboarding_timer = 8.0
+	_disembark_check_in = 0.0
+	if is_instance_valid(_sailing_onboarding_panel):
 		return
 	var layer := CanvasLayer.new()
 	layer.name = "SailingOnboardingUI"
@@ -2321,8 +2334,7 @@ func _show_sailing_onboarding() -> void:
 	add_child(layer)
 	_sailing_onboarding_panel = PanelContainer.new()
 	_sailing_onboarding_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_sailing_onboarding_panel.position = Vector2(-280, -160)
-	_sailing_onboarding_panel.size = Vector2(560, 110)
+	_sailing_onboarding_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	PirateTheme.apply(_sailing_onboarding_panel)
 	layer.add_child(_sailing_onboarding_panel)
 	var margin := MarginContainer.new()
@@ -2330,23 +2342,69 @@ func _show_sailing_onboarding() -> void:
 		margin.add_theme_constant_override(side, 14)
 	_sailing_onboarding_panel.add_child(margin)
 	var label := Label.new()
-	label.text = "FIRST SAIL  •  W fill canvas  •  A/D helm  •  S furl  •  E swim  •  X anchor then E launch dinghy"
+	_sailing_hint = label
+	_sailing_onboarding_panel.hide()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", 18)
 	margin.add_child(label)
-	_sailing_onboarding_timer = 8.0
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_fit_sailing_hint.bind(margin, label))
+		_fit_sailing_hint(margin, label)
+
+
+func _fit_sailing_hint(margin: MarginContainer, label: Label) -> void:
+	var width := get_viewport().get_visible_rect().size.x
+	var compact := width < 1080
+	var hint_width := clampf(width - (360 if compact else 500), 260, 550)
+	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
+		margin.add_theme_constant_override(side, 1 if compact else 6)
+	label.add_theme_font_size_override("font_size", 14 if compact else 16)
+	_sailing_onboarding_panel.offset_left = -floorf(hint_width / 2)
+	_sailing_onboarding_panel.offset_right = floorf(hint_width / 2)
+	_sailing_onboarding_panel.offset_bottom = -16
+	_sailing_onboarding_panel.offset_top = -16
 
 
 func _tick_sailing_onboarding() -> void:
-	if _sailing_onboarding_timer <= 0.0 or not is_instance_valid(_sailing_onboarding_panel):
+	if not is_instance_valid(_sailing_onboarding_panel):
 		return
-	if not player_aboard:
-		_sailing_onboarding_panel.visible = false
+	if not player_aboard or not is_instance_valid(player_ship) or (_death_panel and _death_panel.visible):
+		_sailing_onboarding_panel.hide()
 		return
-	_sailing_onboarding_timer -= get_process_delta_time()
-	if _sailing_onboarding_timer <= 0.0:
-		_sailing_onboarding_panel.visible = false
+	var leaks := player_ship.breach_count
+	var wet := player_ship.flood_level > 0 or player_ship.get_fire_intensity() > 0
+	if (leaks == 0 and not wet and _sailing_onboarding_timer <= 0.0) or dialogue_covers_hud or player.is_reading():
+		_sailing_onboarding_panel.hide()
+		return
+	_sailing_onboarding_panel.show()
+	var message: String
+	if leaks > 0 or wet:
+		var steps: PackedStringArray = []
+		if not player_ship.is_anchored:
+			steps.append("X anchor")
+		if leaks > 0:
+			steps.append("R plank")
+		if wet:
+			steps.append("C bail")
+		var damage := "Fire on deck" if player_ship.get_fire_intensity() > 0 else ("1 leak" if leaks == 1 else "%d leaks" % leaks)
+		message = "%s  •  Flood %d%%\n%s" % [damage.to_upper(), ceili(player_ship.flood_level), "  ›  ".join(steps)]
+	else:
+		_sailing_onboarding_timer -= get_process_delta_time()
+		if player_ship.is_anchored:
+			message = "X weigh anchor\nE launch dinghy"
+		else:
+			# The landing check can raycast, so sample it only during the tutorial.
+			_disembark_check_in -= get_process_delta_time()
+			if _disembark_check_in <= 0.0:
+				_disembark_check_in = 0.35
+				match _resolve_disembark_mode():
+					&"pier": _disembark_hint = "E land at pier"
+					&"beach": _disembark_hint = "E step ashore"
+					_: _disembark_hint = "E swim"
+			message = "A/D helm  •  %s\nW fill  •  S furl\nX anchor for dinghy" % _disembark_hint
+	if message != _sailing_hint.text:
+		_sailing_hint.text = message
 
 
 func _respawn_player() -> void:
@@ -2358,6 +2416,16 @@ func _respawn_player() -> void:
 
 
 func _show_death_screen() -> void:
+	# Restore only layers that were visible before this death. A conversation
+	# can already own the screen when the captain falls.
+	for id in ["AlphaHUD", "NavigationHUD"]:
+		var hud := get_node_or_null(id) as CanvasLayer
+		if hud and hud.visible:
+			_hidden_on_death.append(hud)
+			hud.hide()
+	if is_instance_valid(_sailing_onboarding_panel):
+		_sailing_onboarding_panel.hide()
+		_sailing_onboarding_timer = 0.0
 	# A wager goes down with the ship and costs nothing.
 	if deck_dice_director and deck_dice_director.dialogue_open:
 		deck_dice_director._close()
@@ -2375,12 +2443,21 @@ func _show_death_screen() -> void:
 	layer.name = "DeathUI"
 	layer.layer = 30
 	add_child(layer)
+	var shade := ColorRect.new()
+	shade.color = Color(0.015, 0.033, 0.055, 0.79)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(shade)
 	_death_panel = PanelContainer.new()
+	_death_panel.visibility_changed.connect(func(): shade.visible = _death_panel.visible)
 	_death_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_death_panel.position = Vector2(-280, -120)
-	_death_panel.size = Vector2(560, 220)
+	_death_panel.position = Vector2(-265, -140)
+	_death_panel.size = Vector2(530, 280)
+	_death_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_death_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	PirateTheme.apply(_death_panel)
+	var backing := PirateTheme.panel_style()
+	backing.bg_color = Color("0c1c28")
+	_death_panel.add_theme_stylebox_override("panel", backing)
 	layer.add_child(_death_panel)
 	var margin := MarginContainer.new()
 	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
@@ -2398,9 +2475,8 @@ func _show_death_screen() -> void:
 	_death_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_death_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_death_body)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
 	box.add_child(row)
 	_death_continue_btn = Button.new()
 	_death_continue_btn.pressed.connect(_continue_after_death)
@@ -2436,7 +2512,10 @@ func _write_death_screen() -> void:
 	_death_older_btn.text = "OLDER CHECKPOINTS"
 	var shown := _shown_death_buttons()
 	for i in shown.size():
-		shown[i].text = "%d  %s" % [i + 1, shown[i].text]
+		shown[i].text = "[%d] %s" % [i + 1, shown[i].text]
+		shown[i].focus_neighbor_left = shown[i].get_path_to(shown[maxi(i - 1, 0)])
+		shown[i].focus_neighbor_right = shown[i].get_path_to(shown[mini(i + 1, shown.size() - 1)])
+	_death_body.text += "\n[Enter] to confirm"
 	_death_panel.visible = true
 	get_tree().create_timer(DEATH_FOCUS_DELAY).timeout.connect(_focus_death_buttons)
 
@@ -2451,7 +2530,7 @@ func _shown_death_buttons() -> Array[Button]:
 
 
 func _focus_death_buttons() -> void:
-	if not InputBindings.using_pad or not _death_panel.is_visible_in_tree():
+	if not _death_panel.is_visible_in_tree():
 		return
 	DialoguePanel.walk_list(_death_panel, DialoguePanel.get_chosen(_death_panel))
 
@@ -2471,9 +2550,17 @@ func _show_open_talks(shown: bool) -> void:
 				panel.visible = shown
 
 
+func _restore_gameplay_layers() -> void:
+	for layer in _hidden_on_death:
+		if is_instance_valid(layer):
+			layer.show()
+	_hidden_on_death.clear()
+
+
 func _continue_after_death() -> void:
 	if _death_panel:
 		_death_panel.visible = false
+	_restore_gameplay_layers()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var start_island := islands.get(starting_island) as Island
 	if not start_island or not is_instance_valid(player):
@@ -2514,6 +2601,7 @@ func _continue_after_death() -> void:
 func _load_checkpoint_after_death() -> void:
 	if _death_panel:
 		_death_panel.visible = false
+	_restore_gameplay_layers()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var manager := SaveManager.new()
 	if manager.load_game(manager.newest_slot_of_this_voyage()):

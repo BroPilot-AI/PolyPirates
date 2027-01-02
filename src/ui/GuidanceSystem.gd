@@ -107,22 +107,24 @@ func get_objective_bundle() -> Dictionary:
 	if world.dinghy_director and world.dinghy_director.aboard_dinghy:
 		return {"objective": "ROW THE DINGHY", "status": world.dinghy_director.get_status_text(), "tier": &"side"}
 	if world.player_aboard and world.player_ship.is_anchored:
-		return _sail_bundle("AT ANCHOR", "E launch dinghy  •  X weigh anchor", "", &"sailing")
+		var ship := world.player_ship
+		if ship.breach_count > 0 or ship.flood_level > 0 or ship.get_fire_intensity() > 0:
+			return {"objective": "DAMAGE CONTROL", "status": "At anchor  •  Hull %d/%d" % [ship.stats.current_hp, ship.stats.max_hp], "tier": &"sailing"}
+		return {"objective": "AT ANCHOR", "status": "Hull %d/%d  •  E launch dinghy  •  X weigh anchor" % [ship.stats.current_hp, ship.stats.max_hp], "tier": &"sailing"}
 	var campaign := world.campaign_director
 	if campaign and campaign.has_method("is_campaign_active") and campaign.is_campaign_active():
 		return {
 			"objective": campaign.get_objective_text(),
-			"status": campaign.get_status_text(),
+			"status": _campaign_status(campaign),
 			"tier": &"campaign",
 		}
 
 	if _crew_at_ship():
 		return {"objective": "TWO FLAGS ABOARD", "status": "E hear Nell and Coop  •  [Esc] to put it off", "tier": &"side"}
 	if not world.player_aboard and world.player.has_method("is_in_water") and world.player.is_in_water():
-		var climb := "Space climb onto pier" if world.player.has_method("can_climb_out_nearby") and world.player.can_climb_out_nearby() else "Space rise / climb out"
 		return {
 			"objective": "SWIM TO SHORE OR YOUR SHIP",
-			"status": "WASD swim  •  %s  •  C dive  •  Depth %.1f m" % [climb, maxf(-world.player.global_position.y, 0.0)],
+			"status": _swim_controls(),
 			"tier": &"swim",
 		}
 
@@ -244,8 +246,9 @@ func _water_guidance() -> Dictionary:
 	if world.coastal_director:
 		var coastal: Dictionary = world.coastal_director.guidance()
 		if not coastal.is_empty():
-			if world.player_aboard and is_instance_valid(world.player_ship):
-				coastal.status += "  •  E launch dinghy" if world.player_ship.is_anchored else "  •  E leave ship"
+			match world.voyage_chart.sync(world):
+				&"Anchor": coastal.status += "  •  E launch dinghy  •  X weigh anchor"
+				&"Helm": coastal.status += "  •  E leave ship"
 			return coastal
 	if not world.player_aboard and world.sea_encounter_director:
 		return world.sea_encounter_director.guidance()
@@ -265,6 +268,8 @@ func get_waypoint_world() -> Vector3:
 		return world.kraken_sight_director.get_guidance_target()
 	if world.player_aboard and world.sea_encounter_director and world.sea_encounter_director.get_active_encounter_id() != &"":
 		if world.get_prize_delivery_status().is_empty() and not world.get_nearest_legendary_prize(140.0):
+			if _passing_signal() and world.sea_encounter_director.guidance().is_empty():
+				return _water_guidance().get("position", world.sea_encounter_director.target())
 			return world.sea_encounter_director.target()
 	var course := _course_guidance()
 	if not course.is_empty():
@@ -307,10 +312,7 @@ func _crew_at_ship() -> bool:
 
 func get_best_interact() -> Dictionary:
 	## Returns {text, position} for the single world prompt, or empty.
-	if world == null or not is_instance_valid(world.player) or world.player_aboard or world.captain_down():
-		return {}
-	if world.prize_confrontation_open or (world.dinghy_director and world.dinghy_director.aboard_dinghy) \
-			or (world.harbor_craft_director and world.harbor_craft_director.is_active()):
+	if world == null or world.voyage_chart.sync(world) not in [&"Shore", &"Swim", &"Dive"]:
 		return {}
 	var player_pos := world.player.global_position
 	var candidates: Array[Dictionary] = []
@@ -469,6 +471,13 @@ func _main_quest_pointer() -> Node:
 	return null
 
 
+## A distant invitation cannot claim Interact or replace the active wreck bearing.
+## Combat, floating rescues and encounters in reach still have their own controls.
+func _passing_signal() -> bool:
+	return world.coastal_director != null and not world.sea_encounter_director.takes_interact() \
+			and world.coastal_director.following_wreck()
+
+
 func _urgent_sailing_overlay() -> Dictionary:
 	if not world.player_aboard or not is_instance_valid(world.player_ship):
 		return {}
@@ -498,6 +507,8 @@ func _urgent_sailing_overlay() -> Dictionary:
 				var signal_info: Dictionary = world.sea_encounter_director.guidance()
 				if not signal_info.is_empty():
 					return signal_info
+				if _passing_signal():
+					return _water_guidance()
 				var EncounterCatalog = load("res://src/world/SeaEncounterCatalog.gd")
 				var enc: Dictionary = EncounterCatalog.get_encounter(enc_id)
 				objective = "SEA ENCOUNTER — %s" % String(enc.get("title", enc_id)).to_upper()
@@ -506,6 +517,37 @@ func _urgent_sailing_overlay() -> Dictionary:
 	if objective.is_empty():
 		return {}
 	return _sail_bundle(objective, action, prize_line, &"sailing")
+
+
+func _swim_controls() -> String:
+	var climb := "Space climb onto pier" if world.player.can_climb_out_nearby() else "Space rise"
+	return "WASD swim  •  %s  •  C dive  •  Depth %.1f m" % [climb, maxf(-world.player.global_position.y, 0.0)]
+
+
+## Reading a chart or log blocks steering but the ship and sea keep moving.
+static func reading_warning(game: WorldGame) -> String:
+	if not is_instance_valid(game):
+		return ""
+	if game.player_aboard and is_instance_valid(game.player_ship):
+		var ship := game.player_ship
+		var left := ship.get_seconds_afloat()
+		if is_finite(left):
+			var hazard := "FIRE  •  " if ship.get_fire_intensity() > 0.0 else ""
+			return "%sFLOOD %d%%  •  %ds afloat" % [hazard, ceili(ship.flood_level), ceili(left)]
+	if is_instance_valid(game.player) and game.player.is_in_water() and game.player.get_breath_fraction() < 0.99:
+		return "BREATH %d%%  •  Surface" % roundi(game.player.get_breath_fraction() * 100)
+	return ""
+
+
+func _campaign_status(campaign: CampaignDirector) -> String:
+	if world.player_aboard and is_instance_valid(world.player_ship):
+		var ship := world.player_ship
+		return "Hull %d/%d  •  %s" % [ship.stats.current_hp, ship.stats.max_hp, ship.get_sail_status_text()]
+	if world.player.is_in_water():
+		return _swim_controls()
+	if GameState.campaign_state.get_quest_stage(&"letters_of_marque") == &"choose_patron":
+		return "Choose a patron at Port Royal."
+	return campaign.get_status_text().get_slice("  •  Gold", 0)
 
 
 func _generic_sail_bundle() -> Dictionary:
@@ -567,8 +609,10 @@ static func _format_sailing(hp: int, max_hp: int, breaches: int, flood_percent: 
 	var guns := _compact_broadside(broadside)
 	if not guns.is_empty():
 		details.append(guns)
-	if anchored:
-		details.append("R plank / C bail")
+	if anchored and breaches > 0:
+		details.append("R plank")
+	if anchored and flood_percent > 0:
+		details.append("C bail")
 	if not action.is_empty():
 		details.append(action)
 	if details.is_empty() and not crew.is_empty():

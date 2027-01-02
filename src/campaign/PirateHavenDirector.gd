@@ -47,6 +47,7 @@ var haven_root: Node3D
 var claim_marker: Node3D
 var rest_marker: Node3D
 var stash_chest: Node3D
+var _lid_player: AnimationPlayer
 var dispatch_board: Node3D
 var workbench: Node3D
 var structure_nodes: Dictionary = {}
@@ -209,6 +210,7 @@ func _spawn_haven_site() -> void:
 		stash_chest.position = Vector3(-2.5, 0.0, -1.5)
 		stash_chest.global_position = Grounding.ground_world(island, stash_chest.global_position, 0.0)
 		stash_chest.visible = false
+		_install_lid()
 	dispatch_board = BOARD_SCENE.instantiate() as Node3D
 	if dispatch_board == null:
 		dispatch_board = Node3D.new()
@@ -375,7 +377,19 @@ func _get_stash_sums() -> Vector2i:
 	return Vector2i(GameState.gold, int(GameState.story_state.get_flag(&"haven_stash_gold", 0)))
 
 
+func _install_lid() -> void:
+	var library := AnimationLibrary.new()
+	library.add_animation(&"open", preload("res://src/campaign/haven_lid.tres"))
+	_lid_player = AnimationPlayer.new()
+	_lid_player.name = "StashLid"
+	_lid_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	_lid_player.add_animation_library(&"", library)
+	stash_chest.add_child(_lid_player)
+
+
 func _open_stash() -> void:
+	if _lid_player and dialogue_mode != &"stash":
+		_lid_player.play(&"open", -1.0, 1.5)
 	_stash_quote = _get_stash_sums()
 	var purse := _stash_quote.x
 	var gold := _stash_quote.y
@@ -762,6 +776,8 @@ func _build_dialogue() -> void:
 
 
 func _close() -> void:
+	if _lid_player and dialogue_mode == &"stash":
+		_lid_player.play_backwards(&"open")
 	dialogue_open = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	dialogue_mode = &""

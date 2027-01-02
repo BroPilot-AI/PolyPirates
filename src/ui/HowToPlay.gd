@@ -3,10 +3,10 @@ class_name HowToPlay extends InfoScreen
 ## The controls, as they are set now, and how to begin. Opened from the title screen and the pause menu.
 
 const FIRST_STEPS: Array[String] = [
-	"Talk to Mara on the beach and choose what happens to the medicine chest.",
-	"Beat the raiders, go back to Mara and pick a patron.",
-	"Take the launch at the pier out to your sloop. Help Rooke at her yard and she repairs and refits your ships.",
-	"Raise the sail and explore. The chart starts blank and opens where you go.",
+	"Find Mara on the beach. Decide who gets the medicine.",
+	"Defeat the raiders, return to Mara and choose a patron.",
+	"Take the launch at the pier to your sloop. Help Rooke unlock repairs and refits.",
+	"Sail to reveal new islands.",
 ]
 ## What it does, then the actions behind it. A plain String is a key that cannot be changed,
 ## and then the button on a pad comes last.
@@ -47,6 +47,18 @@ const CONTROLS := {
 }
 
 
+var _chart_step: Label
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_instance_valid(_chart_step):
+		_chart_step.text = _chart_help()
+
+
+func _chart_help() -> String:
+	return "%d.  %s %s" % [FIRST_STEPS.size(), Minimap.chart_help(), FIRST_STEPS[-1]]
+
+
 func _fill(box: VBoxContainer) -> void:
 	box.add_child(_label("HOW TO PLAY", 30, PirateTheme.GOLD))
 	var steps := VBoxContainer.new()
@@ -55,6 +67,10 @@ func _fill(box: VBoxContainer) -> void:
 		var step := _label("%d.  %s" % [i + 1, FIRST_STEPS[i]], 16, PirateTheme.PARCHMENT)
 		step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		steps.add_child(step)
+		if i == FIRST_STEPS.size() - 1:
+			_chart_step = step
+			_chart_step.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			_chart_step.text = _chart_help()
 	var columns := HFlowContainer.new()
 	columns.add_theme_constant_override("h_separation", 30)
 	columns.add_theme_constant_override("v_separation", 18)

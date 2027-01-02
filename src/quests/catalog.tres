@@ -1,0 +1,308 @@
+[gd_resource type="Resource" script_class="Registry" format=3]
+
+[ext_resource type="Script" path="res://addons/yard/registry.gd" id="1_t1uw0"]
+
+[resource]
+script = ExtResource("1_t1uw0")
+_version = 2
+_class_restriction = &"QuestData"
+_scan_directory = "res://src/quests/data"
+_scan_auto = false
+_uids_to_string_ids = Dictionary[StringName, StringName]({
+&"uid://6t25x3ini65w": &"ledger_dye_run",
+&"uid://8mycp60dmufb": &"quinces_straight_favor",
+&"uid://b07jbo3ya3nlt": &"kanes_debt_enforcement",
+&"uid://b0lgh0hw8kfse": &"the_mourning_star",
+&"uid://b28sq3niv3bi0": &"articles_of_freedom",
+&"uid://b3a45w27053hc": &"captains_return",
+&"uid://b4aibm4h5d3jr": &"the_lost_reliquary",
+&"uid://b5cqnragrpeay": &"appraiser_escort",
+&"uid://be7j6vjpwjf16": &"ironsides_letter",
+&"uid://beae8v0x0cyre": &"the_open_ledger",
+&"uid://bf48r1k0i4el2": &"the_open_cage",
+&"uid://blkxjj81hmlt5": &"voss_convoy_duty",
+&"uid://blqdhpp52gimt": &"tems_true_name",
+&"uid://bm7pj43obs77a": &"julians_second_note",
+&"uid://bnm0pryosi8xi": &"counterfeit_scrip",
+&"uid://bpw8k5ywd01gt": &"rival_informant",
+&"uid://bvlca7l1h1ule": &"nyxs_captains_oath",
+&"uid://bvofscjled5n8": &"the_drowned_manifest",
+&"uid://bx3w1m2rl0ok8": &"powder_for_freedom",
+&"uid://bxrrcms8142y2": &"the_crowns_horizon",
+&"uid://c24rsn4rv40xr": &"crew_loyalty_mediation",
+&"uid://c4lv1ty87gs8n": &"coldwaters_curse",
+&"uid://c6u07li8kw50q": &"ledger_medicine_echo",
+&"uid://cdprhi7i8miqs": &"hobbs_old_colors",
+&"uid://cdt7xx1qy4qhk": &"a_cooks_share",
+&"uid://chhhfwdksfqso": &"the_kings_seal",
+&"uid://chxgn5xrrwtxc": &"wreckage_and_whispers",
+&"uid://ci7ilfk5qvjp3": &"kanes_price_of_order",
+&"uid://cjv046ayxftmq": &"ashcroft_loyalty",
+&"uid://cv56mh1hxhj2k": &"the_ledger_of_the_lost",
+&"uid://cwqchp5leq7rs": &"under_the_third_rib",
+&"uid://cx04xuht0i4l6": &"quinces_honest_chart",
+&"uid://d02e6wnarywtf": &"rooke_supply_run",
+&"uid://d1rb4sttd0u84": &"fish_spoil_run",
+&"uid://d2agsn042u084": &"nursery_reef_nets",
+&"uid://dch3727w61ejv": &"ledger_real_identity",
+&"uid://dcyxg85wl5e3j": &"a_bad_loan",
+&"uid://ddefvlwfmwhij": &"reef_rights_mediation",
+&"uid://dghgx3jiqwoev": &"clan_rite",
+&"uid://dk00denchxb6a": &"the_name_they_gave_us",
+&"uid://dmt2x573mram": &"ashes_of_the_brig",
+&"uid://dptgdmfnx7cix": &"perpetuas_vigil",
+&"uid://drlrt8qxs5mpa": &"vales_salvage_judgment",
+&"uid://du53jvqf34l2l": &"nells_debt",
+&"uid://du826seaey25r": &"sallies_dock_remembers",
+&"uid://dwu0fagdqatr2": &"kin_beneath_the_waves",
+&"uid://dy6v46b6qdavs": &"the_smugglers_toll",
+&"uid://fostif6f2ssh": &"clean_hands_dirty_books",
+&"uid://g3am4dcpfcnf": &"letters_of_marque",
+&"uid://nwu6ytfr8c82": &"hobbs_last_pardon",
+&"uid://o1itjydgynr7": &"sallies_second_watch",
+&"uid://oomoxsqj3xm3": &"the_quiet_nursery",
+&"uid://pand2i66k18n": &"the_widows_keel",
+&"uid://q8tx0e2p05fq": &"the_bell_below",
+&"uid://sfq1tdjmal45": &"black_gull_bounty",
+&"uid://tgmt3xbxlw81": &"a_light_at_leeward_grave",
+&"uid://vyxsin2rerdw": &"coates_second_chance",
+&"uid://wkklk3mo0chk": &"shipwrights_debt"
+})
+_string_ids_to_uids = Dictionary[StringName, StringName]({
+&"a_bad_loan": &"uid://dcyxg85wl5e3j",
+&"a_cooks_share": &"uid://cdt7xx1qy4qhk",
+&"a_light_at_leeward_grave": &"uid://tgmt3xbxlw81",
+&"appraiser_escort": &"uid://b5cqnragrpeay",
+&"articles_of_freedom": &"uid://b28sq3niv3bi0",
+&"ashcroft_loyalty": &"uid://cjv046ayxftmq",
+&"ashes_of_the_brig": &"uid://dmt2x573mram",
+&"black_gull_bounty": &"uid://sfq1tdjmal45",
+&"captains_return": &"uid://b3a45w27053hc",
+&"clan_rite": &"uid://dghgx3jiqwoev",
+&"clean_hands_dirty_books": &"uid://fostif6f2ssh",
+&"coates_second_chance": &"uid://vyxsin2rerdw",
+&"coldwaters_curse": &"uid://c4lv1ty87gs8n",
+&"counterfeit_scrip": &"uid://bnm0pryosi8xi",
+&"crew_loyalty_mediation": &"uid://c24rsn4rv40xr",
+&"fish_spoil_run": &"uid://d1rb4sttd0u84",
+&"hobbs_last_pardon": &"uid://nwu6ytfr8c82",
+&"hobbs_old_colors": &"uid://cdprhi7i8miqs",
+&"ironsides_letter": &"uid://be7j6vjpwjf16",
+&"julians_second_note": &"uid://bm7pj43obs77a",
+&"kanes_debt_enforcement": &"uid://b07jbo3ya3nlt",
+&"kanes_price_of_order": &"uid://ci7ilfk5qvjp3",
+&"kin_beneath_the_waves": &"uid://dwu0fagdqatr2",
+&"ledger_dye_run": &"uid://6t25x3ini65w",
+&"ledger_medicine_echo": &"uid://c6u07li8kw50q",
+&"ledger_real_identity": &"uid://dch3727w61ejv",
+&"letters_of_marque": &"uid://g3am4dcpfcnf",
+&"nells_debt": &"uid://du53jvqf34l2l",
+&"nursery_reef_nets": &"uid://d2agsn042u084",
+&"nyxs_captains_oath": &"uid://bvlca7l1h1ule",
+&"perpetuas_vigil": &"uid://dptgdmfnx7cix",
+&"powder_for_freedom": &"uid://bx3w1m2rl0ok8",
+&"quinces_honest_chart": &"uid://cx04xuht0i4l6",
+&"quinces_straight_favor": &"uid://8mycp60dmufb",
+&"reef_rights_mediation": &"uid://ddefvlwfmwhij",
+&"rival_informant": &"uid://bpw8k5ywd01gt",
+&"rooke_supply_run": &"uid://d02e6wnarywtf",
+&"sallies_dock_remembers": &"uid://du826seaey25r",
+&"sallies_second_watch": &"uid://o1itjydgynr7",
+&"shipwrights_debt": &"uid://wkklk3mo0chk",
+&"tems_true_name": &"uid://blqdhpp52gimt",
+&"the_bell_below": &"uid://q8tx0e2p05fq",
+&"the_crowns_horizon": &"uid://bxrrcms8142y2",
+&"the_drowned_manifest": &"uid://bvofscjled5n8",
+&"the_kings_seal": &"uid://chhhfwdksfqso",
+&"the_ledger_of_the_lost": &"uid://cv56mh1hxhj2k",
+&"the_lost_reliquary": &"uid://b4aibm4h5d3jr",
+&"the_mourning_star": &"uid://b0lgh0hw8kfse",
+&"the_name_they_gave_us": &"uid://dk00denchxb6a",
+&"the_open_cage": &"uid://bf48r1k0i4el2",
+&"the_open_ledger": &"uid://beae8v0x0cyre",
+&"the_quiet_nursery": &"uid://oomoxsqj3xm3",
+&"the_smugglers_toll": &"uid://dy6v46b6qdavs",
+&"the_widows_keel": &"uid://pand2i66k18n",
+&"under_the_third_rib": &"uid://cwqchp5leq7rs",
+&"vales_salvage_judgment": &"uid://drlrt8qxs5mpa",
+&"voss_convoy_duty": &"uid://blkxjj81hmlt5",
+&"wreckage_and_whispers": &"uid://chxgn5xrrwtxc"
+})
+_property_index = Dictionary[StringName, Dictionary]({
+&"title": {
+"A Bad Loan": {
+&"a_bad_loan": true
+},
+"A Captain's Oath": {
+&"nyxs_captains_oath": true
+},
+"A Cook's Share": {
+&"a_cooks_share": true
+},
+"A Letter Without a Name": {
+&"ironsides_letter": true
+},
+"A Light at Leeward Grave": {
+&"a_light_at_leeward_grave": true
+},
+"A Second Chance": {
+&"coates_second_chance": true
+},
+"A Tongue for Sale": {
+&"rival_informant": true
+},
+"An Honest Chart": {
+&"quinces_honest_chart": true
+},
+"Articles of Freedom": {
+&"articles_of_freedom": true
+},
+"Ashes of the Brig": {
+&"ashes_of_the_brig": true
+},
+"Before the Heat Turns": {
+&"fish_spoil_run": true
+},
+"Black Gull, Black Mark": {
+&"black_gull_bounty": true
+},
+"Captain's Return": {
+&"captains_return": true
+},
+"Clean Hands, Dirty Books": {
+&"clean_hands_dirty_books": true
+},
+"Coldwater's Curse": {
+&"coldwaters_curse": true
+},
+"Crooked Chart, Straight Favor": {
+&"quinces_straight_favor": true
+},
+"Crooked Coin": {
+&"counterfeit_scrip": true
+},
+"Dreaded Ashcroft": {
+&"ashcroft_loyalty": true
+},
+"Frosty Trade": {
+&"appraiser_escort": true
+},
+"Kin Beneath the Waves": {
+&"kin_beneath_the_waves": true
+},
+"Law of the Wreck": {
+&"vales_salvage_judgment": true
+},
+"Leave the Small Ones": {
+&"nursery_reef_nets": true
+},
+"Letters of Marque": {
+&"letters_of_marque": true
+},
+"Look Before You Deliver": {
+&"ledger_dye_run": true
+},
+"Nell's Debt": {
+&"nells_debt": true
+},
+"Old Colors": {
+&"hobbs_old_colors": true
+},
+"Powder for Freedom": {
+&"powder_for_freedom": true
+},
+"Same Chest, Higher Stakes": {
+&"ledger_medicine_echo": true
+},
+"Seasoned Stock": {
+&"rooke_supply_run": true
+},
+"Second Watch": {
+&"sallies_second_watch": true
+},
+"Shipwright's Debt": {
+&"shipwrights_debt": true
+},
+"The Bell Below": {
+&"the_bell_below": true
+},
+"The Crown's Due": {
+&"voss_convoy_duty": true
+},
+"The Crown's Horizon": {
+&"the_crowns_horizon": true
+},
+"The Dock Remembers": {
+&"sallies_dock_remembers": true
+},
+"The Drowned Manifest": {
+&"the_drowned_manifest": true
+},
+"The King's Seal": {
+&"the_kings_seal": true
+},
+"The Last Pardon": {
+&"hobbs_last_pardon": true
+},
+"The Ledger of the Lost": {
+&"the_ledger_of_the_lost": true
+},
+"The Lost Reliquary": {
+&"the_lost_reliquary": true
+},
+"The Mourning Star": {
+&"the_mourning_star": true
+},
+"The Name Behind the Book": {
+&"ledger_real_identity": true
+},
+"The Name They Gave Us": {
+&"the_name_they_gave_us": true
+},
+"The Open Cage": {
+&"the_open_cage": true
+},
+"The Open Ledger": {
+&"the_open_ledger": true
+},
+"The Price of Order": {
+&"kanes_price_of_order": true
+},
+"The Quiet Nursery": {
+&"the_quiet_nursery": true
+},
+"The Second Note": {
+&"julians_second_note": true
+},
+"The Shell Token": {
+&"tems_true_name": true
+},
+"The Smuggler's Toll": {
+&"the_smugglers_toll": true
+},
+"The Vigil Oil": {
+&"perpetuas_vigil": true
+},
+"The Water Remembers": {
+&"reef_rights_mediation": true
+},
+"The Widow's Keel": {
+&"the_widows_keel": true
+},
+"Two Flags Aboard": {
+&"crew_loyalty_mediation": true
+},
+"Under the Third Rib": {
+&"under_the_third_rib": true
+},
+"What the Ledger Owes": {
+&"kanes_debt_enforcement": true
+},
+"What the Tide Keeps": {
+&"clan_rite": true
+},
+"Wreckage and Whispers": {
+&"wreckage_and_whispers": true
+}
+}
+})

@@ -1,0 +1,80 @@
+~ wash
+MARA VANE — PIRATE SURGEON & SALVAGER: Breathe. You washed up half-drowned after the wreck. I dragged you past the surf before the tide took the rest of you.\n\nNo name. No crew. Only a broken compass and hands that still know a blade. Stay with me a moment.
+=> medicine
+
+~ medicine
+MARA VANE — PIRATE SURGEON & SALVAGER: Those scavengers on the beach were stripping the wreck when I found you. They have a medicine chest that belongs to the dockworkers — or to whoever is bold enough to keep it.\n\nWhen we take it back, what happens to the chest?
+- Return it to the dockworkers [#dockworkers] => END
+- Keep it for profit [#profit] => END
+
+~ warm
+MARA VANE: Maybe the sea spared the right soul after all. The dockworkers will live because of you.
+=> memory
+
+~ wary
+MARA VANE: So the sea did not wash the devil out of you. I will remember where that medicine went.
+=> memory
+
+~ neutral
+MARA VANE: You made your choice. Around here, choices cling tighter than wet clothes.
+=> memory
+
+~ memory
+MARA VANE: A memory cuts through the fog: black sails folding in the storm, splintered timbers, and someone behind you shouting—‘Captain!’\n\nCome and see me about a letter of marque before you sail. After that, if honest coin sounds better than blood, my friend Old Salt Finn keeps the fishing dock on Tortuga. Tell him Mara sent you.
+=> END
+
+~ receipts
+JOCELYN MARSH: Two tolls for one crossing. Post the list and the Navy takes over the quays. Keep it quiet and our pilot will guide you through the shallows.
+- Post the list [#posted] => patrol
+- Return it quietly [#quiet] => pilot
+
+~ patrol
+JOCELYN MARSH: The collector fled. A Navy patrol takes his place.
+=> END
+
+~ pilot
+JOCELYN MARSH: Ask Jocelyn for passage to Glass Sandbar.
+=> END
+
+~ posted
+JOCELYN MARSH: The workers pinned up the list. The collector fled before sundown. Now the Navy counts every boat that leaves.
+=> END
+
+~ passage
+THE PILOT: The families sent me. I can take you to %s. Your ship stays here. You can ride back for free.
+- Take passage [#travel] => END
+- Stay here [#stay] => END
+
+~ sailors
+EDDA  •  WRECKERS' LANDING: I cut the line myself. A second longer and the hull would have dragged us both under. Take my share.
+=> END
+
+~ witness
+EDDA  •  WRECKERS' LANDING: Finn says I cut him loose. Ask him who kept that lamp burning after he took the dinghy. He remembers you hauling him in. I remember the green lights.
+=> END
+
+~ rescued
+EDDA  •  WRECKERS' LANDING: The lamp's in the window now. Come back any time, captain.
+=> END
+
+~ lead
+EDDA  •  WRECKERS' LANDING: If you're heading east of Tidewatch, look for three orange corks. Ilo needs a diver.
+=> END
+
+~ offer
+MATRIARCH ILO: Three orange corks beyond the east beach. The small fish can't get through the mesh. Cut the knots below each cork, then find the netter's raft. Bring a hand to mark the next float if you can.
+- I'll go [#accept] => END
+- Another day [#decline] => END
+
+~ netter
+THE NETTER: Those nets cost me a season. Leave me the boat and I'll tell you who paid for them.
+- Let him go [#spared] => spared
+- Seize the gear [#seized] => seized
+
+~ spared
+MATRIARCH ILO: You listened. The Ring's factor paid for the nets. Now we know which boats to watch. Look below the corks. The silver shoals have come home.
+=> END
+
+~ seized
+MATRIARCH ILO: We have his gear. Whoever paid for it is still out there. Look below the corks. The silver shoals have come home.
+=> END

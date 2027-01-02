@@ -94,7 +94,8 @@ func restore(state: Dictionary) -> void:
 func get_status_text() -> String:
 	if aboard_dinghy:
 		var action := "E stow" if _near_mothership() else "E step out"
-		return "Dinghy %d/%d  •  Oar %.0f%%  •  WASD row  •  %s" % [dinghy_hp, DINGHY_MAX_HP, row_stamina, action]
+		var hull := "Dinghy %d/%d  •  " % [dinghy_hp, DINGHY_MAX_HP] if dinghy_hp < DINGHY_MAX_HP else ""
+		return hull + "Oar %.0f%%  •  WASD row  •  %s" % [row_stamina, action]
 	return ""
 
 

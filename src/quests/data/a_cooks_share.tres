@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://cdt7xx1qy4qhk"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -28,4 +28,3 @@ title = "A Cook's Share"
 description = "Coop Barrett needs a meal and a fair berth, not another captain's advance."
 objectives = Array[ExtResource("2")]([SubResource("notice"), SubResource("find"), SubResource("share")])
 reward_xp = 100
-

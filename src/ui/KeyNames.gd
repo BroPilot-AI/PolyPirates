@@ -142,6 +142,16 @@ func show_pad(on: bool) -> void:
 			_rules.append([pattern, rule[1] % buttons if buttons else rule[1]])
 		for action in WORDING:
 			var button := pad_text([action])
+			# The tiny stick glyphs alone look almost identical in a compact HUD.
+			if action in [&"repair_ship", &"bail_water"]:
+				if button == PAD_BUTTONS[JOY_BUTTON_LEFT_STICK]:
+					button = "Press\u00A0LS"
+				elif button == PAD_BUTTONS[JOY_BUTTON_RIGHT_STICK]:
+					button = "Press\u00A0RS"
+			if action == &"move_forward" and button == STICK_UP:
+				_rules.append([RegEx.create_from_string("\\bW(?= fill)"), "Stick up"])
+			if action == &"move_back" and button == STICK_DOWN:
+				_rules.append([RegEx.create_from_string("\\bS(?= furl)"), "Stick down"])
 			if button != "":
 				_rules.append([_patterns[action], button])
 		# A button stays on one line with its word.

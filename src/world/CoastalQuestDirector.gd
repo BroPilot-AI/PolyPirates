@@ -10,13 +10,7 @@ const Ground := preload("res://src/world/LandEncounterGround.gd")
 const RIB := &"under_the_third_rib"
 const LIGHT := &"a_light_at_leeward_grave"
 const REEF := &"the_quiet_nursery"
-const QUESTS := {
-	Cave.KEEL: preload("res://src/quests/data/the_widows_keel.tres"),
-	Cave.BELL: preload("res://src/quests/data/the_bell_below.tres"),
-	RIB: preload("res://src/quests/data/under_the_third_rib.tres"),
-	LIGHT: preload("res://src/quests/data/a_light_at_leeward_grave.tres"),
-	REEF: preload("res://src/quests/data/the_quiet_nursery.tres"),
-}
+const QUEST_IDS := [Cave.KEEL, Cave.BELL, RIB, LIGHT, REEF]
 const QUAYS := &"port_royal/quays"
 const LANDING := &"tortuga/harbour"
 const CUT := &"nursery_nets_cut"
@@ -49,8 +43,6 @@ var _previous_mouse: int
 func setup(owner_world: WorldGame) -> void:
 	world = owner_world
 	manager = world.get_node("QuestManager")
-	for quest in QUESTS.values():
-		manager.register_quest(quest)
 	_rng.seed = 73841
 	panel = DialoguePanel.new()
 	add_child(panel)
@@ -109,8 +101,8 @@ func _flag(key: StringName) -> bool:
 
 
 func _accept(id: StringName) -> void:
-	if manager.accept_quest(QUESTS[id]):
-		Events.toast_requested.emit(QUESTS[id].title.to_upper(), manager.get_current_objective(id).description)
+	if manager.accept_quest(manager.get_quest_data(id)):
+		Events.toast_requested.emit(manager.get_quest_data(id).title.to_upper(), manager.get_current_objective(id).description)
 
 
 func sync_leads() -> void:
@@ -306,9 +298,10 @@ func _prompt(action: StringName, text: String, node: Node3D, height := 2.95) -> 
 
 
 func interaction() -> Dictionary:
-	if world.player_aboard or dialogue_open or not _flag(&"opening_complete") or _craft() != null:
+	var mode := world.voyage_chart.sync(world)
+	if mode not in [&"Shore", &"Swim", &"Dive"] or not _flag(&"opening_complete"):
 		return {}
-	var diver := world.player.is_swimming and world.player.global_position.y < -1.5
+	var diver := mode == &"Dive"
 	for id in caves:
 		if _done(id):
 			continue
@@ -373,14 +366,14 @@ func try_interact(after_story := false) -> bool:
 			_accept(id)
 			if _advance(id, _stage(id)):
 				var inscription := "My last keel will outlast me. Dive under green lights for the clamps." if id == Cave.KEEL else "No bell tolled for the lost crew. Dive beneath amber lights to bring it home."
-				Events.toast_requested.emit(QUESTS[id].title, inscription)
+				Events.toast_requested.emit(manager.get_quest_data(id).title, inscription)
 				Events.checkpoint_requested.emit("Read the wreck plate")
 		&"cache":
 			var id: StringName = prompt.id
 			if _advance(id, _stage(id)):
 				caves[id].cache.hide()
 				var part := "Keel clamps" if id == Cave.KEEL else "Bronze bell"
-				Events.toast_requested.emit(part.to_upper(), "+%dG • Take it to the workbench at your Skull Cove haven." % QUESTS[id].reward_gold)
+				Events.toast_requested.emit(part.to_upper(), "+%dG • Take it to the workbench at your Skull Cove haven." % manager.get_quest_data(id).reward_gold)
 				Events.checkpoint_requested.emit(part)
 		&"case":
 			_accept(RIB)
@@ -401,41 +394,40 @@ func try_interact(after_story := false) -> bool:
 			Events.toast_requested.emit("NETS CUT  %d / 3" % count, "Surface by the raft." if count == 3 else "Fish are moving back in. Take a breath.")
 		&"receipts":
 			var opening := "Your lookout got me past the collector." if _owner == TurfLedger.PLAYER else "Keep your voice down. The collector's here."
-			_show(&"receipts", "JOCELYN MARSH", opening + " Two tolls for one crossing. Post the names and we'll drive him off, but the Navy will patrol the quays. Give the receipts back quietly and our pilot will take you through the shallows.", ["Post the list", "Return it quietly"])
+			_show(&"receipts", &"receipts", opening + " " + VoyageDialogue.line(&"receipts").text)
 		&"posted":
-			_show(&"news", "JOCELYN MARSH", "The workers pinned up the list. The collector fled before sundown. Now the Navy counts every boat that leaves.")
+			_show(&"news", &"posted")
 		&"passage", &"return":
-			var outbound: bool = prompt.action == &"passage"
-			_show(prompt.action, "THE PILOT", "The families sent me. I can take you to %s. Your ship stays here. You can ride back for free." % ("Glass Sandbar" if outbound else "King's Quays"), ["Take passage", "Stay here"])
+			var destination := "Glass Sandbar" if prompt.action == &"passage" else "King's Quays"
+			_show(prompt.action, &"passage", VoyageDialogue.line(&"passage").text % destination)
 		&"sailors":
-			var tale := "I cut the line myself. A second longer and the hull would have dragged us both under. Take my share."
-			if is_instance_valid(witness):
-				tale = "Finn says I cut him loose. Ask him who kept that lamp burning after he took the dinghy. He remembers you hauling him in. I remember the green lights."
+			var cue := &"witness" if is_instance_valid(witness) else &"sailors"
 			if _done(LIGHT):
-				tale = "The lamp's in the window now. Come back any time, captain."
+				cue = &"rescued"
 			else:
 				_advance(LIGHT, &"hear_sailors")
+			var tale := VoyageDialogue.line(cue).text
 			if not _done(REEF) and _stage(REEF) == &"":
-				tale += " If you're heading east of Tidewatch, look for three orange corks. Ilo needs a diver."
-			_show(&"news", "EDDA  •  WRECKERS' LANDING", tale)
-		&"offer":
-			_show(&"offer", "MATRIARCH ILO", "Three orange corks beyond the east beach. The small fish can't get through the mesh. Cut the knots below each cork, then find the netter's raft. Bring a hand to mark the next float if you can.", ["I'll go", "Another day"])
-		&"netter":
-			_show(&"netter", "THE NETTER", "Those nets cost me a season. Leave me the boat and I'll tell you who paid for them.", ["Let him go", "Seize the gear"])
+				tale += " " + VoyageDialogue.line(&"lead").text
+			_show(&"news", cue, tale)
+		&"offer", &"netter":
+			_show(prompt.action, prompt.action)
 		&"report":
-			var line := "You listened. The Ring's factor paid for the nets. Now we know which boats to watch." if GameState.story_state.get_flag(NETTER, "") == "spared" else "We have his gear. Whoever paid for it is still out there."
+			var result := &"spared" if GameState.story_state.get_flag(NETTER, "") == "spared" else &"seized"
 			if not _done(REEF):
 				_advance(REEF, &"report_nursery")
-			_show(&"news", "MATRIARCH ILO", line + " Look below the corks. The silver shoals have come home.")
+			_show(&"news", result)
 	return true
 
 
-func _show(mode: StringName, title: String, body: String, choices: Array[String] = []) -> void:
+func _show(mode: StringName, cue: StringName, body := "") -> void:
+	var entry := VoyageDialogue.line(cue)
+	var choices := VoyageDialogue.labels(cue)
 	dialogue_mode = mode
 	dialogue_open = true
 	_previous_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	panel.show_message(title, body, "1 / 2 choose   •   Esc leave" if choices else "Enter to continue", choices)
+	panel.show_message(entry.character, entry.text if body.is_empty() else body, "1 / 2 choose   •   Esc leave" if choices else "Enter to continue", choices)
 
 
 func _close() -> void:
@@ -464,31 +456,36 @@ func _choose(index: int) -> void:
 	if not dialogue_open or index not in [0, 1]:
 		return
 	var mode := dialogue_mode
+	if mode == &"news":
+		return
+	var action := VoyageDialogue.action(&"passage" if mode == &"return" else mode, index)
+	if action == &"":
+		return
 	_close()
 	match mode:
 		&"receipts":
 			if _stage(RIB) != &"return_receipts":
 				return
-			GameState.story_state.set_flag(RESULT, "posted" if index == 0 else "quiet")
+			GameState.story_state.set_flag(RESULT, String(action))
 			if _advance(RIB, &"return_receipts", "choice"):
 				_show_outcome()
-				Events.toast_requested.emit("KING'S QUAYS", "The collector fled. A Navy patrol takes his place." if index == 0 else "Ask Jocelyn for passage to Glass Sandbar.")
+				Events.toast_requested.emit("KING'S QUAYS", VoyageDialogue.follow(mode, index).text)
 		&"passage", &"return":
-			if index != 0 or not is_instance_valid(pilot) or not is_instance_valid(jocelyn):
+			if action != &"travel" or not is_instance_valid(pilot) or not is_instance_valid(jocelyn):
 				return
 			var target := pilot.global_position + Vector3.RIGHT * 2 if mode == &"passage" else jocelyn.global_position + Vector3.RIGHT * 1.4
 			world.player.global_position = target
 			world.player.velocity = Vector3.ZERO
 		&"offer":
-			if index == 0:
+			if action == &"accept":
 				_accept(REEF)
 		&"netter":
 			if _stage(REEF) != &"face_poacher":
 				return
-			GameState.story_state.set_flag(NETTER, "spared" if index == 0 else "seized")
+			GameState.story_state.set_flag(NETTER, String(action))
 			if _advance(REEF, &"face_poacher", "choice"):
 				netter.hide()
-				Events.toast_requested.emit("BACK TO ILO", "The Ring's factor paid him. Tell Ilo." if index == 0 else "The gear is safe. Return to Ilo.")
+				Events.toast_requested.emit("BACK TO ILO", "The Ring's factor paid him. Tell Ilo." if action == &"spared" else "The gear is safe. Return to Ilo.")
 
 
 func targets() -> Dictionary:
@@ -531,15 +528,32 @@ static func chart_course(origin: Vector3, destination: Vector3) -> String:
 	return "%.0f m @ %03d°  •  M chart  •  turquoise ring" % [Vector2(delta.x, delta.z).length(), bearing]
 
 
+func _guide_origin() -> Vector3:
+	return world.player_ship.global_position if world.player_aboard and is_instance_valid(world.player_ship) else world.player.global_position
+
+
+func following_wreck() -> bool:
+	return _stage(RIB) == &"recover_case" and is_instance_valid(chest) \
+			and _guide_origin().distance_to(chest.global_position) <= 240.0
+
+
 func guidance() -> Dictionary:
 	var points := targets()
 	var best := &""
 	var distance := 85.0
+	var here := _guide_origin()
 	for id: StringName in points:
-		var gap := world.player.global_position.distance_to(points[id])
+		var gap := here.distance_to(points[id])
 		if gap < distance:
 			best = id
 			distance = gap
+	# The bottle sits about 212 m from its wreck. Keep the clue in sight
+	# across that crossing, while nearer tasks still take precedence.
+	if best == &"" and points.has(RIB) and _stage(RIB) == &"recover_case":
+		var course_range := here.distance_to(points[RIB])
+		if course_range <= 240.0:
+			best = RIB
+			distance = course_range
 	if best == &"":
 		return {}
 	var objective := manager.get_current_objective(best)
@@ -551,7 +565,22 @@ func guidance() -> Dictionary:
 			status = "%d/3 cleared  •  C dive below orange corks  •  E cut" % GameState.campaign_state.get_quest_objective_progress(REEF, 0)
 			if marker.visible:
 				status += "  •  Crew marked the next cork in blue"
-		&"recover_case": status = "Follow the blue sleeve  •  C dive  •  E take case"
+		&"recover_case":
+			var mode := world.voyage_chart.sync(world)
+			if mode in [&"Helm", &"Anchor"]:
+				status = "Follow the gold marker to the wreck." if distance > 85.0 else "Blue sleeve below"
+			elif mode == &"Tender":
+				status = world.dinghy_director.get_status_text()
+			elif mode == &"Launch":
+				status = "WASD row  •  E leave"
+			elif mode in [&"Swim", &"Dive"]:
+				var prompt := interaction()
+				var cue := "Follow the gold marker" if distance > 85.0 else "Blue sleeve below"
+				if prompt.get("action") == &"case":
+					cue = prompt.text
+				status = "%s  •  C dive  •  Space rise" % cue
+			else:
+				status = "Follow the gold marker to the wreck."
 		&"surface_case": status = "Hold Space to surface and read the list"
 		&"tow_sailor":
 			if rescue.remaining > 0:
@@ -560,4 +589,4 @@ func guidance() -> Dictionary:
 				status = "Back away from the lantern, then circle back"
 			else:
 				status = "Row to the lantern from the west  •  Dinghy or harbor launch"
-	return {"objective": "%s  •  %d m" % [QUESTS[best].title, roundi(distance)], "status": status, "tier": &"side", "position": points[best]}
+	return {"objective": "%s  •  %d m" % [manager.get_quest_data(best).title, roundi(distance)], "status": status, "tier": &"side", "position": points[best]}

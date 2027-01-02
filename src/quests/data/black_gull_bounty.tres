@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://sfq1tdjmal45"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -32,4 +32,3 @@ reward_xp = 80
 required_quests = Array[String](["shipwrights_debt"])
 faction_id = "pirates"
 faction_rep_reward = 10
-

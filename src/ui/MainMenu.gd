@@ -42,7 +42,9 @@ func _ready() -> void:
 	notice.visibility_changed.connect(_fit_buttons)
 	_offer_saves()
 	_fit_buttons()
-	(new_game_button if continue_button.disabled else continue_button).grab_focus()
+	var initial := new_game_button if continue_button.disabled else continue_button
+	PirateTheme.emphasize(initial)
+	initial.grab_focus()
 	MusicPlayer.play_context_music(&"ambient_menu", MENU_TUNE, 1.5)
 	if not SplashScreen.seen:
 		add_child(SplashScreen.new())

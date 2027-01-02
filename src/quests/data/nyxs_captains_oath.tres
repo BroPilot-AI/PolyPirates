@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://bvlca7l1h1ule"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -29,4 +29,3 @@ description = "Nyx will join a fleet of equals only if the old wreck's oath is f
 objectives = Array[ExtResource("2")]([SubResource("notice"), SubResource("token"), SubResource("return")])
 reward_xp = 150
 required_quests = Array[String](["the_mourning_star"])
-

@@ -18,6 +18,9 @@ var body: Label
 var hint: Label
 var choices: HFlowContainer
 var continue_button: Button
+var _margin: MarginContainer
+var _column: VBoxContainer
+var _scroll: ScrollContainer
 
 
 static func is_any_open(tree: SceneTree) -> bool:
@@ -66,6 +69,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_interface()
+	resized.connect(_fit_conversation)
+	_column.minimum_size_changed.connect(_fit_height)
+	_fit_conversation()
 	Events.gold_changed.connect(_follow_purse)
 	hide()
 
@@ -90,6 +96,8 @@ func show_message(title: String, message: String, help: String, choice_labels: A
 		choices.add_child(button)
 	choices.visible = not choice_labels.is_empty()
 	continue_button.visible = choice_labels.is_empty()
+	if not same_answers or not visible:
+		_scroll.scroll_vertical = 0
 	show()
 	if InputBindings.using_pad and (choice_labels.size() > SHORT_LIST or (same_answers and not chosen.is_empty())):
 		walk_list(choices, chosen)
@@ -133,47 +141,68 @@ func uses_kenney_rpg_ui() -> bool:
 	return panel != null and panel.get_meta("kenney_rpg_ui", false)
 
 
+func _fit_conversation() -> void:
+	var screen := size
+	var compact := screen.x < 800 or screen.y < 540
+	var width := minf(760, screen.x - 24)
+	var gap := 10 if compact else 35
+	panel.offset_left = -width * 0.5
+	panel.offset_right = width * 0.5
+	panel.offset_bottom = -gap
+	for edge in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		_margin.add_theme_constant_override(edge, 12 if compact else 18)
+	_column.add_theme_constant_override("separation", 6 if compact else 9)
+	speaker.add_theme_font_size_override("font_size", 19 if compact else 23)
+	body.add_theme_font_size_override("font_size", 16 if compact else 18)
+	hint.add_theme_font_size_override("font_size", 14 if compact else 16)
+	_fit_height()
+
+
+func _fit_height() -> void:
+	# Short exchanges leave the world visible. Long shops scroll to the focused reply.
+	var padding := _margin.get_theme_constant("margin_top") * 2 + 12
+	var height := _column.get_combined_minimum_size().y + padding
+	panel.offset_top = panel.offset_bottom - minf(maxf(174, height), size.y + panel.offset_bottom * 2)
+
+
 func _build_interface() -> void:
 	panel = PanelContainer.new()
 	panel.name = "Panel"
 	panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	# Keep the bottom-right minimap unobstructed at the 1280x720 baseline.
-	panel.position = Vector2(-380.0, -270.0)
-	panel.size = Vector2(760.0, 225.0)
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	PirateTheme.apply(panel)
 	add_child(panel)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_bottom", 18)
-	panel.add_child(margin)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 9)
-	margin.add_child(column)
+	_margin = MarginContainer.new()
+	panel.add_child(_margin)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.follow_focus = true
+	_margin.add_child(_scroll)
+	_column = VBoxContainer.new()
+	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_column)
 	speaker = Label.new()
-	speaker.add_theme_font_size_override("font_size", 23)
+	speaker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	speaker.add_theme_color_override("font_color", PirateTheme.GOLD)
-	column.add_child(speaker)
+	_column.add_child(speaker)
 	body = Label.new()
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override("font_size", 18)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(body)
+	_column.add_child(body)
 	hint = Label.new()
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", Color(0.75, 0.86, 0.92))
-	column.add_child(hint)
+	_column.add_child(hint)
 	choices = HFlowContainer.new()
 	choices.alignment = FlowContainer.ALIGNMENT_CENTER
 	choices.add_theme_constant_override("h_separation", 10)
 	choices.add_theme_constant_override("v_separation", 10)
 	choices.add_to_group(LIST_GROUP)
-	column.add_child(choices)
+	_column.add_child(choices)
 	continue_button = Button.new()
 	continue_button.text = "CONTINUE"
 	continue_button.custom_minimum_size = Vector2(240.0, 42.0)
 	continue_button.focus_mode = Control.FOCUS_NONE
 	continue_button.pressed.connect(_press_continue)
-	column.add_child(continue_button)
+	_column.add_child(continue_button)

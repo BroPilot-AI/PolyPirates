@@ -209,6 +209,7 @@ var captain_panel: VBoxContainer
 var captain_label: Label
 var stat_buttons: Dictionary = {}
 var _footer: Label
+var _close_hint := ""
 var _previous_mouse_mode := Input.MOUSE_MODE_CAPTURED
 
 
@@ -227,6 +228,7 @@ func _process(_delta: float) -> void:
 		close()
 	elif is_open:
 		_follow_world()
+		_update_footer()
 
 
 ## A payday, a catch or a finished errand changes the open page.
@@ -250,6 +252,12 @@ func _follow_world() -> void:
 ## What the list of goods shows of each one.
 func _get_goods() -> Array:
 	return GameState.get_inventory().items.map(func(stack) -> Array: return [stack.item_id, stack.quantity, _is_in_hand(stack.item_id)])
+
+
+func _update_footer() -> void:
+	var warning := GuidanceSystem.reading_warning(world)
+	_footer.text = "%s close  •  %s" % [_close_hint, warning if warning else "Your log updates as the world changes"]
+	_footer.modulate = Color("ff9271") if warning else Color.WHITE
 
 
 func _close_keys() -> String:
@@ -280,10 +288,11 @@ func _input(event: InputEvent) -> void:
 		var crew_open := crew != null and crew.is_management_open()
 		if (is_open or crew_open) and InputBindings.is_panel_control(event):
 			return
-		if event.is_action_pressed("ui_cancel"):
-			var chart := get_node_or_null("../WorldMap") as WorldMapUI
-			if crew_open or (chart and chart.is_open):
-				return
+		var chart := get_node_or_null("../WorldMap") as WorldMapUI
+		if chart and chart.owns_click(event):
+			return
+		if event.is_action_pressed("ui_cancel") and (crew_open or (chart and chart.is_open)):
+			return
 		toggle()
 		get_viewport().set_input_as_handled()
 	elif is_open and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("toggle_pause")):
@@ -318,7 +327,8 @@ func open() -> void:
 	show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	select_page(&"cargo")
-	_footer.text = "%s close  •  Your log updates as the world changes" % _close_keys()
+	_close_hint = _close_keys()
+	_update_footer()
 	(tab_buttons[current_page] as Button).grab_focus()
 
 
@@ -492,6 +502,12 @@ func _build_interface() -> void:
 	title.add_theme_font_size_override("font_size", 31)
 	title.add_theme_color_override("font_color", PirateTheme.GOLD)
 	column.add_child(title)
+	var dismiss := Button.new()
+	dismiss.name = "CloseLog"
+	dismiss.text = "Close"
+	dismiss.focus_mode = Control.FOCUS_NONE
+	dismiss.pressed.connect(close)
+	root_control.add_child(dismiss)
 
 	var tabs := HBoxContainer.new()
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -577,6 +593,9 @@ func _build_interface() -> void:
 	var fit := func() -> void:
 		var compact := root_control.size.x < 1080 or root_control.size.y < 610
 		var inset := Vector2(10, 8) if compact else Vector2(120, 48)
+		dismiss.add_theme_font_size_override("font_size", 14 if compact else 16)
+		dismiss.position = Vector2(root_control.size.x - inset.x - 108, inset.y + (6 if compact else 24))
+		dismiss.size = Vector2(92, 36)
 		panel.offset_left = inset.x
 		panel.offset_right = -inset.x
 		panel.offset_top = inset.y
@@ -645,6 +664,14 @@ func _build_page_text(page_id: StringName) -> String:
 	return ""
 
 
+func _quest_title(id: StringName) -> String:
+	if QUEST_NAMES.has(id):
+		return QUEST_NAMES[id]
+	var manager := world.get_node_or_null("QuestManager") as QuestManager if world else null
+	var quest := manager.get_quest_data(id) if manager else null
+	return quest.title if quest and not quest.title.is_empty() else String(id).capitalize()
+
+
 func _stage_description(quest_id: StringName, stage: StringName) -> String:
 	if stage == &"nursery_nets":
 		return "Cut the three shore stakes southeast of Ilo (%d/3)." % int(GameState.story_state.get_flag(&"nursery_nets_destroyed", 0))
@@ -693,7 +720,7 @@ func _journal_text() -> String:
 		for quest_value in GameState.campaign_state.quest_stages.keys():
 			var quest_id := StringName(quest_value)
 			var stage := GameState.campaign_state.get_quest_stage(quest_id)
-			lines.append("• %s" % QUEST_NAMES.get(quest_id, String(quest_id).capitalize()))
+			lines.append("• %s" % _quest_title(quest_id))
 			lines.append("  %s" % _stage_description(quest_id, stage))
 			if stage == &"cut_nets":
 				lines.append("  %d of 3 nets cut" % GameState.campaign_state.get_quest_objective_progress(quest_id, 0))
@@ -702,7 +729,7 @@ func _journal_text() -> String:
 		lines.append("COMPLETED WORK")
 		for completed_value in GameState.campaign_state.completed_quests:
 			var completed_id := StringName(completed_value)
-			lines.append("• %s" % QUEST_NAMES.get(completed_id, String(completed_id).capitalize()))
+			lines.append("• %s" % _quest_title(completed_id))
 	var captains := preload("res://src/ship/CaptainLedger.gd").journal()
 	lines.append_array(preload("res://src/ship/VoyageJournal.gd").current())
 	if not captains.is_empty():
@@ -767,9 +794,10 @@ func _refresh_cargo_controls() -> void:
 		button.pressed.connect(select_cargo_item.bind(stack.item_id))
 		cargo_list.add_child(button)
 		cargo_buttons[stack.item_id] = button
-	if selected_cargo_item_id.is_empty() or not GameState.has_item(selected_cargo_item_id):
-		selected_cargo_item_id = ""
-		cargo_detail.text = "Pick an item to see what it does."
+	if not cargo_buttons.has(selected_cargo_item_id):
+		selected_cargo_item_id = "" if stacks.is_empty() else stacks[0].item_id
+	if selected_cargo_item_id.is_empty():
+		cargo_detail.text = "Your hold is empty."
 		cargo_action.hide()
 	else:
 		select_cargo_item(selected_cargo_item_id)

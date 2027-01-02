@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://b0lgh0hw8kfse"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -26,4 +26,3 @@ title = "The Mourning Star"
 description = "The ship that should have sunk carries the last witness to your true wreck."
 objectives = Array[ExtResource("2")]([SubResource("disable"), SubResource("confront"), SubResource("resolve")])
 required_quests = Array[String](["the_ledger_of_the_lost", "kin_beneath_the_waves", "the_smugglers_toll"])
-

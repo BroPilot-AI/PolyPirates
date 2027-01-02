@@ -44,19 +44,19 @@ func _process(delta: float) -> void:
 
 
 func _fit_strip() -> void:
-	var talking: bool = (world.story_director and world.story_director.dialogue_open) \
+	var talking: bool = world.dialogue_covers_hud or (world.story_director and world.story_director.dialogue_open) \
 			or (world.coastal_director and world.coastal_director.dialogue_open)
-	var compact := _compact_line != null and get_viewport().get_visible_rect().size.x < 900.0
+	var compact := _compact_line != null and get_viewport().get_visible_rect().size.x < 1080.0
 	_strip.visible = not compact and not talking
 	if _compact_line:
 		_compact_line.visible = compact and not talking
 		if _compact_line.visible:
 			var lines := PackedStringArray([location_label.text])
 			if world.player_aboard:
-				lines.append(wind_label.text)
+				lines.append(wind_label.text.replace(" ", " "))
 			if breath_label.visible:
 				lines.append(breath_label.text)
-			_compact_line.text = "  •  ".join(lines)
+			_compact_line.text = "\n".join(lines)
 
 
 func get_heading_text() -> String:
@@ -89,10 +89,12 @@ func _update_location() -> void:
 			var dist := tracked.global_position.distance_to(waypoint)
 			var to_wp := waypoint - tracked.global_position
 			to_wp.y = 0.0
-			var target := "OBJ"
+			var target := "Goal"
 			var sea := world.sea_encounter_director
 			if sea and sea.get_active_encounter_id() != &"" and waypoint.is_equal_approx(sea.target()):
 				target = "Cargo" if sea.get_active_encounter_id() == &"cargo_field" else "Signal"
+			elif world.story_director and is_instance_valid(world.story_director.mara) and waypoint.distance_to(world.story_director.mara.global_position) < 2.0:
+				target = "Mara"
 			elif world.minor_site_director and world.minor_site_director.dialogue_open and world.guidance:
 				var goal: String = world.guidance.get_objective_bundle().objective
 				if goal.contains("MARA VANE"):
@@ -112,14 +114,14 @@ func _update_location() -> void:
 
 
 func _update_wind() -> void:
-	var text := "M chart  •  ⚓ fish"
+	var text := "⚓ fish"
 	if world.player_aboard and is_instance_valid(world.player_ship):
 		var angle_degrees := rad_to_deg(world.player_ship.wind_angle)
 		var wind_name := SailingSystem.get_wind_name(angle_degrees)
 		var weather := get_tree().get_first_node_in_group("weather") as Weather
 		if weather:
 			var wind := weather.get_wind_direction()
-			var heading := int(fposmod(rad_to_deg(atan2(wind.x, -wind.z)), 360.0))
+			var heading := posmod(roundi(rad_to_deg(atan2(wind.x, -wind.z))), 360)
 			text = "%s  •  Wind to %03d° ×%.2f" % [wind_name.to_upper(), heading, weather.get_wind_strength()]
 		else:
 			text = wind_name.to_upper()
@@ -135,12 +137,17 @@ func _update_wind() -> void:
 func _update_breath() -> void:
 	var percent := roundi(world.player.get_breath_fraction() * 100.0)
 	var next := "BREATH %d%%" % percent
+	var low_air := percent <= 25 and world.player.is_submerged()
+	if low_air:
+		next += "  •  Space rise now"
 	var show := world.player.is_in_water() or percent < 100
 	if next != _breath_text or breath_label.visible != show:
 		_breath_text = next
 		breath_label.text = _breath_text
 		breath_label.visible = show
-		breath_label.modulate = Color(1.0, 0.35, 0.25) if percent <= 25 else Color(0.45, 0.9, 1.0)
+		breath_label.modulate = Color("ff886c") if low_air else Color("80e8ff")
+		if _compact_line:
+			_compact_line.add_theme_color_override("font_color", Color("ff9973") if low_air else Color("bfe6ff"))
 
 
 func _build_panel() -> void:
@@ -149,8 +156,10 @@ func _build_panel() -> void:
 	_strip = root
 	root.name = "NavStrip"
 	root.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	root.position = Vector2(-300.0, 14.0)
-	root.size = Vector2(286.0, 72.0)
+	root.offset_left = -462.0
+	root.offset_right = -176.0
+	root.offset_top = 20.0
+	root.offset_bottom = 92.0
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	var box := VBoxContainer.new()
@@ -158,18 +167,21 @@ func _build_panel() -> void:
 	box.add_theme_constant_override("separation", 2)
 	root.add_child(box)
 	location_label = Label.new()
+	location_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	location_label.add_theme_font_size_override("font_size", 15)
 	location_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.75))
 	location_label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.06, 0.9))
 	location_label.add_theme_constant_override("outline_size", 4)
 	box.add_child(location_label)
 	wind_label = Label.new()
+	wind_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	wind_label.add_theme_font_size_override("font_size", 14)
 	wind_label.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
 	wind_label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.06, 0.9))
 	wind_label.add_theme_constant_override("outline_size", 4)
 	box.add_child(wind_label)
 	breath_label = Label.new()
+	breath_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	breath_label.add_theme_font_size_override("font_size", 14)
 	breath_label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.06, 0.9))
 	breath_label.add_theme_constant_override("outline_size", 4)

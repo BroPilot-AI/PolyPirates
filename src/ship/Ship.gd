@@ -380,9 +380,7 @@ func get_sail_status_text() -> String:
 		return "Sails furled (anchor)"
 	if current_sail < 0.05:
 		return "Sails idle — hold W"
-	if current_sail < 0.45:
-		return "Sails half — %d%%" % roundi(current_sail * 100.0)
-	return "Sails full — %d%%" % roundi(current_sail * 100.0)
+	return "Sails full" if current_sail >= 1.0 else "Sails %d%%" % floori(current_sail * 100.0)
 
 
 func _sample_wind_angle(forward_direction: Vector3) -> float:

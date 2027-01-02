@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=6 format=3 uid="uid://dmt2x573mram"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1_quest"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2_objective"]

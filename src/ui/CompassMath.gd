@@ -17,7 +17,7 @@ static func heading_radians(forward: Vector3) -> float:
 ## Compass label ("NE 045°") for a world-space forward vector.
 static func heading_text(forward: Vector3) -> String:
 	var degrees := fposmod(rad_to_deg(heading_radians(forward)), 360.0)
-	return "%s %03d°" % [CARDINALS[int(round(degrees / 45.0)) % 8], roundi(degrees)]
+	return "%s %03d°" % [CARDINALS[int(round(degrees / 45.0)) % 8], roundi(degrees) % 360]
 
 
 ## World-space forward for whichever body the HUD is tracking. The player root

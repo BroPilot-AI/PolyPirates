@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://bx3w1m2rl0ok8"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -30,4 +30,3 @@ objectives = Array[ExtResource("2")]([SubResource("briefing"), SubResource("disa
 reward_xp = 150
 required_quests = Array[String](["vales_salvage_judgment"])
 faction_id = "pirates"
-

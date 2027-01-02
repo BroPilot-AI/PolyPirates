@@ -61,6 +61,7 @@ var dialogue_panel: DialoguePanel
 var dialogue_open := false
 var _crew_signature := ""
 var management_panel: PanelContainer
+var _company_title: Label
 var management_layer: CanvasLayer
 var management_list: VBoxContainer
 var _management_scroll: ScrollContainer
@@ -187,6 +188,10 @@ func _process(_delta: float) -> void:
 		close_management()
 	if not is_instance_valid(world):
 		return
+	if is_management_open():
+		var alert := GuidanceSystem.reading_warning(world)
+		_company_title.text = alert if alert else "SHIP'S COMPANY"
+		_company_title.modulate = Color("ff9271") if alert else Color.WHITE
 	var signature := _build_crew_signature()
 	if world.player_ship != active_ship or signature != _crew_signature:
 		_refresh_active_ship()
@@ -788,6 +793,7 @@ func _build_management_ui() -> void:
 	column.add_theme_constant_override("separation", 10)
 	margin.add_child(column)
 	var title := Label.new()
+	_company_title = title
 	title.text = "SHIP'S COMPANY"
 	title.add_theme_color_override("font_color", PirateTheme.GOLD)
 	title.add_theme_font_size_override("font_size", 28)

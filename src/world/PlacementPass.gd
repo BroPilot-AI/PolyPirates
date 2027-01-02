@@ -42,13 +42,28 @@ var msec := 0
 ## Plants and tufts taken off trodden town ground.
 var trodden := 0
 var _settler: PersonSettler
+var _active_ticks := 0
 
 
 func run(target: Node3D) -> void:
 	world = target
-	# Two frames: towns settle their walkers during the first one.
-	for frame in range(2):
-		await world.get_tree().physics_frame
+	# Disabled worlds lose their collision shapes. Wait for two consecutive
+	# active physics ticks so a resumed town has floors and settled walkers.
+	world.get_tree().physics_frame.connect(_wait_for_floors)
+
+
+func _wait_for_floors() -> void:
+	if not is_instance_valid(world) or not world.is_inside_tree():
+		return
+	# A paused simulation may keep just the island roots active to inspect
+	# settlement geometry. Partial coverage still leaves some towns floorless.
+	var islands: Dictionary = world.get("islands")
+	var ready := world.can_process() if islands.is_empty() else islands.values().all(
+		func(island: Node3D) -> bool: return island.can_process())
+	_active_ticks = _active_ticks + 1 if ready else 0
+	if _active_ticks < 2:
+		return
+	world.get_tree().physics_frame.disconnect(_wait_for_floors)
 	var started := Time.get_ticks_usec()
 	solids = VisibleSolids.new(world.get_world_3d())
 	var scatters: Array = world.get("islands").values().map(

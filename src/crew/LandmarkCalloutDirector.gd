@@ -18,6 +18,8 @@ const CALLOUT_COOLDOWN := 90.0
 var world: WorldGame
 var _scan_timer: float = 1.0
 var _caption: Label
+var _toast: Label
+var _damage_line := false
 var _line_timer: float = 0.0
 var _last_breach: int = 0
 var _was_anchored: bool = false
@@ -27,6 +29,7 @@ var _cooldown_until: Dictionary = {} ## key -> Time.get_ticks_msec()
 
 func setup(owner_world: WorldGame) -> void:
 	world = owner_world
+	_toast = world.get_node_or_null("AlphaHUD/Toast") as Label
 	# Keep the lookout in open water above the First Sail controls. A world
 	# label over the ship crosses the rigging and shakes with the swell.
 	var layer := CanvasLayer.new()
@@ -184,14 +187,23 @@ func _try_emit(key: String, line: String) -> bool:
 
 
 func _show_line(line: String) -> void:
+	_damage_line = line == Catalog.state_callout(&"breach")
 	_caption.text = line
 	_caption.visible = true
 	_line_timer = LINE_HOLD
+	_advance_caption(0.0)
 
 
 func _advance_caption(delta: float) -> void:
 	if not _caption.visible:
 		return
-	_line_timer -= delta
-	if _line_timer <= 0.0 or not world.player_aboard:
-		_caption.visible = false
+	if not world.player_aboard or world.dialogue_covers_hud or (world._death_panel and world._death_panel.visible) or (_damage_line and world.player_ship.breach_count == 0):
+		_caption.hide()
+		return
+	# Preserve reading time while a more important message occupies the space.
+	var blocked := is_instance_valid(_toast) and _toast.is_visible_in_tree() and _toast.get_global_rect().intersects(_caption.get_global_rect())
+	_caption.get_canvas_layer_node().visible = not blocked
+	if not blocked:
+		_line_timer -= delta
+		if _line_timer <= 0.0:
+			_caption.hide()

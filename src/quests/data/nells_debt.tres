@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://du53jvqf34l2l"]
 
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
@@ -28,4 +28,3 @@ title = "Nell's Debt"
 description = "A gifted gunner will not sail while the Crown can seize her wages and family home."
 objectives = Array[ExtResource("2")]([SubResource("notice"), SubResource("writ"), SubResource("return")])
 reward_xp = 100
-

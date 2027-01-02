@@ -16,24 +16,48 @@ var _heading_text := "N"
 var _last_draw_origin := Vector3.INF
 var _last_draw_heading_deg: float = -999.0
 var _force_redraw := true
-var _home := Vector2.ZERO
+var _waypoint := Vector3.ZERO
+var _waypoint_timer := 0.0
+var chart_button: Button
+var _cursor_requested := false
+var _pointer_hint: Label
+var _used_chart := false
+var _alt_available := true
 
 
 func _ready() -> void:
 	world = get_parent() as WorldGame
-	process_priority = 10 # Read the camera after it follows the helm.
+	_refresh_pointer_binding()
+	process_priority = 10
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
-	# Square chart only — no padded multi-border frame chewing the corner.
-	size = Vector2(196.0, 196.0)
+	chart_button = Button.new()
+	chart_button.name = "OpenChart"
+	chart_button.focus_mode = Control.FOCUS_NONE
+	chart_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	chart_button.tooltip_text = chart_help()
+	chart_button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	chart_button.pressed.connect(_open_chart)
+	PirateUITheme.apply(chart_button)
+	chart_button.add_theme_font_size_override("font_size", 14)
+	chart_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	add_child(chart_button)
+	_pointer_hint = Label.new()
+	_pointer_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pointer_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pointer_hint.add_theme_font_size_override("font_size", 13)
+	_pointer_hint.add_theme_constant_override("outline_size", 4)
+	_pointer_hint.add_theme_color_override("font_outline_color", Color("05141f"))
+	_pointer_hint.text = "Alt for pointer"
+	add_child(_pointer_hint)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Theme meta for smoke tests; do not apply panel chrome to this Control.
+	# The chart button and disc share the same navigation anchor.
 	set_meta("kenney_rpg_ui", true)
 	_place_in_viewport()
 	_force_redraw = true
 	queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if world == null:
 		return
 	if get_viewport_rect().size != _last_viewport_size:
@@ -41,17 +65,31 @@ func _process(_delta: float) -> void:
 		_force_redraw = true
 	var world_map := world.get_node_or_null("WorldMap")
 	var map_open := world_map != null and bool(world_map.get("is_open"))
-	var should_show: bool = not map_open and not (world.story_director and world.story_director.dialogue_open)
+	if map_open:
+		_used_chart = true
+	_pointer_hint.visible = not _used_chart and not InputBindings.using_pad and _alt_available
+	var should_show: bool = not world.dialogue_covers_hud and not map_open and not (is_instance_valid(world.player) and world.player.is_reading()) and not (world.story_director and world.story_director.dialogue_open) \
+			and not (is_instance_valid(world._death_panel) and world._death_panel.visible)
 	if visible != should_show:
 		visible = should_show
 		_force_redraw = true
 	if not visible:
 		return
-	_avoid_ship()
 	_refresh_heading()
+	_waypoint_timer -= delta
+	if _force_redraw or _waypoint_timer <= 0.0:
+		_waypoint_timer = 0.1
+		_refresh_waypoint(world.get_guidance_waypoint())
 	if _force_redraw or _tracked_pose_changed():
 		_force_redraw = false
 		queue_redraw()
+
+
+## Enemies move and quest targets change even when the captain stands still.
+func _refresh_waypoint(next: Vector3) -> void:
+	if (_waypoint == Vector3.ZERO) != (next == Vector3.ZERO) or _waypoint.distance_squared_to(next) >= 0.01:
+		_waypoint = next
+		_force_redraw = true
 
 
 func _tracked_pose_changed() -> bool:
@@ -79,42 +117,84 @@ func _tracked_pose_changed() -> bool:
 
 func _place_in_viewport() -> void:
 	_last_viewport_size = get_viewport_rect().size
-	size = Vector2.ONE * clampf(floorf(_last_viewport_size.y * 0.36), 112.0, 196.0)
-	_home = Vector2(
-		maxf(12.0, _last_viewport_size.x - size.x - 16.0),
-		maxf(12.0, _last_viewport_size.y - size.y - 16.0)
-	)
-	position = _home
+	var diameter := clampf(floorf(_last_viewport_size.y * 0.19), 96.0, 148.0)
+	size = Vector2.ONE * diameter
+	position = Vector2(maxf(0.0, _last_viewport_size.x - diameter - 14.0), 10.0)
+	chart_button.position = Vector2(0, diameter + 4)
+	chart_button.size = Vector2(diameter, 32)
+	_update_button_text()
+	_pointer_hint.position = Vector2(0, chart_button.position.y + chart_button.size.y + 2)
+	_pointer_hint.size = Vector2(diameter, 20)
 
 
-## Keep one corner through a turn. The other berth is above the health bars.
-## Change sides only if the hull encroaches and the other side is clear.
-func _avoid_ship() -> void:
-	var camera := get_viewport().get_camera_3d()
-	var ship := world.player_ship as Ship
-	if not world.player_aboard or not is_instance_valid(ship) or not camera or _last_viewport_size.y < 540:
-		position = _home
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_refresh_pointer_binding()
+
+
+func _refresh_pointer_binding() -> void:
+	_alt_available = alt_is_free()
+	if is_instance_valid(chart_button):
+		chart_button.tooltip_text = chart_help()
+		_update_button_text()
+
+
+func _update_button_text() -> void:
+	var caption := tr("M chart")
+	var font := chart_button.get_theme_font("font")
+	var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var padding := chart_button.get_theme_stylebox("normal").get_minimum_size().x
+	chart_button.text = caption if width + padding + 2 <= chart_button.size.x else "Chart"
+
+
+static func chart_help() -> String:
+	if InputBindings.using_pad:
+		return "%s opens the chart." % KeyNames.pad_text([&"toggle_map"])
+	var hint := "%s opens the chart." % SettingsService.get_binding_text(&"toggle_map")
+	return hint + " Hold Alt for the pointer." if alt_is_free() else hint
+
+
+static func alt_is_free() -> bool:
+	var alt := InputEventKey.new()
+	alt.keycode = KEY_ALT
+	alt.physical_keycode = KEY_ALT
+	return not SettingsService.get_rebindable_actions().any(func(action: StringName) -> bool: return alt.is_action(action))
+
+
+func _can_open() -> bool:
+	return is_visible_in_tree() and not get_tree().paused and is_instance_valid(world.player) \
+			and not world.player.is_reading() and not WorldMapUI.someone_talks(self)
+
+
+func _open_chart() -> void:
+	if not _can_open():
 		return
-	var hull := ship.get_node_or_null("Hull") as Node3D
-	if not hull or camera.is_position_behind(hull.global_position):
+	var chart := world.get_node_or_null("WorldMap") as WorldMapUI
+	if chart:
+		_release_cursor()
+		chart.open()
+
+
+## Hold Alt for the pointer unless the captain assigned it to a game action.
+func _input(event: InputEvent) -> void:
+	if _cursor_requested and event.is_pressed() and not event.is_echo() and (
+			event.is_action_pressed("toggle_map") or event.is_action_pressed("toggle_inventory")
+			or event.is_action_pressed("toggle_crew") or event.is_action_pressed("toggle_pause")):
+		_release_cursor()
+	if not event is InputEventKey or event.keycode != KEY_ALT or event.echo:
 		return
-	var kind := ship._get_hull_size()
-	var half_width := ship.get_hull_half_width()
-	var bounds := Rect2(camera.unproject_position(hull.global_position), Vector2.ZERO)
-	for z: float in Ship.HULL_ENDS[kind]:
-		for x: float in [-half_width, half_width]:
-			for y: float in [ship.waterline_depth, ship.get_deck_y_offset(z) + 2.0]:
-				var at := hull.to_global(Vector3(x, y, z))
-				if not camera.is_position_behind(at):
-					bounds = bounds.expand(camera.unproject_position(at))
-	position = _clear_corner(bounds)
+	if not event.pressed:
+		_release_cursor()
+	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _alt_available and _can_open():
+		_cursor_requested = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _clear_corner(bounds: Rect2) -> Vector2:
-	var other := Vector2(16.0, _home.y - 112.0) if position == _home else _home
-	if Rect2(position, size).grow(16.0).intersects(bounds) and not Rect2(other, size).grow(48.0).intersects(bounds):
-		return other
-	return position
+func _release_cursor() -> void:
+	if _cursor_requested:
+		_cursor_requested = false
+		if _can_open():
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func get_visible_island_count() -> int:
@@ -145,11 +225,14 @@ func _draw() -> void:
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.46
 
-	# Single frame: dark glass disc + one gold rim. No nested StyleBox panels.
+	# Outer bearing marks stay clear of the contacts.
 	draw_circle(center, radius + 3.0, Color(0.04, 0.08, 0.1, 0.75))
 	draw_circle(center, radius, Color(0.02, 0.16, 0.22, 0.78))
 	draw_arc(center, radius, 0.0, TAU, 48, Color(0.86, 0.7, 0.32, 0.8), 2.0, true)
 
+	for tick in 24:
+		var ray := Vector2.UP.rotated(tick * TAU / 24.0)
+		draw_line(center + ray * (radius - (6 if tick % 6 == 0 else 3)), center + ray * radius, Color("e8c879"), 1.2, true)
 	for ring_ratio in [0.4, 0.72]:
 		draw_arc(center, radius * ring_ratio, 0.0, TAU, 40, Color(0.7, 0.82, 0.78, 0.12), 1.0, true)
 	draw_line(center + Vector2(-radius * 0.9, 0.0), center + Vector2(radius * 0.9, 0.0), Color(0.7, 0.82, 0.78, 0.12), 1.0)
@@ -230,12 +313,18 @@ func _draw() -> void:
 			]), Color(0.95, 0.25, 0.16))
 
 	if world.has_method("get_guidance_waypoint"):
-		var waypoint: Vector3 = world.get_guidance_waypoint()
+		var waypoint := _waypoint
 		if waypoint != Vector3.ZERO:
-			var wp_marker := _relative_marker(tracked.global_position, waypoint, center, radius)
-			if wp_marker != Vector2.INF:
-				draw_line(center, wp_marker, Color(1.0, 0.35, 0.2, 0.8), 1.8)
-				draw_circle(wp_marker, 5.0, Color(1.0, 0.28, 0.15))
+			var delta := waypoint - tracked.global_position
+			var ray := Vector2(delta.x, delta.z).normalized()
+			if not ray.is_zero_approx():
+				var tip := center + ray * (radius + 2.0)
+				var foot := tip - ray * 10.0
+				var wing := ray.orthogonal() * 5.0
+				draw_colored_polygon(PackedVector2Array([tip, foot + wing, foot - wing]), Color.GOLD)
+				var wp_marker := _relative_marker(tracked.global_position, waypoint, center, radius)
+				if wp_marker != Vector2.INF and center.distance_to(wp_marker) > 14.0:
+					draw_circle(wp_marker, 4, Color.GOLD)
 
 	# Same angle as the cardinal readout, so the arrow and the text can never
 	# disagree. Rotating the screen-up triangle by -rotation.y used to aim it at
@@ -248,10 +337,10 @@ func _draw() -> void:
 	draw_polyline(PackedVector2Array([arrow[0], arrow[1], arrow[2], arrow[3], arrow[0]]), Color.WHITE, 1.0)
 
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(center.x - 5.0, center.y - radius + 16.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(1.0, 0.83, 0.42))
-	# Compact heading under the disc — no second boxed "COMPASS" chrome.
-	draw_string_outline(font, Vector2(8.0, size.y - 8.0), _heading_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, 4, Color(0.02, 0.04, 0.06, 0.9))
-	draw_string(font, Vector2(8.0, size.y - 8.0), _heading_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, Color(0.95, 0.88, 0.55))
+	draw_string(font, Vector2(center.x - 5.0, center.y - radius + 19.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13, Color(1.0, 0.83, 0.42))
+	var baseline := Vector2(0, center.y + radius * 0.64)
+	draw_string_outline(font, baseline, _heading_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, 4, Color("061822"))
+	draw_string(font, baseline, _heading_text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color("ffe9ad"))
 
 
 func _relative_marker(origin: Vector3, target: Vector3, center: Vector2, radius: float) -> Vector2:

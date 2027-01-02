@@ -28,6 +28,7 @@ var _autosave_menu: AutosaveMenu
 var _how_to_play: HowToPlay
 var _dialogue_press: InputEventJoypadButton
 var _hidden_talks: Array[CanvasLayer] = []
+var _hidden_hud: Array[Node] = []
 var _previous_focus: Control
 
 
@@ -46,6 +47,11 @@ func open_menu() -> void:
 	_open = true
 	_previous_mouse_mode = Input.mouse_mode
 	_hide_talks()
+	for id in ["AlphaHUD", "NavigationHUD", "Minimap", "SailingOnboardingUI"]:
+		var item := get_parent().get_node_or_null(id)
+		if item and item.visible:
+			item.hide()
+			_hidden_hud.append(item)
 	visible = true
 	_save_note = _autosave()
 	_refresh_root()
@@ -79,6 +85,10 @@ func close_menu() -> void:
 	visible = false
 	get_tree().paused = false
 	Input.mouse_mode = _previous_mouse_mode
+	for item in _hidden_hud:
+		if is_instance_valid(item):
+			item.show()
+	_hidden_hud.clear()
 	_show_talks()
 	PolishAudio.play_ui_click()
 	closed.emit()
@@ -246,7 +256,7 @@ func _build() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	PirateTheme.apply(_panel)
 	root.add_child(_panel)
-	PirateTheme.fit_dialog(root, _panel, Vector2(980, 290))
+	PirateTheme.fit_dialog(root, _panel, Vector2(432, 420))
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 28)
 	margin.add_theme_constant_override("margin_top", 22)
@@ -264,9 +274,21 @@ func _build() -> void:
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_theme_font_size_override("font_size", 18)
 	box.add_child(_body)
-	var choices := HFlowContainer.new()
-	choices.add_theme_constant_override("h_separation", 10)
-	choices.add_theme_constant_override("v_separation", 10)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_theme_color_override("font_color", PirateTheme.SEA_BLUE)
+	var choices := VBoxContainer.new()
+	choices.add_theme_constant_override("separation", 6)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var fit := func() -> void:
+		var compact := root.size.y <= 460
+		margin.add_theme_constant_override("margin_top", 0 if compact else 16)
+		margin.add_theme_constant_override("margin_bottom", 0 if compact else 16)
+		box.add_theme_constant_override("separation", 3 if compact else 10)
+		_title.add_theme_font_size_override("font_size", 20 if compact else 30)
+		_body.add_theme_font_size_override("font_size", 14 if compact else 17)
+	root.resized.connect(fit)
+	fit.call()
 	box.add_child(choices)
 	var previous: Button
 	for choice: Array in [["[1] Settings", _open_settings], ["[2] Resume", _resume],
@@ -275,10 +297,11 @@ func _build() -> void:
 		button.text = choice[0]
 		button.pressed.connect(choice[1])
 		choices.add_child(button)
-		# Left and right follow the numbered sequence even across a line break.
+		# Keep horizontal navigation for players used to the former row.
 		if previous != null:
 			previous.focus_neighbor_right = previous.get_path_to(button)
 			button.focus_neighbor_left = button.get_path_to(previous)
 		previous = button
 		if choice[1] == _resume:
 			_resume_button = button
+			PirateTheme.emphasize(button)

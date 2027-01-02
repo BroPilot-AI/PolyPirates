@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="QuestData" load_steps=5 format=3 uid="uid://b4aibm4h5d3jr"]
 [ext_resource type="Script" path="res://src/quests/QuestData.gd" id="1"]
 [ext_resource type="Script" path="res://src/quests/QuestObjective.gd" id="2"]
 [sub_resource type="Resource" id="intro"]
@@ -19,4 +19,3 @@ quest_id = "the_lost_reliquary"
 title = "The Lost Reliquary"
 description = "Recover Sister Perpetua's reliquary from the ruins, then decide whether faith or profit owns it."
 objectives = Array[ExtResource("2")]([SubResource("intro"), SubResource("target"), SubResource("choice")])
-
