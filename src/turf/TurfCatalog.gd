@@ -28,24 +28,24 @@ const DISTRICTS: Dictionary = {
 
 ## What each gang is called on the street, and what its men say as you walk in.
 const GANGS: Dictionary = {
-	&"navy": {"name": "Crown Navy", "lines": ["Keep your blade sheathed here.", "The Crown is watching you.", "Move along, sailor."],
-		"talk": {"line": "Papers. Now.", "answer": "Yes, sir. Here, sir."}},
-	&"french": {"name": "French Colonials", "lines": ["These streets are ours, Captain.", "Mind your manners here.", "You are a long way from your ship."],
-		"talk": {"line": "The Governor's tax is due.", "answer": "Again? I paid on Monday!"}},
-	&"pirates": {"name": "Free Captains", "lines": ["You're on our street now.", "Nice boots. Shame if they walked off.", "Seen you about. Keep walking."],
-		"talk": {"line": "Purse. Slowly.", "answer": "Take it! Take it!"}},
-	&"merchants": {"name": "Merchant Compact", "lines": ["Buying? Then keep moving.", "We pay good men to watch this street.", "No trouble near the stalls."],
-		"talk": {"line": "You owe the Compact, friend.", "answer": "I'll have it by Friday!"}},
-	&"islanders": {"name": "Islander Clans", "lines": ["This was ours before the flags.", "Walk softly here.", "We know your sails."],
-		"talk": {"line": "You built on our ground.", "answer": "I only rent, I swear!"}},
-	&"player": {"name": "Your Crew", "lines": ["All quiet, Captain.", "Street's yours, Captain.", "Nobody's tried us today."],
-		"talk": {"line": "Morning. Anyone bothering you?", "answer": "Not since your captain came."}},
+	&"navy": {"name": "Crown Navy", "lines": [&"turf_navy", &"turf_navy_2", &"turf_navy_3"],
+		"talk": {"line": &"turf_navy_demand", "answer": &"turf_navy_reply"}},
+	&"french": {"name": "French Colonials", "lines": [&"turf_french", &"turf_french_2", &"turf_french_3"],
+		"talk": {"line": &"turf_french_demand", "answer": &"turf_french_reply"}},
+	&"pirates": {"name": "Free Captains", "lines": [&"turf_pirates", &"turf_pirates_2", &"turf_pirates_3"],
+		"talk": {"line": &"turf_pirates_demand", "answer": &"turf_pirates_reply"}},
+	&"merchants": {"name": "Merchant Compact", "lines": [&"turf_merchants", &"turf_merchants_2", &"turf_merchants_3"],
+		"talk": {"line": &"turf_merchants_demand", "answer": &"turf_merchants_reply"}},
+	&"islanders": {"name": "Islander Clans", "lines": [&"turf_islanders", &"turf_islanders_2", &"turf_islanders_3"],
+		"talk": {"line": &"turf_islanders_demand", "answer": &"turf_islanders_reply"}},
+	&"player": {"name": "Your Crew", "lines": [&"turf_player", &"turf_player_2", &"turf_player_3"],
+		"talk": {"line": &"turf_player_demand", "answer": &"turf_player_reply"}},
 }
 
 
-const RAID_LINES: Array[String] = ["This street's ours now!", "Cut that flag down!", "Run them into the sea!"]
-const TAKEN_TALK: Array[String] = ["New flag, same trouble.", "Did you see that? They ran!", "Best learn the new names."]
-const HELD_TALK: Array[String] = ["That showed them.", "They'll be back. They always are.", "Is it over? Can I come out?"]
+const RAID_LINES: Array[StringName] = [&"raid_lines", &"raid_lines_2", &"raid_lines_3"]
+const TAKEN_TALK: Array[StringName] = [&"taken_talk", &"taken_talk_2", &"taken_talk_3"]
+const HELD_TALK: Array[StringName] = [&"held_talk", &"held_talk_2", &"held_talk_3"]
 
 
 static func town_of(id: StringName) -> StringName:

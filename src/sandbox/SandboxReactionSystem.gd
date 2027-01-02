@@ -64,16 +64,15 @@ func try_interact() -> bool:
 	if distressed:
 		var result: Dictionary = distressed.offer_assistance()
 		var storm := bool(result.get("storm_bonus", false))
-		var title := "SQUALL RESCUE" if storm else "CREW RESCUED"
-		var body := "You haul them clear through the black water. Storm work pays double, and more." if storm else "You tow survivors clear and share repair stores. The harbor will hear of it."
-		_show_result(title, body, "+%dG  •  reputation and morality changed" % int(result.get("gold", 0)))
+		var entry := VoyageDialogue.line(&"storm_rescue" if storm else &"tow_rescue")
+		_show_result(entry, "+%dG  •  reputation and morality changed" % int(result.get("gold", 0)))
 		return true
 	if _near_storm_salvage():
 		var salvage: Dictionary = Reactions.resolve_storm_salvage()
 		if is_instance_valid(_storm_crate):
 			_storm_crate.queue_free()
 			_storm_crate = null
-		_show_result("STORM SALVAGE", "You gaff a broken crate from the chop. Wet timber and coin for the risk.", "+%dG  •  timber recovered" % int(salvage.get("gold", 0)))
+		_show_result(VoyageDialogue.line(&"sandbox_reaction_system_try_interact"), "+%dG  •  timber recovered" % int(salvage.get("gold", 0)))
 		return true
 	if bool(GameState.story_state.get_flag(&"crew_mutiny_pending", false)) and _near_player_ship():
 		_open_mutiny()
@@ -91,13 +90,10 @@ func _open_customs() -> void:
 	_sum_shown = GameState.campaign_state.navy_heat
 	var illegal := Reactions.get_illegal_cargo_count(GameState.get_inventory())
 	var inspection := Reactions.should_inspect(GameState.campaign_state, GameState.get_inventory())
-	var body := "Customs has ordered a search. %d illegal goods found." % illegal if inspection else "Your papers are in order. You may still settle any Crown bounty."
-	dialogue.show_message(
-		"PORT ROYAL CUSTOMS OFFICE",
-		body,
-		"Heat %d/100  •  bounty %dG  •  treasury %dG" % [GameState.campaign_state.navy_heat, Reactions.get_bounty_cost(GameState.campaign_state.navy_heat), GameState.gold],
-		["1  SURRENDER CARGO", "2  PAY BOUNTY", "3  BRIBE THE OFFICER %dG" % Reactions.get_bribe_cost(_sum_shown), "4  LEAVE"]
-	)
+	var body := VoyageDialogue.line(&"customs_inspection").text % illegal if inspection else VoyageDialogue.line(&"customs_inspection_2").text
+	var answers := VoyageDialogue.labels(&"sandbox_reaction_system_customs")
+	answers[2] = answers[2] % Reactions.get_bribe_cost(_sum_shown)
+	dialogue.present(VoyageDialogue.render(&"sandbox_reaction_system_customs", {"body": body, "choices": answers}), "Heat %d/100  •  bounty %dG  •  treasury %dG" % [GameState.campaign_state.navy_heat, Reactions.get_bounty_cost(GameState.campaign_state.navy_heat), GameState.gold])
 
 
 func _open_mutiny() -> void:
@@ -106,12 +102,7 @@ func _open_mutiny() -> void:
 	_menu = &"mutiny"
 	var arrears := int(GameState.story_state.get_flag(&"crew_wage_arrears", 0))
 	_sum_shown = arrears
-	dialogue.show_message(
-		"MUTINY ON DECK",
-		"The unpaid watch blocks the gangway. This is no longer a warning: settle the debt, stake your honor on a parley, or make an example of a ringleader.",
-		"Arrears %dG  •  treasury %dG  •  morality %d" % [arrears, GameState.gold, GameState.story_state.morality],
-		["1  PAY ARREARS", "2  PARLEY", "3  MAROON RINGLEADER"]
-	)
+	dialogue.present(VoyageDialogue.line(&"sandbox_reaction_system_mutiny"), "Arrears %dG  •  treasury %dG  •  morality %d" % [arrears, GameState.gold, GameState.story_state.morality])
 
 
 func _resolve_choice(index: int) -> void:
@@ -129,15 +120,15 @@ func _resolve_customs(index: int) -> void:
 		_open_customs()
 	elif index == 0:
 		var result := Reactions.surrender_contraband()
-		_show_result("CUSTOMS SEARCH COMPLETE", "Confiscated %d illegal goods." % int(result.get("confiscated", 0)), "Crown heat now %d" % GameState.campaign_state.navy_heat)
+		_show_result(VoyageDialogue.render(&"sandbox_reaction_system_resolve_customs", {"values": int(result.get("confiscated", 0))}), "Crown heat now %d" % GameState.campaign_state.navy_heat)
 	elif index == 1 and _sum_shown == 0:
-		_show_result("BOUNTY OFFICE", "There is no bounty on your head.", "Treasury %dG  •  heat 0" % GameState.gold)
+		_show_result(VoyageDialogue.line(&"sandbox_reaction_system_resolve_customs_2"), "Treasury %dG  •  heat 0" % GameState.gold)
 	elif index == 1:
 		var paid := Reactions.pay_bounty()
-		_show_result("BOUNTY OFFICE", "Your bounty is cleared." if paid else "You cannot settle that bounty.", "Treasury %dG  •  heat %d" % [GameState.gold, GameState.campaign_state.navy_heat])
+		_show_result(VoyageDialogue.line(&"sandbox_reaction_system_resolve_customs_3_yes" if paid else &"sandbox_reaction_system_resolve_customs_3_no"), "Treasury %dG  •  heat %d" % [GameState.gold, GameState.campaign_state.navy_heat])
 	else:
 		var bribed := Reactions.bribe_customs()
-		_show_result("CUSTOMS WINDOW", "The officer pockets the coins and misfiles one page." if bribed else "No arrangement is made. You leave the window.", "Treasury %dG  •  heat %d" % [GameState.gold, GameState.campaign_state.navy_heat])
+		_show_result(VoyageDialogue.line(&"sandbox_reaction_system_resolve_customs_4_yes" if bribed else &"sandbox_reaction_system_resolve_customs_4_no"), "Treasury %dG  •  heat %d" % [GameState.gold, GameState.campaign_state.navy_heat])
 
 
 func _resolve_mutiny(index: int) -> void:
@@ -153,15 +144,15 @@ func _resolve_mutiny(index: int) -> void:
 		_open_mutiny()
 		return
 	var result := Reactions.resolve_mutiny(choices[index])
-	var body := "The confrontation ends: %s." % String(result.get("resolution", result.get("reason", "unresolved"))).replace("_", " ")
-	_show_result("SHIP'S COMPANY", body, "Treasury %dG  •  morality %d" % [GameState.gold, GameState.story_state.morality])
+	var body := VoyageDialogue.line(&"mutiny_end").text % String(result.get("resolution", result.get("reason", "unresolved"))).replace("_", " ")
+	_show_result(VoyageDialogue.render(&"sandbox_reaction_system_resolve_mutiny", {"body": body}), "Treasury %dG  •  morality %d" % [GameState.gold, GameState.story_state.morality])
 
 
-func _show_result(title: String, body: String, hint: String) -> void:
+func _show_result(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_menu = &"result"
-	dialogue.show_message(title, body, hint)
+	dialogue.present(entry, hint)
 
 
 func _close_dialogue() -> void:

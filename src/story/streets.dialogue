@@ -1,0 +1,619 @@
+~ resident_dockworker
+Resident: Cargo comes in with the tide and leaves with our backs bent.
+=> END
+
+~ resident_sailor
+Resident: Watch the clouds beyond the reef. Weather turns quickly here.
+=> END
+
+~ resident_quartermaster
+Resident: A stocked hold and a loyal crew win fights before cannon smoke.
+=> END
+
+~ resident_free_captain
+Resident: No king owns the horizon, whatever his admirals claim.
+=> END
+
+~ resident_merchant
+Resident: Every island wants what another island has. That's where the gold lives.
+=> END
+
+~ resident_vendor
+Resident: Fresh fruit, dry powder, clean bandages. Sensible captains buy all three.
+=> END
+
+~ resident_guard
+Resident: Keep your steel sheathed and the harbor stays peaceful.
+=> END
+
+~ resident_officer
+Resident: The Crown records every favor—and every offense.
+=> END
+
+~ resident_civilian
+Resident: People remember what captains do when nobody can stop them.
+=> END
+
+~ bram_oswick
+Bram Oswick: A ledger tells you what a captain bought. The dock tells you what they feared.
+=> END
+
+~ bram_oswick_2
+Bram Oswick: I insure hulls, not consciences. Both spring leaks with age.
+=> END
+
+~ bram_oswick_3
+Bram Oswick: Mara's foundling has become the harbor's favorite wager.
+=> END
+
+~ bram_oswick_state
+Bram Oswick: Your wake reaches Port Royal before your sails do, Captain.
+=> END
+
+~ dockhand_sallie_vurn
+Dockhand Sallie Vurn: I can lift a crate again. That is victory enough for one tide.
+=> END
+
+~ dockhand_sallie_vurn_2
+Dockhand Sallie Vurn: A dock remembers every ship by the scars it leaves in the pilings.
+=> END
+
+~ dockhand_sallie_vurn_3
+Dockhand Sallie Vurn: Finn in Tortuga says fish bite best for captains who can sit still.
+=> END
+
+~ dockhand_sallie_vurn_state
+Dockhand Sallie Vurn: Medicine or no, I remember who chose while the rest only watched.
+=> END
+
+~ gaff_mercer
+Gaff Mercer: I've swabbed this deck eleven years and still can't tell a nor'easter from a lie.
+=> END
+
+~ gaff_mercer_2
+Gaff Mercer: Black sails west of Perdita. Too quick for a ghost, too quiet for Navy.
+=> END
+
+~ gaff_mercer_3
+Gaff Mercer: The expensive ships always sink with the cheapest rope.
+=> END
+
+~ gaff_mercer_state
+Gaff Mercer: Even the gulls know whether your name means shelter or carrion.
+=> END
+
+~ retired_privateer_hobb
+Retired Privateer Hobb: A pardon is a wanted poster signed on the other side.
+=> END
+
+~ retired_privateer_hobb_2
+Retired Privateer Hobb: Coldwater lanterns burn where no anchorage is charted.
+=> END
+
+~ retired_privateer_hobb_3
+Retired Privateer Hobb: I retired when the Navy started missing on purpose.
+=> END
+
+~ retired_privateer_hobb_state
+Retired Privateer Hobb: The room changes its story when a captain of your reputation walks in.
+=> END
+
+~ quiet_grimsby
+Quiet Grimsby: I don't drink. I only wait for sunrise.
+=> END
+
+~ quiet_grimsby_2
+Quiet Grimsby: That coin? Old mint. Older debt.
+=> END
+
+~ quiet_grimsby_3
+Quiet Grimsby: Some crews get one night forever. Best not ask which one.
+=> END
+
+~ quiet_grimsby_state
+Quiet Grimsby: If Kade's log found you, meet the cove after sundown.
+=> END
+
+~ dicehand_miri
+Dicehand Miri: Dice don't lie. Players lie about what the dice meant.
+=> END
+
+~ dicehand_miri_2
+Dicehand Miri: Pell calls every loss a grudge and every win a debt.
+=> END
+
+~ dicehand_miri_3
+Dicehand Miri: Ten gold buys a high-card hand at the center table.
+=> END
+
+~ dicehand_miri_state
+Dicehand Miri: With that much Navy heat, even your dice are trying to hide.
+=> END
+
+~ gunner_ossery
+Gunner Ossery: Dry powder has no politics. Wet powder has excuses.
+=> END
+
+~ gunner_ossery_2
+Gunner Ossery: Vale's lieutenants are arguing over one wreck and two sets of salvage papers.
+=> END
+
+~ gunner_ossery_3
+Gunner Ossery: Quince sells maps with honest ink and dishonest coastlines.
+=> END
+
+~ gunner_ossery_state
+Gunner Ossery: Free Captains count deeds, not flags; yours have been counted.
+=> END
+
+~ quince_crooked_chart
+Quince Crooked-Chart: My maps are accurate wherever the world cooperates.
+=> END
+
+~ quince_crooked_chart_2
+Quince Crooked-Chart: A sapphire mansion cache needs two older riddles solved first.
+=> END
+
+~ quince_crooked_chart_3
+Quince Crooked-Chart: Never trust an island that fits neatly on parchment.
+=> END
+
+~ quince_crooked_chart_state
+Quince Crooked-Chart: Celeste's marks on your chart make my lies much harder to sell.
+=> END
+
+~ lieutenant_harker
+Lieutenant Harker: Sable claimed the north half of a wreck that points south.
+=> END
+
+~ lieutenant_harker_2
+Lieutenant Harker: Vale said settle it. She did not say how politely.
+=> END
+
+~ lieutenant_harker_3
+Lieutenant Harker: Salvage law is whatever survives the argument.
+=> END
+
+~ lieutenant_harker_state
+Lieutenant Harker: A captain trusted here could settle our claim without blood.
+=> END
+
+~ lieutenant_sable
+Lieutenant Sable: Harker's papers name a ship that never existed.
+=> END
+
+~ lieutenant_sable_2
+Lieutenant Sable: I found the wreck first; the tide can testify.
+=> END
+
+~ lieutenant_sable_3
+Lieutenant Sable: Interrupt us if you brought judgment or better evidence.
+=> END
+
+~ lieutenant_sable_state
+Lieutenant Sable: Your standing with the Free Captains decides whether I hear counsel or insult.
+=> END
+
+~ corporal_ana_rook
+Corporal Ana Rook: Third drill before breakfast. The cannon still refuses to salute.
+=> END
+
+~ corporal_ana_rook_2
+Corporal Ana Rook: Ashcroft calls patrol routes a net. Sailors know nets tear.
+=> END
+
+~ corporal_ana_rook_3
+Corporal Ana Rook: A prisoner below knows who sold the Navy the Ring's routes.
+=> END
+
+~ corporal_ana_rook_state
+Corporal Ana Rook: Your Navy heat decides whether I see a visitor or a target.
+=> END
+
+~ voss_s_aide_mercer
+Voss's Aide Mercer: Orders travel down. Blame travels sideways.
+=> END
+
+~ voss_s_aide_mercer_2
+Voss's Aide Mercer: The admiral's patrol boats overlap at dusk—usually.
+=> END
+
+~ voss_s_aide_mercer_3
+Voss's Aide Mercer: A clean uniform hides the same salt as any pirate coat.
+=> END
+
+~ voss_s_aide_mercer_state
+Voss's Aide Mercer: The Crown has a very specific file for captains of your standing.
+=> END
+
+~ prisoner_tom_coates
+Prisoner Tom Coates: I deserted an empty galley, not a battle.
+=> END
+
+~ prisoner_tom_coates_2
+Prisoner Tom Coates: My children ate the last biscuit before the warrant arrived.
+=> END
+
+~ prisoner_tom_coates_3
+Prisoner Tom Coates: A bounty board tells the law's version. Mine costs only listening.
+=> END
+
+~ prisoner_tom_coates_state
+Prisoner Tom Coates: Merciful captains ask why a wanted man ran before asking where.
+=> END
+
+~ drummer_leo_shaw
+Drummer Leo Shaw: Left boot, right boot, pretend the walls are listening.
+=> END
+
+~ drummer_leo_shaw_2
+Drummer Leo Shaw: The fourth gun crew can load faster than the third can count.
+=> END
+
+~ drummer_leo_shaw_3
+Drummer Leo Shaw: Patrol cutters change watch when the bell misses a beat.
+=> END
+
+~ drummer_leo_shaw_state
+Drummer Leo Shaw: When the Crown hunts you, every drumbeat sounds like footsteps.
+=> END
+
+~ sister_perpetua
+Sister Perpetua: The skeletons spare those who arrive without hunger.
+=> END
+
+~ sister_perpetua_2
+Sister Perpetua: My reliquary waits deeper in the ruins, where faith becomes heavier.
+=> END
+
+~ sister_perpetua_3
+Sister Perpetua: Coldwater Cove is not empty. It is merely waiting for night.
+=> END
+
+~ sister_perpetua_state
+Sister Perpetua: Kade's crew knows the difference between a pilgrim and a plunderer.
+=> END
+
+~ ezra_thorn
+Ezra Thorn: Marrow's ghost ship throws a very living wake.
+=> END
+
+~ ezra_thorn_2
+Ezra Thorn: Coldwater shows lanterns where no ship is logged—and no footprints past the tide.
+=> END
+
+~ ezra_thorn_3
+Ezra Thorn: Every treasure hunter says the next hole is the honest one.
+=> END
+
+~ ezra_thorn_state
+Ezra Thorn: Your solved charts have turned my best rumors into old news.
+=> END
+
+~ gardener_petrel
+Gardener Petrel: Rich soil and rich men both need turning.
+=> END
+
+~ gardener_petrel_2
+Gardener Petrel: The west hedge hides more keys than flowers.
+=> END
+
+~ gardener_petrel_3
+Gardener Petrel: Kane's nephew visits the servants when he wants honest news.
+=> END
+
+~ gardener_petrel_state
+Gardener Petrel: The house has heard whether you return what you find.
+=> END
+
+~ julian_kane
+Julian Kane: My uncle collects ships he never sails and maps he never reads.
+=> END
+
+~ julian_kane_2
+Julian Kane: A sapphire vanished before the servants were searched. Convenient timing.
+=> END
+
+~ julian_kane_3
+Julian Kane: Fortunes are family stories with the ugly verbs removed.
+=> END
+
+~ julian_kane_state
+Julian Kane: Your morality is discussed at dinner more than the weather.
+=> END
+
+~ housekeeper_corra_bell
+Housekeeper Corra Bell: Silver counts itself. Staff count who touches it.
+=> END
+
+~ housekeeper_corra_bell_2
+Housekeeper Corra Bell: The west rooms stay locked when Chief Factor Kane is ashore.
+=> END
+
+~ housekeeper_corra_bell_3
+Housekeeper Corra Bell: A polite thief is still easier to clean after than a rich guest.
+=> END
+
+~ housekeeper_corra_bell_state
+Housekeeper Corra Bell: The household remembers captains who treat servants like witnesses, not furniture.
+=> END
+
+~ scout_nali
+Scout Nali: We watch the reef because outsiders only watch the shore.
+=> END
+
+~ scout_nali_2
+Scout Nali: A nursery can be killed by one net and a patient liar.
+=> END
+
+~ scout_nali_3
+Scout Nali: Ilo measures captains by what they leave untouched.
+=> END
+
+~ scout_nali_state
+Scout Nali: The Clan greets you according to the standing you earned, not the flag you wear.
+=> END
+
+~ storykeeper_tem
+Storykeeper Tem: The sea remembers in circles. People insist on straight lines.
+=> END
+
+~ storykeeper_tem_2
+Storykeeper Tem: A stolen shrine-hoard has been absent for seven generations.
+=> END
+
+~ storykeeper_tem_3
+Storykeeper Tem: Coldwater's dead cannot rest until the reef receives what was taken.
+=> END
+
+~ storykeeper_tem_state
+Storykeeper Tem: Your choices have entered the story; the ending is still yours.
+=> END
+
+~ scout_oro
+Scout Oro: Your wake crossed the nursery boundary. I was counting.
+=> END
+
+~ scout_oro_2
+Scout Oro: Nali watches sails; I watch what comes over the side.
+=> END
+
+~ scout_oro_3
+Scout Oro: Trust here is built in tides and lost in one net.
+=> END
+
+~ scout_oro_state
+Scout Oro: At your current Islander standing, my spear is greeting, warning, or promise.
+=> END
+
+~ town_they_ve_been_watching
+Resident: They've been watching %s. Your people are waiting at the flag.
+=> END
+
+~ town_those_crates_of_s
+Resident: Those crates of %s you brought kept the stalls open. Thank you, Captain.
+=> END
+
+~ town_the_market_s_short
+Resident: The market's short of %s. Bring some ashore and they'll pay well.
+=> END
+
+~ town_i_ve_heard_what
+Resident: I've heard what you do when no law is watching. Keep your distance.
+=> END
+
+~ town_trouble_follows_your_wake
+Resident: Trouble follows your wake. Don't bring it to our door.
+=> END
+
+~ town_good_to_see_you
+Resident: Good to see you, Captain. Folk here remember the help you've given.
+=> END
+
+~ town_the_herd_still_panics
+Resident: The herd still panics at a captain's footfall. Folk here know who bloodied the pasture.
+=> END
+
+~ town_the_wolves_have_kept
+Resident: The wolves have kept their distance since your hunts; lambs are reaching the market again.
+=> END
+
+~ town_someone_s_been_tearing
+Resident: Someone's been tearing the Crown's posters. The ink still smells of rebellion.
+=> END
+
+~ town_the_recovery_squadron_returned
+Resident: The recovery squadron returned with empty davits. The admiralty has doubled every watch.
+=> END
+
+~ town_the_crown_corridor_is
+Resident: The Crown corridor is quiet, but every quiet deck now carries an inspection party.
+=> END
+
+~ town_the_citadel_flies_strange
+Resident: The citadel flies strange colors. Drills continue — for whose admiral is another matter.
+=> END
+
+~ town_the_raider_accord_fills
+Resident: The raider accord fills the tavern and empties merchant berths. Vale calls that prosperity.
+=> END
+
+~ town_open_charter_hulls_crowd
+Resident: Open-charter hulls crowd the roadstead, and ordinary prices are finally falling.
+=> END
+
+~ town_the_compact_has_the
+Resident: The Compact has the market by the throat; members feast while every other stall counts coppers.
+=> END
+
+~ town_since_the_hoard_came
+Resident: Since the hoard came home, the reef nursery has brightened and the old songs carry farther.
+=> END
+
+~ town_they_say_commodore_vane
+Resident: They say Commodore Vane is measuring wakes again. Captains with heat should sleep light.
+=> END
+
+~ town_did_you_hear_colors
+Resident: Did you hear? Colors changed overnight — %s claims this shore now.
+=> END
+
+~ town_these_streets_answer_to
+Resident: These streets answer to your banner. Collectors smile; rivals watch the mast.
+=> END
+
+~ town_english_colors_still_fly
+Resident: English colors still fly here. Mind your papers and your heat.
+=> END
+
+~ town_french_colonial_blue_over
+Resident: French colonial blue over the roofs. Rival crowns make for careful markets.
+=> END
+
+~ town_free_captain_colors_the
+Resident: Free Captain colors. The taverns are louder and the watch is thinner.
+=> END
+
+~ town_merchant_compact_ledgers_run
+Resident: Merchant Compact ledgers run this quay — prices have opinions about you.
+=> END
+
+~ town_clan_banners_mark_the
+Resident: Clan banners mark the reef-road. Leave the nets alone if you want a welcome.
+=> END
+
+~ street_fair_winds
+Resident: Fair winds, Captain.
+=> END
+
+~ street_vendor
+Resident: Sugar's cheap off Kane's cane. Fortaleza pays for it like spice.
+=> END
+
+~ street_merchant
+Resident: Buy rum in Tortuga. Sell it under a Crown flag. That's the whole trick.
+=> END
+
+~ street_sailor
+Resident: Wind's got opinions today. So do the docks.
+=> END
+
+~ street_dockworker
+Resident: Mind the crates. Tide don't wait on anyone.
+=> END
+
+~ street_guard
+Resident: Keep moving. This quay has eyes.
+=> END
+
+~ street_officer
+Resident: Papers in order, or find another street.
+=> END
+
+~ street_civilian
+Resident: Fair winds if you're here to spend, not to start trouble.
+=> END
+
+~ street_quartermaster
+Resident: A stocked hold beats a loud flag.
+=> END
+
+~ street_free_captain
+Resident: No king owns this horizon. Act like you know it.
+=> END
+
+~ passerby_that_s_the_wanted
+Resident: That's the wanted one — I've seen the poster.
+=> END
+
+~ passerby_three_stars_and_climbing
+Resident: Three stars and climbing. Don't stand next to them.
+=> END
+
+~ passerby_crown_paper_names_that
+Resident: Crown paper names that wanted face. Walk away.
+=> END
+
+~ passerby_i_ve_seen_that
+Resident: I've seen that face on a wanted poster.
+=> END
+
+~ passerby_keep_your_voice_down
+Resident: Keep your voice down. Heat follows that captain.
+=> END
+
+~ passerby_put_that_steel_away
+Resident: Put that steel away, Captain.
+=> END
+
+~ passerby_a_drawn_blade_on
+Resident: A drawn blade on this street is a statement.
+=> END
+
+~ passerby_late_for_honest_work
+Resident: Late for honest work.
+=> END
+
+~ passerby_the_docks_get_quieter
+Resident: The docks get quieter after dark. You shouldn't.
+=> END
+
+~ passerby_fair_winds_captain_folk
+Resident: Fair winds, Captain. Folk here remember mercy.
+=> END
+
+~ passerby_not_in_front_of
+Resident: Not in front of the children.
+=> END
+
+~ passerby_your_wake_has_a
+Resident: Your wake has a smell. People here know it.
+=> END
+
+~ aftermath_sallie_return
+Resident: Sallie has told Port Royal's suppliers to charge you dockworker rates.
+=> END
+
+~ aftermath_hobb_return
+Resident: Hobb burned the pardon and used its seals to cool one measure of Crown heat.
+=> END
+
+~ aftermath_quince_repair
+Resident: Quince's riggers now discount full repairs at Rooke's yard.
+=> END
+
+~ aftermath_quince_cosmetic
+Resident: Quince's crooked-chart stern pennant is reserved for your fleet.
+=> END
+
+~ aftermath_coates_free
+Resident: Tom now works Tortuga's docks as a free sailor.
+=> END
+
+~ aftermath_reliquary_return
+Resident: Perpetua's blessing follows your crew into deep water.
+=> END
+
+~ aftermath_julian_lend
+Resident: Julian promises a profitable favor after midnight.
+=> END
+
+~ aftermath_julian_refuse
+Resident: Julian no longer mistakes your purse for affection.
+=> END
+
+~ aftermath_tem_restore
+Resident: Every chart in your fleet now names this island Tidewatch.
+=> END
+
+~ aftermath_default
+Resident: The matter is settled. People here have folded it into your reputation.
+=> END
+
+~ tom_freed
+Tom Coates: A free galley smells better than a Crown cell.
+=> END
+
+~ tom_freed_2
+Tom Coates: My children have eaten. I had forgotten what that does to a man's shoulders.
+=> END

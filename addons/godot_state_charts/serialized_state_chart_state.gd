@@ -10,10 +10,16 @@ extends Resource
 @export var pending_transition_name: String = ""
 @export var pending_transition_remaining_delay: float = 0.0
 @export var pending_transition_initial_delay: float = 0.0
-@export var children: Array[SerializedStateChartState] = []
+# PolyPirates / Godot 4.8. Construct per instance. An exported literal holds
+# a reference back to this script through its element type at shutdown.
+@export var children: Array[SerializedStateChartState] = _empty_children()
 
 # Only used for history states
 @export var history: SavedState = null
+
+
+static func _empty_children() -> Array[SerializedStateChartState]:
+	return []
 
 
 func _to_string() -> String:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://csmfcstkik6io"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_lgnjl"]
+
+[resource]
+script = ExtResource("1_lgnjl")
+item_id = &"cutlass_01"
+sort_order = 1
+item_type = &"weapon"
+stats = {
+"category": "melee",
+"damage": 10,
+"name": "Standard Cutlass",
+"speed": 1.0,
+"value": 50
+}

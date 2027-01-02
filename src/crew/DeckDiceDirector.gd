@@ -193,17 +193,12 @@ func _open_round() -> void:
 		_bid_quantity,
 		_bid_face,
 	]
-	dialogue_panel.show_message(
-		"DECK DICE — %s" % String(_opponent.name).to_upper(),
-		body,
-		"Your answer stakes %d gold.  [Esc] Leave" % STAKE,
-		["1  CALL LIAR", "2  RAISE", "3  EXACT"],
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"deck_dice_round", {"speaker": "DECK DICE — %s" % String(_opponent.name).to_upper(), "body": body}), "Your answer stakes %d gold.  [Esc] Leave" % STAKE)
 
 
 func _refuse_thin_purse() -> void:
 	dialogue_mode = &"result"
-	dialogue_panel.show_message("DECK DICE", "Ten gold buys a cup. Your purse is thin as hardtack.", "[Enter] Leave")
+	dialogue_panel.present(VoyageDialogue.line(&"deck_dice_result"), "[Enter] Leave")
 
 
 func _resolve(response: StringName) -> void:
@@ -214,7 +209,7 @@ func _resolve(response: StringName) -> void:
 	# So can a payday empty the other stool.
 	if not _is_aboard(_opponent):
 		dialogue_mode = &"result"
-		dialogue_panel.show_message("DECK DICE", "%s has left the company. The cups stay down, and your gold stays with you." % _opponent.name, "[Enter] Leave the cups")
+		dialogue_panel.present(VoyageDialogue.render(&"deck_dice_result_2", {"values": _opponent.name}), "[Enter] Leave the cups")
 		_player_dice = []
 		return
 	var result := TortugaHub.get_liars_dice_result(_player_dice, _crew_dice, _bid_quantity, _bid_face, response)
@@ -230,11 +225,7 @@ func _resolve(response: StringName) -> void:
 	)
 	# Flavor only — no loyalty stat mutation.
 	dialogue_mode = &"result"
-	dialogue_panel.show_message(
-		"DECK DICE",
-		"%s\nCrew dice: %s\n\n%s" % [result, str(_crew_dice), flavor],
-		"[Enter] Leave the cups",
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"deck_dice_result_3", {"values": [result, str(_crew_dice), flavor]}), "[Enter] Leave the cups")
 	_player_dice = []
 
 

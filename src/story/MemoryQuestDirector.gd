@@ -2,7 +2,7 @@ class_name MemoryQuestDirector
 extends Node
 
 const QUEST_ID: StringName = &"ashes_of_the_brig"
-const QUEST_DATA := preload("res://src/quests/data/ashes_of_the_brig.tres")
+static var QUEST_DATA := QuestManager.authored(&"ashes_of_the_brig")
 const WRECK_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_Shipwreck_02.tscn")
 const PAGE_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Items/SM_Item_Map_02.tscn")
 const SolidWhenVisible := preload("res://Assets/models/solid_when_visible.gd")
@@ -54,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif dialogue_mode == &"intro" and key in [KEY_ENTER, KEY_SPACE]:
 		_accept_ashes_quest()
 	elif dialogue_mode == &"oath_choice" and key in [KEY_1, KEY_2]:
-		_resolve_oath_choice(key == KEY_1)
+		_answer_oath(key - KEY_1)
 
 
 func try_interact() -> bool:
@@ -140,11 +140,7 @@ func _is_near_mara() -> bool:
 func _open_intro() -> void:
 	dialogue_mode = &"intro"
 	dialogue_open = true
-	dialogue_panel.show_message(
-		"MARA VANE",
-		"That black-sail memory's been sitting wrong with me. A hull matching it washed up broken on our own reef three nights before you did. I never went looking—didn't want to know. You do.",
-		"[Enter] Follow Mara's lead to the outer reef"
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"memory_quest_intro"), "[Enter] Follow Mara's lead to the outer reef")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -157,14 +153,14 @@ func _accept_ashes_quest() -> void:
 func _open_oath_choice() -> void:
 	dialogue_mode = &"oath_choice"
 	dialogue_open = true
-	var labels: Array[String] = ["1  FIND WHO BROKE IT", "2  MAYBE I BROKE IT"]
-	dialogue_panel.show_message(
-		"MARA VANE — MEMORY FRAGMENT II",
-		"This is a crew-oath page. No cargo before crew. No captain who lies to their own. The fog lifts: hands stacked on a blade, your voice among them—steady, certain—and the final face cut from the memory.",
-		"Your answer changes who the castaway chooses to become.",
-		labels
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"memory_quest_oath_choice"), "Your answer changes who the castaway chooses to become.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _answer_oath(index: int) -> void:
+	var answer := VoyageDialogue.action(&"memory_quest_oath_choice", index)
+	if answer in [&"justice", &"guilt"]:
+		_resolve_oath_choice(answer == &"justice")
 
 
 func _resolve_oath_choice(seek_justice: bool) -> void:
@@ -200,7 +196,7 @@ func _build_dialogue() -> void:
 	dialogue_panel.name = "DialoguePanel"
 	dialogue_layer.add_child(dialogue_panel)
 	dialogue_panel.continued.connect(_accept_ashes_quest)
-	dialogue_panel.choice_selected.connect(func(index: int) -> void: _resolve_oath_choice(index == 0))
+	dialogue_panel.choice_selected.connect(_answer_oath)
 
 
 func _spawn_reef_wreck() -> void:

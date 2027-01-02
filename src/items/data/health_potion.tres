@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://b88e8uu6u0q4g"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_8hf4n"]
+
+[resource]
+script = ExtResource("1_8hf4n")
+item_id = &"health_potion"
+sort_order = 47
+item_type = &"consumable"
+stats = {
+"heal": 50,
+"name": "Health Potion",
+"value": 25
+}

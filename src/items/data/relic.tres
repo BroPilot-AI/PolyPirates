@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://ctl8ewdumwan7"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_3nbdk"]
+
+[resource]
+script = ExtResource("1_3nbdk")
+item_id = &"relic"
+sort_order = 42
+item_type = &"treasure"
+stats = {
+"name": "Ancient Relic",
+"value": 750
+}

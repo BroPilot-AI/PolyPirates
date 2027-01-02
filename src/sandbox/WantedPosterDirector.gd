@@ -168,12 +168,7 @@ func _open_poster(poster: Node3D) -> void:
 	dialogue_mode = &"poster"
 	poster.set_meta("reading", true)
 	_active_poster = poster
-	dialogue_panel.show_message(
-		"WANTED POSTER",
-		Heat.poster_body(4),
-		"Tear it down if you dare — witnesses may report it.",
-		["1  TEAR IT DOWN", "2  LEAVE IT"],
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"wanted_poster_poster", {"body": Heat.poster_body(4)}), "Tear it down if you dare — witnesses may report it.")
 
 
 var _active_poster: Node3D
@@ -192,14 +187,10 @@ func _tear_poster() -> void:
 	if witnessed:
 		Heat.add_heat_with_crime(5, &"poster_tear", "Tore down a Crown wanted poster")
 		dialogue_mode = &"message"
-		dialogue_panel.show_message(
-			"POSTER TORN",
-			"The paper rips clean. A guard's eyes mark the act.\n\n+5 Crown heat.",
-			"[Enter] Leave",
-		)
+		dialogue_panel.present(VoyageDialogue.line(&"wanted_poster_tear_poster"), "[Enter] Leave")
 	else:
 		dialogue_mode = &"message"
-		dialogue_panel.show_message("POSTER TORN", "No one important was watching.", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.line(&"wanted_poster_tear_poster_2"), "[Enter] Leave")
 	_active_poster = null
 
 

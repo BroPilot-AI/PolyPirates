@@ -323,12 +323,7 @@ func _open_active_dialogue() -> void:
 		var c: Dictionary = choices[index]
 		labels.append("%d  %s" % [index + 1, String(c.get("label", "CHOICE"))])
 	dialogue_open = true
-	dialogue_panel.show_message(
-		String(entry.get("title", "Encounter")).to_upper(),
-		"%s\n\n%s" % [String(entry.get("summary", "")), String(entry.get("story_line", ""))],
-		"Choose carefully — ports will hear of this.",
-		labels
-	)
+	dialogue_panel.present(VoyageDialogue.render(entry.cue, {"choices": labels}), "Choose carefully — ports will hear of this.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

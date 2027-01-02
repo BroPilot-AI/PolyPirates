@@ -8,113 +8,106 @@ const ENCOUNTERS: Array[Dictionary] = [
 	{
 		"id": &"drifting_survivor",
 		"title": "Drifting Survivor",
-		"summary": "A half-swamped dinghy holds one sailor with a scrap of the past.",
+		"cue": &"sea_drifting_survivor",
 		"weight": 3,
 		"min_distance_from_port": 90.0,
 		"night_ok": true,
 		"day_ok": true,
 		"storm_preferred": false,
 		"choices": [
-			{"id": &"haul_aboard", "label": "HAUL ABOARD", "gold": 0, "morality": 5, "rep": {"islanders": 4}, "flag": &"encounter_survivor_saved"},
-			{"id": &"take_scrap", "label": "TAKE THE SCRAP, LEAVE HIM", "gold": 35, "morality": -8, "heat": 5, "flag": &"encounter_survivor_abandoned"},
+			{"id": &"haul_aboard", "gold": 0, "morality": 5, "rep": {"islanders": 4}, "flag": &"encounter_survivor_saved"},
+			{"id": &"take_scrap", "gold": 35, "morality": -8, "heat": 5, "flag": &"encounter_survivor_abandoned"},
 		],
-		"story_line": "He whispers that a black sail still hunts the leeward lanes.",
 	},
 	{
 		"id": &"burning_merchant",
 		"title": "Burning Merchant",
-		"summary": "A merchant hull smokes. Screams and cargo both still float.",
+		"cue": &"sea_burning_merchant",
 		"weight": 3,
 		"min_distance_from_port": 100.0,
 		"night_ok": true,
 		"day_ok": true,
 		"storm_preferred": false,
 		"choices": [
-			{"id": &"rescue_crew", "label": "RESCUE THE CREW", "gold": 40, "morality": 8, "rep": {"merchants": 10}, "heat": -5},
-			{"id": &"loot_holds", "label": "LOOT THE HOLDS", "gold": 120, "morality": -12, "rep": {"merchants": -14}, "heat": 18},
+			{"id": &"rescue_crew", "gold": 40, "morality": 8, "rep": {"merchants": 10}, "heat": -5},
+			{"id": &"loot_holds", "gold": 120, "morality": -12, "rep": {"merchants": -14}, "heat": 18},
 		],
-		"story_line": "The smoke smells of sugar and powder.",
 	},
 	{
 		"id": &"navy_pirate_skirmish",
 		"title": "Skirmish On The Horizon",
-		"summary": "Navy cutters and Free Captain sails trade shot mid-lane.",
+		"cue": &"sea_navy_pirate_skirmish",
 		"weight": 2,
 		"min_distance_from_port": 110.0,
 		"night_ok": false,
 		"day_ok": true,
 		"storm_preferred": false,
 		"choices": [
-			{"id": &"aid_navy", "label": "AID THE NAVY", "gold": 50, "morality": 2, "rep": {"navy": 12, "pirates": -10}, "heat": -8},
-			{"id": &"aid_pirates", "label": "AID THE FREE CAPTAINS", "gold": 70, "morality": -2, "rep": {"pirates": 12, "navy": -12}, "heat": 10},
-			{"id": &"pass_by", "label": "PASS BY", "gold": 0, "morality": 0},
+			{"id": &"aid_navy", "gold": 50, "morality": 2, "rep": {"navy": 12, "pirates": -10}, "heat": -8},
+			{"id": &"aid_pirates", "gold": 70, "morality": -2, "rep": {"pirates": 12, "navy": -12}, "heat": 10},
+			{"id": &"pass_by", "gold": 0, "morality": 0},
 		],
-		"story_line": "Whoever you back will remember the silhouette of your flag.",
 	},
 	{
 		"id": &"cargo_field",
 		"title": "Floating Cargo Field",
-		"summary": "Crates bob from a wreck that never made port.",
+		"cue": &"sea_cargo_field",
 		"weight": 3,
 		"min_distance_from_port": 80.0,
 		"night_ok": true,
 		"day_ok": true,
 		"storm_preferred": false,
 		"choices": [
-			{"id": &"salvage", "label": "LASH BOTH CRATES • TWO HOLD SPACES", "gold": 65, "morality": 0, "items": {"timber": 1, "cloth": 1}},
-			{"id": &"mark_chart", "label": "MARK FOR THE HARBOR", "gold": 20, "morality": 4, "rep": {"merchants": 5}},
+			{"id": &"salvage", "gold": 65, "morality": 0, "items": {"timber": 1, "cloth": 1}},
+			{"id": &"mark_chart", "gold": 20, "morality": 4, "rep": {"merchants": 5}},
 		],
-		"story_line": "Some crates still bear the Merchant Compact seal.",
 	},
 	{
 		"id": &"becalmed_rival",
 		"title": "Becalmed Rival",
-		"summary": "A named rival lies still in a windless pocket and challenges a race.",
+		"cue": &"sea_becalmed_rival",
 		"weight": 2,
 		"min_distance_from_port": 120.0,
 		"night_ok": false,
 		"day_ok": true,
 		"storm_preferred": false,
 		"choices": [
-			{"id": &"accept_race", "label": "MEET AT THE NARROWS", "gold": 0, "morality": 0},
-			{"id": &"decline", "label": "DECLINE", "gold": 0, "morality": 1},
+			{"id": &"accept_race", "gold": 0, "morality": 0},
+			{"id": &"decline", "gold": 0, "morality": 1},
 		],
-		"story_line": "Captain Redwake points to the gold gate on your chart. Race east through three blue gates for a pennant.",
 	},
 	{
 		"id": &"shark_frenzy",
 		"title": "Shark Frenzy",
-		"summary": "Fins circle a floating carcass. The water is not safe for a man overboard.",
+		"cue": &"sea_shark_frenzy",
 		"weight": 2,
 		"min_distance_from_port": 100.0,
 		"night_ok": true,
 		"day_ok": true,
 		"storm_preferred": true,
 		"choices": [
-			{"id": &"steer_clear", "label": "STEER CLEAR", "gold": 0, "morality": 0},
-			{"id": &"harvest_fins", "label": "HARVEST WHAT YOU CAN", "gold": 45, "morality": -4, "items": {"shark_meat": 1}},
+			{"id": &"steer_clear", "gold": 0, "morality": 0},
+			{"id": &"harvest_fins", "gold": 45, "morality": -4, "items": {"shark_meat": 1}},
 		],
-		"story_line": "The carcass might have been a sailor yesterday.",
 	},
 	{
 		"id": &"message_bottle",
 		"title": "Message In A Bottle",
-		"summary": "A sealed bottle knocks against the hull with paper inside.",
+		"cue": &"sea_message_bottle",
 		"weight": 2,
 		"min_distance_from_port": 70.0,
 		"night_ok": true,
 		"day_ok": true,
 		"storm_preferred": false,
 		"choices": [
-			{"id": &"read_chart", "label": "READ THE CHART", "gold": 15, "morality": 0, "flag": &"encounter_bottle_chart"},
-			{"id": &"toss_back", "label": "TOSS IT BACK", "gold": 0, "morality": 1},
+			{"id": &"read_chart", "gold": 15, "morality": 0, "flag": &"encounter_bottle_chart"},
+			{"id": &"toss_back", "gold": 0, "morality": 1},
 		],
-		"story_line": "The scrap points east of a sandbar no chart names.",
 	},
 	{
 		"id": &"pirate_hunter_probe",
 		"title": "Hunter's Probe",
-		"summary": "A lean black cutter cuts your wake and signals with one cold gun.",
+		"cue": &"sea_pirate_hunter_probe",
 		"weight": 1,
 		"min_distance_from_port": 130.0,
 		"night_ok": true,
@@ -122,25 +115,34 @@ const ENCOUNTERS: Array[Dictionary] = [
 		"storm_preferred": false,
 		"requires_infamy": true,
 		"choices": [
-			{"id": &"show_guns", "label": "SHOW GUNS", "gold": 0, "morality": -2, "heat": 8, "flag": &"hunter_probe_defied"},
-			{"id": &"run_silent", "label": "RUN SILENT", "gold": 0, "morality": 0, "heat": 3, "flag": &"hunter_probe_evaded"},
+			{"id": &"show_guns", "gold": 0, "morality": -2, "heat": 8, "flag": &"hunter_probe_defied"},
+			{"id": &"run_silent", "gold": 0, "morality": 0, "heat": 3, "flag": &"hunter_probe_evaded"},
 		],
-		"story_line": "Someone is measuring you for a noose.",
 	},
 ]
+
+
+static func _spoken(entry: Dictionary) -> Dictionary:
+	var result := entry.duplicate(true)
+	var text := VoyageDialogue.line(entry.cue).text.split("\n\n", true, 1)
+	result.summary = text[0]
+	result.story_line = text[1] if text.size() > 1 else ""
+	for choice: Dictionary in result.choices:
+		choice.label = VoyageDialogue.choice_label(entry.cue, choice.id)
+	return result
 
 
 static func get_all() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in ENCOUNTERS:
-		result.append(entry.duplicate(true))
+		result.append(_spoken(entry))
 	return result
 
 
 static func get_encounter(encounter_id: StringName) -> Dictionary:
 	for entry in ENCOUNTERS:
 		if entry.id == encounter_id:
-			return entry.duplicate(true)
+			return _spoken(entry)
 	return {}
 
 

@@ -1,13 +1,11 @@
 class_name FinalStoryDirector
 extends Node
 
-const MOURNING_DATA := preload("res://src/quests/data/the_mourning_star.tres")
-const FINALE_DATA := preload("res://src/quests/data/captains_return.tres")
+static var MOURNING_DATA := QuestManager.authored(&"the_mourning_star")
+static var FINALE_DATA := QuestManager.authored(&"captains_return")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const LegendaryCatalog := preload("res://src/ship/LegendaryShipCatalog.gd")
 
-const NYX_CHOICES: Array[StringName] = [&"truth", &"duel", &"silence"]
-const IDENTITY_CHOICES: Array[StringName] = [&"rest", &"return"]
 const INTERACT_RANGE := 6.0
 # [E] moves the story on before the choice is made; the second stage of each pair
 # lets a choice closed with Esc be opened again.
@@ -21,18 +19,18 @@ const SIDE_DEBTS := {
 ## Mara's memory of the three big choices, in the order they were made.
 const CHOICE_LINES := {
 	&"oath_stance": {
-		"justice": "You swore you'd find who broke that oath.",
-		"guilt": "You feared you broke that oath yourself, and you kept looking.",
+		"justice": &"finale_justice",
+		"guilt": &"finale_guilt",
 	},
 	&"commission_resolution": {
-		"commission_surrendered": "You handed the Crown back its commission.",
-		"commission_burned": "You burned the King's commission.",
-		"commission_shown_mara": "You put that commission in my hands when you could have hidden it.",
+		"commission_surrendered": &"finale_commission_surrendered",
+		"commission_burned": &"finale_commission_burned",
+		"commission_shown_mara": &"finale_commission_shown_mara",
 	},
 	&"nyx_resolution": {
-		"truth": "You told Nyx the truth, hard as it was.",
-		"duel": "Nyx drew steel, and you answered her.",
-		"silence": "You left Nyx with your silence. She won't forget it.",
+		"truth": &"finale_truth",
+		"duel": &"finale_duel",
+		"silence": &"finale_silence",
 	},
 }
 const PENNANT_NAME := "CalmWreckPennant"
@@ -158,15 +156,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if dialogue_mode == &"nyx_choice" and key in [KEY_1, KEY_2, KEY_3]:
-		if key == KEY_1:
-			_resolve_nyx(&"truth")
-		elif key == KEY_2:
-			_start_nyx_duel()
-		elif String(GameState.story_state.get_flag(&"nyx_stance", "")) == "avoid":
-			_resolve_nyx(&"silence")
+		_on_choice_selected(key - KEY_1)
 		get_viewport().set_input_as_handled()
 	elif dialogue_mode == &"identity" and key in [KEY_1, KEY_2]:
-		_resolve_identity(&"rest" if key == KEY_1 else &"return")
+		_on_choice_selected(key - KEY_1)
 		get_viewport().set_input_as_handled()
 	elif dialogue_mode == &"" and key in [KEY_ENTER, KEY_SPACE, KEY_ESCAPE]:
 		_close_dialogue()
@@ -197,7 +190,7 @@ func _past_choices_line() -> String:
 		var answers: Dictionary = CHOICE_LINES[flag]
 		var answer := String(GameState.story_state.get_flag(flag, ""))
 		if answers.has(answer):
-			lines.append(String(answers[answer]))
+			lines.append(VoyageDialogue.line(answers[answer]).text)
 	return " ".join(lines)
 
 
@@ -214,11 +207,11 @@ func _show_pennant() -> void:
 
 
 func _open_nyx_confrontation() -> void:
-	var choices: Array[String] = ["1  TELL HER THE TRUTH", "2  LET HER DRAW STEEL"]
-	if String(GameState.story_state.get_flag(&"nyx_stance", "")) == "avoid":
-		choices.append("3  SAY NOTHING; CLAIM THE SHIP")
+	var entry := VoyageDialogue.render(&"final_story_nyx_choice", {})
+	if String(GameState.story_state.get_flag(&"nyx_stance", "")) != "avoid":
+		entry.responses = entry.responses.filter(func(answer: DialogueResponse) -> bool: return not answer.has_tag("silence"))
 	dialogue_mode = &"nyx_choice"
-	_show("NYX ‘GHOSTLIGHT’ MARROW", "Eight months I've told this crew you're dead, because dead was kinder than believing you cut the anchor line and left us under Navy cannon fire. Tell me I'm wrong. I am done filling your silence in myself.\n\nThe last memory returns: Voss's grapeshot broke the mooring. You went into the storm trying to reach it.", "Memory Fragment V restored. This decides Nyx's future.", choices)
+	_show(entry, "Memory Fragment V restored. This decides Nyx's future.")
 
 
 func _resolve_nyx(choice: StringName) -> void:
@@ -264,12 +257,12 @@ func _on_nyx_defeated(_enemy: Node) -> void:
 func _open_identity_choice() -> void:
 	var forced_dreaded := String(GameState.story_state.get_flag(&"nyx_resolution", "")) == "silence"
 	var tier := &"dreaded" if forced_dreaded else GameState.story_state.get_morality_tier()
-	var reaction := "Then be the captain that oath deserved the first time. I'll hold you to it." if tier in [&"virtuous", &"honorable"] else "I pulled a stranger from that surf. I'm not sure I know what I pulled out anymore—but I did it, and that's mine to live with too."
+	var reaction := VoyageDialogue.line(&"mara_final").text if tier in [&"virtuous", &"honorable"] else VoyageDialogue.line(&"mara_final_2").text
 	dialogue_mode = &"identity"
 	var past := _past_choices_line()
 	if not past.is_empty():
 		reaction = "%s\n\n%s" % [past, reaction]
-	_show("MARA VANE", "Every piece is back. The flag, the wreck, the name. None of it gets to choose for you.\n\n%s" % reaction, "Whichever name you keep, the purse is yours, and a calm-water pennant for your mast.", ["1  CAPTAIN'S REST — KEEP THE SEA-GIVEN NAME", "2  CAPTAIN'S RETURN — TAKE UP THE OLD NAME"])
+	_show(VoyageDialogue.render(&"final_story_identity_choice", {"values": reaction}), "Whichever name you keep, the purse is yours, and a calm-water pennant for your mast.")
 
 
 func _resolve_identity(identity: StringName) -> void:
@@ -279,7 +272,7 @@ func _resolve_identity(identity: StringName) -> void:
 	GameState.story_state.set_flag(&"captain_flag_cosmetic", "calm_wreck_pennant")
 	GameState.story_state.set_flag(&"endgame_sandbox_unlocked", true)
 	quest_manager.progress_objective("captains_return", "choice", "choose_identity")
-	_show("CAPTAIN'S REST" if identity == &"rest" else "CAPTAIN'S RETURN", "A name's not a debt you have to collect on. The archipelago remains open: faction wars, legendary prizes, fishing, trade and hunting.", "Your story is told. The open sea is still yours.")
+	_show(VoyageDialogue.render(&"final_story_resolve_identity", {"speaker": "CAPTAIN'S REST" if identity == &"rest" else "CAPTAIN'S RETURN"}), "Your story is told. The open sea is still yours.")
 	dialogue_mode = &""
 
 
@@ -325,20 +318,27 @@ func _build_dialogue() -> void:
 
 
 func _on_choice_selected(index: int) -> void:
+	var entry := dialogue_panel.current_line
+	if not entry or index < 0 or index >= entry.responses.size():
+		return
+	var reply: DialogueResponse = entry.responses[index]
+	if reply.tags.is_empty():
+		return
+	var action := StringName(reply.tags[0])
 	if dialogue_mode == &"nyx_choice":
-		if index == 0:
-			_resolve_nyx(&"truth")
-		elif index == 1:
-			_start_nyx_duel()
-		elif String(GameState.story_state.get_flag(&"nyx_stance", "")) == "avoid":
-			_resolve_nyx(&"silence")
-	elif dialogue_mode == &"identity":
-		_resolve_identity(&"rest" if index == 0 else &"return")
+		match action:
+			&"truth": _resolve_nyx(&"truth")
+			&"duel": _start_nyx_duel()
+			&"silence":
+				if String(GameState.story_state.get_flag(&"nyx_stance", "")) == "avoid":
+					_resolve_nyx(&"silence")
+	elif dialogue_mode == &"identity" and action in [&"rest", &"return"]:
+		_resolve_identity(action)
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

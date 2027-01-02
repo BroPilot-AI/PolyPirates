@@ -4,9 +4,9 @@ extends Node
 const VOSS_ID: StringName = &"the_crowns_horizon"
 const VALE_ID: StringName = &"articles_of_freedom"
 const KANE_ID: StringName = &"the_open_ledger"
-const VOSS_DATA := preload("res://src/quests/data/the_crowns_horizon.tres")
-const VALE_DATA := preload("res://src/quests/data/articles_of_freedom.tres")
-const KANE_DATA := preload("res://src/quests/data/the_open_ledger.tres")
+static var VOSS_DATA := QuestManager.authored(&"the_crowns_horizon")
+static var VALE_DATA := QuestManager.authored(&"articles_of_freedom")
+static var KANE_DATA := QuestManager.authored(&"the_open_ledger")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const LANTERN_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_Lantern_02.tscn")
 const SIGNAL_POST_SCENE := preload("res://Assets/models/props/signal_post.tscn")
@@ -150,19 +150,19 @@ func all_territory_objectives_are_staged() -> bool:
 func _interact_voss() -> void:
 	if _can_offer(VOSS_DATA):
 		dialogue_mode = &"voss_offer"
-		_show("GOVERNOR-GENERAL ADAIR VOSS", "Three signal posts mark the Crown's shipping lane, on Fortaleza, Port Royal and Mansion Isle. Inspect them, then decide whether their lanterns promise civilian protection—or announce that every horizon belongs to Crown guns.", "[Enter] Accept THE CROWN'S HORIZON")
+		_show(VoyageDialogue.line(&"faction_territory_voss_offer"), "[Enter] Accept THE CROWN'S HORIZON")
 	elif GameState.campaign_state.get_quest_stage(VOSS_ID) == &"corridor_verdict":
 		dialogue_mode = &"corridor_verdict"
-		_show("GOVERNOR-GENERAL ADAIR VOSS", "The posts can mark protected passage for any peaceful flag, or become a martial cordon with another patrol cutter. Which authority should the horizon remember?", "This changes Navy traffic, heat, morality and trade.", ["1  PROTECT CIVILIAN PASSAGE", "2  MILITARIZE THE CORRIDOR"])
+		_show(VoyageDialogue.line(&"faction_territory_corridor_verdict"), "This changes Navy traffic, heat, morality and trade.")
 
 
 func _interact_vale() -> void:
 	if _can_offer(VALE_DATA):
 		dialogue_mode = &"vale_offer"
-		_show("CAPTAIN ISOLDE ‘RED WAKE’ VALE", "Three captains left their marked articles from Tortuga to Isla Perdita. Gather them. Then tell me whether freedom means mutual defense—or freedom to take whatever cannot outrun us.", "[Enter] Accept ARTICLES OF FREEDOM")
+		_show(VoyageDialogue.line(&"faction_territory_vale_offer"), "[Enter] Accept ARTICLES OF FREEDOM")
 	elif GameState.campaign_state.get_quest_stage(VALE_ID) == &"articles_verdict":
 		dialogue_mode = &"articles_verdict"
-		_show("CAPTAIN ISOLDE ‘RED WAKE’ VALE", "Every mark is genuine. Bind us to defend independent decks, or sanction a raider's accord that will put more wolves on the water.", "This changes pirate traffic, morality, heat and trade.", ["1  OPEN MUTUAL-DEFENSE ACCORD", "2  SANCTION THE RAIDER ACCORD"])
+		_show(VoyageDialogue.line(&"faction_territory_articles_verdict"), "This changes pirate traffic, morality, heat and trade.")
 
 
 func _sailing_master_gift_available() -> bool:
@@ -179,11 +179,7 @@ func _try_gift_sailing_master() -> bool:
 	if not _sailing_master_gift_available():
 		return false
 	dialogue_mode = &"sailing_master_gift"
-	_show(
-		"CAPTAIN ISOLDE ‘RED WAKE’ VALE",
-		"The Free Captains mark you as one of their own. My sailing master, Cutter Sails, is restless under a flag that no longer needs two helms. Take her berth. She will teach your yards the wind.",
-		"[Enter] Accept Cutter Sails as Sailing Master"
-	)
+	_show(VoyageDialogue.line(&"faction_territory_sailing_master_gift"), "[Enter] Accept Cutter Sails as Sailing Master")
 	return true
 
 
@@ -206,17 +202,17 @@ func gift_sailing_master() -> bool:
 func _interact_kane() -> void:
 	if _can_offer(KANE_DATA):
 		dialogue_mode = &"kane_offer"
-		_show("CHIEF FACTOR ODALYS KANE", "Recover the three port seals. With them we can lower tariffs for every captain—or grant the Compact a monopoly profitable enough to make kings nervous.", "[Enter] Accept THE OPEN LEDGER")
+		_show(VoyageDialogue.line(&"faction_territory_kane_offer"), "[Enter] Accept THE OPEN LEDGER")
 	elif GameState.campaign_state.get_quest_stage(KANE_ID) == &"charter_verdict":
 		dialogue_mode = &"charter_verdict"
-		_show("CHIEF FACTOR ODALYS KANE", "An open charter brings more merchant hulls and cheaper stores. A monopoly raises prices, but your privileged cargo sells dear. Choose the market.", "This changes merchant traffic and port prices.", ["1  OPEN THE CHARTER", "2  GRANT THE COMPACT MONOPOLY"])
+		_show(VoyageDialogue.line(&"faction_territory_charter_verdict"), "This changes merchant traffic and port prices.")
 
 
 func _accept_offer() -> void:
 	if dialogue_mode == &"sailing_master_gift":
 		if gift_sailing_master():
 			dialogue_mode = &"message"
-			_show("CUTTER SAILS — SAILING MASTER", "Cutter signs the Free Captains' articles under your flag. ‘I keep the wind honest. You keep the company fed.’", "Sailing Master berth filled — +sail and +turn when on duty.")
+			_show(VoyageDialogue.line(&"faction_territory_accept_offer"), "Sailing Master berth filled — +sail and +turn when on duty.")
 		else:
 			_close_dialogue()
 		return
@@ -450,9 +446,9 @@ func _add_prompt(parent: Node3D, text: String, position: Vector3) -> void:
 	parent.add_child(prompt)
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

@@ -16,13 +16,11 @@ const MAPS: Dictionary = {
 		"riddle": "Beneath the cove's stony grin, count seven paces from the tallest black rock.",
 		"cartographer_pages": [
 			{
-				"speaker": "CARTOGRAPHER CELESTE MARROW",
-				"body": "You brought back Perdita's ruby, so you can read more than an easy chart. Here is my second riddle: beneath the cove's stony grin, count seven paces from the tallest black rock.",
+				"cue": &"marrow_grinning_saint",
 				"hint": "[Enter] Continue",
 			},
 			{
-				"speaker": "CARTOGRAPHER CELESTE MARROW",
-				"body": "Skull Cove keeps its relics under sharper eyes than Perdita. Take the Grinning Saint chart, watch the black rocks, and bring me whatever answers the riddle.",
+				"cue": &"marrow_grinning_saint_2",
 				"hint": "[Enter] Accept the treasure chart",
 			},
 		],

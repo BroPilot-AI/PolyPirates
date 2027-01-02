@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://b0jpub4xhcmlf"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_3ejpw"]
+
+[resource]
+script = ExtResource("1_3ejpw")
+item_id = &"blunderbuss_01"
+sort_order = 9
+item_type = &"weapon"
+stats = {
+"category": "ranged",
+"damage": 40,
+"name": "Blunderbuss",
+"range": 8.0,
+"reload_time": 3.0,
+"value": 180
+}

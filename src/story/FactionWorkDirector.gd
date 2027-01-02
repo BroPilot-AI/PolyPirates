@@ -2,7 +2,7 @@ class_name FactionWorkDirector
 extends Node
 
 const REEF_ID: StringName = &"reef_rights_mediation"
-const REEF_DATA := preload("res://src/quests/data/reef_rights_mediation.tres")
+static var REEF_DATA := QuestManager.authored(&"reef_rights_mediation")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const CRATE_SCENE := preload("res://Assets/models/props/smuggler_cargo.tscn")
@@ -169,18 +169,17 @@ func anchor_stone_is_grounded() -> bool:
 func _interact_ilo() -> void:
 	if _can_offer_reef():
 		dialogue_mode = &"reef_offer"
-		_show("MATRIARCH ILO TANOA", "The old anchor stone lies beyond our northern shelf. Its carving proves the nursery water was Tidewatch's before any Crown chart. Bring it back. Then help me decide whether proof should close the reef—or mark one channel both sides must honor.", "[Enter] Accept THE WATER REMEMBERS")
+		_show(VoyageDialogue.line(&"faction_work_reef_offer"), "[Enter] Accept THE WATER REMEMBERS")
 	elif GameState.campaign_state.get_quest_stage(REEF_ID) == &"reef_rights_verdict":
 		dialogue_mode = &"reef_verdict"
-		_show("MATRIARCH ILO TANOA", "The stone remembers our boundary. We may close every nursery current, or mark one safe channel under Tidewatch law. One protects what was. One makes outsiders answer to what survives.", "This changes morality, Islander trust and archipelago access.", ["1  PROTECT THE ENTIRE REEF", "2  NEGOTIATE ONE TRADE CHANNEL"])
+		_show(VoyageDialogue.line(&"faction_work_reef_verdict"), "This changes morality, Islander trust and archipelago access.")
 
 
 func _open_smuggling_offer() -> void:
 	var route_index := _next_route_index()
 	var route := SMUGGLING_ROUTES[route_index]
 	dialogue_mode = &"smuggling_offer"
-	var body := "%s. No seal, no questions, no blood. Take it from my dock crate to %s at %s. The route changes every run; reliability raises the fee." % [String(route.cargo), String(route.contact), String(route.destination).capitalize()]
-	_show("THE LEDGER", body, "[Enter] Accept repeatable Ledger run")
+	_show(VoyageDialogue.render(&"faction_work_smuggling_offer", {"values": [String(route.cargo), String(route.contact), String(route.destination).capitalize()]}), "[Enter] Accept repeatable Ledger run")
 
 
 func _accept_offer() -> void:
@@ -215,7 +214,7 @@ func _complete_smuggling_run() -> void:
 	GameState.story_state.set_flag(&"ledger_last_delivery", String(_active_route().destination))
 	GameState.story_state.set_flag(&"ledger_next_run_cycle", world.day_night.completed_cycles + 1)
 	_set_smuggling_stage(&"")
-	_show_message("LEDGER ROUTE COMPLETE", "%s pays %d gold. The Ring will have another route after midnight." % [String(_active_route().contact), reward])
+	_show_message(VoyageDialogue.render(&"faction_work_complete_smuggling_run", {"values": [String(_active_route().contact), reward]}))
 
 
 func _apply_delta(delta: Dictionary, reason: String) -> void:
@@ -374,15 +373,15 @@ func _add_prompt(parent: Node3D, text: String, local_position: Vector3) -> void:
 	parent.add_child(prompt)
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _show_message(title: String, body: String) -> void:
+func _show_message(entry: DialogueLine) -> void:
 	dialogue_mode = &"message"
-	_show(title, body, "[Enter] Close")
+	_show(entry, "[Enter] Close")
 
 
 func _close_dialogue() -> void:

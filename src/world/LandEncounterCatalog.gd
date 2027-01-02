@@ -23,7 +23,7 @@ const QUIET_AT_NIGHT := &"isla_perdita"
 const ENCOUNTERS: Dictionary = {
 	&"back_alley_toll": {
 		"title": "Back Alley Toll", "speaker": "Knife Man", "weight": 4, "start": &"approach",
-		"hail": "You. Stand where you are.",
+		"hail": &"land_back_alley_toll_hail",
 		"objective": "PUT DOWN THE KNIFE MEN",
 		"when": {"is": {"night": true}, "in": {"island_id": [&"port_royal", &"tortuga", &"skull_cove", &"cannibal_cay"]}},
 		"cast": [
@@ -34,19 +34,19 @@ const ENCOUNTERS: Dictionary = {
 		"enter": {"open": [{"scene": &"open_broke", "when": {"max": {"gold": 9}}}, {"scene": &"open"}]},
 		"scenes": {
 			&"open": {
-				"body": "Three men, three knives, and no lamp. \"There's a toll on this street after dark. It goes up when people argue.\"",
+				"cue": &"land_back_alley_toll_open",
 				"leave": &"fight",
 				"choices": [
-					{"id": &"pay", "label": "PAY THE TOLL  ({cost}G)", "share": {"of": 0.1, "low": 10, "high": 60}, "next": &"end", "line": "Pleasure. Mind the step."},
-					{"id": &"fight", "label": "DRAW STEEL", "next": &"fight", "line": "Cheaper to pay. Always was."},
-					{"id": &"stare", "label": "STARE THEM DOWN", "when": {"is": {"feared": true}}, "xp": 15, "next": &"end", "line": "Wrong captain, lads. Walk. Don't run."},
+					{"id": &"pay", "share": {"of": 0.1, "low": 10, "high": 60}, "next": &"end", "reply": &"land_back_alley_toll_open_pay"},
+					{"id": &"fight", "next": &"fight", "reply": &"land_back_alley_toll_open_fight"},
+					{"id": &"stare", "when": {"is": {"feared": true}}, "xp": 15, "next": &"end", "reply": &"land_back_alley_toll_open_stare"},
 				],
 			},
 			&"open_broke": {
-				"body": "The tall one weighs your purse and hands it back. \"I've robbed beggars who were better set. Here. Get something hot.\"",
+				"cue": &"land_back_alley_toll_open_broke",
 				"choices": [
-					{"id": &"pity", "label": "TAKE THE COIN", "gold": 5, "next": &"end", "line": "Tell nobody."},
-					{"id": &"fight", "label": "DRAW STEEL", "next": &"fight", "line": "For five coins? Fine."},
+					{"id": &"pity", "gold": 5, "next": &"end", "reply": &"land_back_alley_toll_open_broke_pity"},
+					{"id": &"fight", "next": &"fight", "reply": &"land_back_alley_toll_open_broke_fight"},
 				],
 			},
 		},
@@ -54,25 +54,25 @@ const ENCOUNTERS: Dictionary = {
 	},
 	&"cutpurse_run": {
 		"title": "Cutpurse", "speaker": "Tib Larkin", "weight": 4, "start": &"run", "world_wide": true,
-		"hail_by": "Shopkeeper", "hail": "Thief! The thin one! Stop that man!",
+		"hail_by": "Shopkeeper", "hail": &"land_cutpurse_run_hail",
 		"objective": "CATCH THE CUTPURSE",
 		"when": {"min": {"hour": 6}, "max": {"hour": 17}, "in": {"island_id": [&"port_royal", &"tortuga", &"mansion_isle", &"cannibal_cay"]}},
 		"cast": [{"name": "LandEncounterCutpurse", "mesh": "Character_Pirate_Seaman_01"}],
 		"enter": {"caught": [{"scene": &"caught_yours", "when": {"is": {"yours": true}}}, {"scene": &"caught"}]},
 		"scenes": {
 			&"caught": {
-				"body": "Tib Larkin folds over his knees and holds the purse out at arm's length. \"It's heavier than it looked. So are you.\"",
+				"cue": &"land_cutpurse_run_caught",
 				"choices": [
-					{"id": &"return", "label": "RETURN THE PURSE", "gold": 25, "morality": 5, "rep": {"merchants": 4}, "xp": 20, "next": &"end", "line": "Honest. I'll warn the others.", "note": "The shopkeeper pays you {gold}G."},
-					{"id": &"keep", "label": "KEEP IT", "gold": 70, "morality": -5, "heat": 6, "crime": "Kept a stolen purse", "next": &"end", "line": "And they call me the thief.", "note": "{gold}G, and somebody saw."},
-					{"id": &"let_go", "label": "LET HIM GO", "morality": 3, "flags": {&"tib_owes_you": true}, "xp": 10, "next": &"end", "line": "I pay what I owe. Ask anyone I haven't robbed."},
+					{"id": &"return", "gold": 25, "morality": 5, "rep": {"merchants": 4}, "xp": 20, "next": &"end", "reply": &"land_cutpurse_run_caught_return", "note": "The shopkeeper pays you {gold}G."},
+					{"id": &"keep", "gold": 70, "morality": -5, "heat": 6, "crime": "Kept a stolen purse", "next": &"end", "reply": &"land_cutpurse_run_caught_keep", "note": "{gold}G, and somebody saw."},
+					{"id": &"let_go", "morality": 3, "flags": {&"tib_owes_you": true}, "xp": 10, "next": &"end", "reply": &"land_cutpurse_run_caught_let_go"},
 				],
 			},
 			&"caught_yours": {
-				"body": "The purse in Tib Larkin's hand has your knot in the string. \"Ah,\" he says. \"I wondered whose that was.\"",
+				"cue": &"land_cutpurse_run_caught_yours",
 				"choices": [
-					{"id": &"take_back", "label": "TAKE IT BACK", "xp": 20, "next": &"end", "line": "All there. I only counted it."},
-					{"id": &"let_go", "label": "TAKE IT BACK AND LET HIM GO", "morality": 3, "flags": {&"tib_owes_you": true}, "xp": 10, "next": &"end", "line": "I pay what I owe. Ask anyone I haven't robbed."},
+					{"id": &"take_back", "xp": 20, "next": &"end", "reply": &"land_cutpurse_run_caught_yours_take_back"},
+					{"id": &"let_go", "morality": 3, "flags": {&"tib_owes_you": true}, "xp": 10, "next": &"end", "reply": &"land_cutpurse_run_caught_yours_let_go"},
 				],
 			},
 		},
@@ -81,11 +81,11 @@ const ENCOUNTERS: Dictionary = {
 	},
 	&"colors_check": {
 		"title": "Colors Check", "speaker": "", "weight": 4, "start": &"approach",
-		"hail": "Hold there. Whose colors?",
+		"hail": &"land_colors_check_hail",
 		"hails": [
-			{"line": "Captain! A word, if you've time.", "when": {"is": {"holder": &"player"}}},
-			{"line": "There. That's the one off the bill.", "when": {"is": {"owner_hostile": true}}},
-			{"line": "Captain! A word, if you've time.", "when": {"min": {"owner_rep": 30}}},
+			{"line": &"land_colors_check_line", "when": {"is": {"holder": &"player"}}},
+			{"line": &"land_colors_check_line_2", "when": {"is": {"owner_hostile": true}}},
+			{"line": &"land_colors_check_line_3", "when": {"min": {"owner_rep": 30}}},
 		],
 		"objective": "DRIVE THEM OFF THE STREET",
 		"when": {"is": {"turf": true, "patrol_waiting": false}},
@@ -99,44 +99,44 @@ const ENCOUNTERS: Dictionary = {
 		]},
 		"scenes": {
 			&"open": {
-				"body": "Two of them step off the wall. \"{island_name} answers to {faction}. We like to know who's walking on it.\"",
+				"cue": &"land_colors_check_open",
 				"choices": [
-					{"id": &"praise", "label": "SPEAK WELL OF THEM", "rep": {"owner": 2}, "next": &"end", "line": "Good answer. Even if you practiced it."},
-					{"id": &"own_flag", "label": "I SAIL FOR MYSELF", "xp": 10, "next": &"end", "line": "Everyone does. Until the bill comes."},
-					{"id": &"fight", "label": "TELL THEM TO MOVE", "rep": {"owner": -6}, "next": &"fight", "line": "Wrong street to say that on."},
+					{"id": &"praise", "rep": {"owner": 2}, "next": &"end", "reply": &"land_colors_check_open_praise"},
+					{"id": &"own_flag", "xp": 10, "next": &"end", "reply": &"land_colors_check_open_own_flag"},
+					{"id": &"fight", "rep": {"owner": -6}, "next": &"fight", "reply": &"land_colors_check_open_fight"},
 				],
 			},
 			&"open_hostile": {
-				"body": "They know your face, and not from church. \"{faction_cap} have a price for you walking here. It's forty, today.\"",
+				"cue": &"land_colors_check_open_hostile",
 				"leave": &"turn_back",
 				"choices": [
-					{"id": &"pay", "label": "PAY  ({cost}G)", "cost": 40, "next": &"end", "line": "Until tomorrow, then."},
-					{"id": &"fight", "label": "FIGHT", "rep": {"owner": -4}, "next": &"fight", "line": "Hoped you'd say that."},
-					{"id": &"turn_back", "label": "TURN BACK", "next": &"turn_back", "line": "Clever. Keep walking till I can't see you."},
+					{"id": &"pay", "cost": 40, "next": &"end", "reply": &"land_colors_check_open_hostile_pay"},
+					{"id": &"fight", "rep": {"owner": -4}, "next": &"fight", "reply": &"land_colors_check_open_hostile_fight"},
+					{"id": &"turn_back", "next": &"turn_back", "reply": &"land_colors_check_open_hostile_turn_back"},
 				],
 			},
 			&"open_friend": {
-				"body": "\"Captain.\" The older one straightens. \"{island_name} is quiet, and {faction} would like it known you had a hand in that.\"",
+				"cue": &"land_colors_check_open_friend",
 				"choices": [
-					{"id": &"drink", "label": "TAKE THE BOTTLE", "items": {"rum": 1}, "next": &"end", "line": "It fell off a ledger."},
-					{"id": &"tip", "label": "ASK WHO IS LOOKING FOR YOU", "heat": -5, "next": &"end", "line": "Fewer than yesterday. We had a word."},
+					{"id": &"drink", "items": {"rum": 1}, "next": &"end", "reply": &"land_colors_check_open_friend_drink"},
+					{"id": &"tip", "heat": -5, "next": &"end", "reply": &"land_colors_check_open_friend_tip"},
 				],
 			},
 			&"open_own": {
-				"body": "They touch their hats before you reach them. \"Your street, Captain. The stalls paid up. Here's what's yours.\"",
+				"cue": &"land_colors_check_open_own",
 				"choices": [
-					{"id": &"collect", "label": "COLLECT YOUR SHARE", "gold": 15, "next": &"end", "line": "Same again tomorrow."},
-					{"id": &"leave_it", "label": "BUY THE WATCH A DRINK", "morality": 2, "xp": 10, "next": &"end", "line": "To the captain. The living one."},
+					{"id": &"collect", "gold": 15, "next": &"end", "reply": &"land_colors_check_open_own_collect"},
+					{"id": &"leave_it", "morality": 2, "xp": 10, "next": &"end", "reply": &"land_colors_check_open_own_leave_it"},
 				],
 			},
 		},
 		"struck": {"rep": {"owner": -6}},
-		"struck_own": "Easy, Captain! Easy. It's us.",
+		"struck_own": &"land_colors_check_struck_own",
 		"won": {"gold": [15, 30], "note": "The street is yours, for tonight. {gold}G."},
 	},
 	&"sealed_letter": {
 		"title": "Sealed Letter", "speaker": "Jocelyn Marsh", "weight": 3, "start": &"wait", "world_wide": true,
-		"hail": "Captain? You look like someone who can walk quickly.",
+		"hail": &"land_sealed_letter_hail",
 		"objective": "TAKE THE LETTER TO ANSEL REEVE",
 		"when": {"min": {"hour": 6}, "max": {"hour": 20}, "in": {"island_id": PORTS}},
 		"stranger": {"name": "LandEncounterJocelyn", "mesh": "Character_Female_Wench_01"},
@@ -157,55 +157,55 @@ const ENCOUNTERS: Dictionary = {
 		},
 		"scenes": {
 			&"open": {
-				"body": "\"This has to reach Ansel Reeve before he sails. He pays on delivery. The seal is not a suggestion.\"",
+				"cue": &"land_sealed_letter_open",
 				"choices": [
-					{"id": &"take", "label": "TAKE THE LETTER", "next": &"errand", "line": "Three minutes, Captain. The tide won't wait and nor will he."},
-					{"id": &"read", "label": "TAKE IT, THEN BREAK THE SEAL", "morality": -1, "next": &"read"},
-					{"id": &"refuse", "label": "NOT TODAY", "next": &"end", "line": "Then I'll find someone with shorter excuses."},
+					{"id": &"take", "next": &"errand", "reply": &"land_sealed_letter_open_take"},
+					{"id": &"read", "morality": -1, "next": &"read"},
+					{"id": &"refuse", "next": &"end", "reply": &"land_sealed_letter_open_refuse"},
 				],
 			},
 			&"read_love": {
-				"body": "It is four pages long and mentions his hands twice. You fold it back along the same lines.",
+				"cue": &"land_sealed_letter_read_love",
 				"leave": &"errand",
-				"choices": [{"id": &"go", "label": "FIND ANSEL REEVE", "next": &"errand"}],
+				"choices": [{"id": &"go", "next": &"errand"}],
 			},
 			&"read_ambush": {
-				"body": "\"He'll come alone if you ask him kindly. Bring four men and no lamps.\" It is not signed.",
+				"cue": &"land_sealed_letter_read_ambush",
 				"leave": &"errand",
-				"choices": [{"id": &"go", "label": "FIND ANSEL REEVE", "next": &"errand"}],
+				"choices": [{"id": &"go", "next": &"errand"}],
 			},
 			&"read_debt": {
-				"body": "He owes ninety, and has until Friday. The last line describes his front door very exactly.",
+				"cue": &"land_sealed_letter_read_debt",
 				"leave": &"errand",
-				"choices": [{"id": &"go", "label": "FIND ANSEL REEVE", "next": &"errand"}],
+				"choices": [{"id": &"go", "next": &"errand"}],
 			},
 			&"deliver": {
-				"body": "Ansel Reeve checks the seal before he checks your face. \"Unbroken. You'd be surprised how rare that is.\"",
+				"cue": &"land_sealed_letter_deliver",
 				"leave": &"errand",
-				"choices": [{"id": &"deliver", "label": "HAND IT OVER", "gold": 45, "xp": 25, "next": &"end", "line": "Paid as promised.", "note": "Letter delivered. {gold}G."}],
+				"choices": [{"id": &"deliver", "gold": 45, "xp": 25, "next": &"end", "reply": &"land_sealed_letter_deliver_deliver", "note": "Letter delivered. {gold}G."}],
 			},
 			&"deliver_love": {
-				"body": "Ansel Reeve sees the broken seal and goes the color of brick. \"You read it.\" A pause. \"Was it kind?\"",
+				"cue": &"land_sealed_letter_deliver_love",
 				"leave": &"errand",
 				"choices": [
-					{"id": &"deliver", "label": "HAND IT OVER", "gold": 30, "xp": 25, "next": &"end", "line": "Less the price of the wax.", "note": "Letter delivered. {gold}G."},
-					{"id": &"kind", "label": "TELL HIM TO GO BACK TO HER", "morality": 4, "xp": 25, "next": &"end", "line": "The ship can sail without me. Ships do."},
+					{"id": &"deliver", "gold": 30, "xp": 25, "next": &"end", "reply": &"land_sealed_letter_deliver_love_deliver", "note": "Letter delivered. {gold}G."},
+					{"id": &"kind", "morality": 4, "xp": 25, "next": &"end", "reply": &"land_sealed_letter_deliver_love_kind"},
 				],
 			},
 			&"deliver_ambush": {
-				"body": "Ansel Reeve holds out his hand. \"An invitation, is it? I've been hoping they'd come round.\"",
+				"cue": &"land_sealed_letter_deliver_ambush",
 				"leave": &"errand",
 				"choices": [
-					{"id": &"deliver", "label": "HAND IT OVER", "gold": 45, "morality": -5, "next": &"end", "line": "Tonight, then. How civil of them.", "note": "Letter delivered. {gold}G."},
-					{"id": &"warn", "label": "WARN HIM", "gold": 20, "morality": 4, "xp": 25, "next": &"end", "line": "Four men? I'm almost flattered. Take this, and I was never here.", "note": "He pays {gold}G for the warning."},
+					{"id": &"deliver", "gold": 45, "morality": -5, "next": &"end", "reply": &"land_sealed_letter_deliver_ambush_deliver", "note": "Letter delivered. {gold}G."},
+					{"id": &"warn", "gold": 20, "morality": 4, "xp": 25, "next": &"end", "reply": &"land_sealed_letter_deliver_ambush_warn", "note": "He pays {gold}G for the warning."},
 				],
 			},
 			&"deliver_debt": {
-				"body": "Ansel Reeve looks at the paper, not at you. \"Whatever that says, I can explain it.\"",
+				"cue": &"land_sealed_letter_deliver_debt",
 				"leave": &"errand",
 				"choices": [
-					{"id": &"deliver", "label": "HAND IT OVER", "gold": 30, "xp": 25, "next": &"end", "line": "Friday. Of course it's Friday.", "note": "Letter delivered. {gold}G."},
-					{"id": &"sell", "label": "SELL HIM YOUR SILENCE", "gold": 60, "morality": -5, "next": &"end", "line": "You and she would get along.", "note": "He pays {gold}G for nobody to know."},
+					{"id": &"deliver", "gold": 30, "xp": 25, "next": &"end", "reply": &"land_sealed_letter_deliver_debt_deliver", "note": "Letter delivered. {gold}G."},
+					{"id": &"sell", "gold": 60, "morality": -5, "next": &"end", "reply": &"land_sealed_letter_deliver_debt_sell", "note": "He pays {gold}G for nobody to know."},
 				],
 			},
 		},
@@ -213,7 +213,7 @@ const ENCOUNTERS: Dictionary = {
 	},
 	&"old_tam": {
 		"title": "Old Tam Sorrel", "speaker": "Old Tam Sorrel", "weight": 2, "start": &"wait",
-		"hail": "Spare a coin for a man the sea sent back?",
+		"hail": &"land_old_tam_hail",
 		"when": {"is": {"tam_here": true}},
 		"stranger": {"name": "LandEncounterOldTam", "mesh": "Character_Pirate_Seaman_01"},
 		"enter": {"open": [
@@ -224,38 +224,38 @@ const ENCOUNTERS: Dictionary = {
 		]},
 		"scenes": {
 			&"open": {
-				"body": "An old sailor stops beside you, palm up. \"Nineteen ships. Only one of them sank. Guess which one they remember.\"",
+				"cue": &"land_old_tam_open",
 				"choices": [
-					{"id": &"give", "label": "GIVE HIM {cost}G", "cost": 5, "morality": 2, "xp": 5, "count": &"tam_kindness", "next": &"end", "line": "I don't forget a face. It's most of what I've got."},
-					{"id": &"food", "label": "SHARE YOUR FOOD", "takes": "food", "when": {"is": {"has_food": true}}, "morality": 3, "xp": 10, "count": &"tam_kindness", "next": &"end", "line": "Still warm. You're either kind or lost."},
-					{"id": &"kick", "label": "KNOCK HIS HAND AWAY", "morality": -3, "heat": 5, "crime": "Named by a beggar", "flags": {&"tam_kicked": true}, "next": &"end", "line": "I know people who'd pay to hear where you walk."},
-					{"id": &"pass", "label": "WALK ON", "next": &"end"},
+					{"id": &"give", "cost": 5, "morality": 2, "xp": 5, "count": &"tam_kindness", "next": &"end", "reply": &"land_old_tam_open_give"},
+					{"id": &"food", "takes": "food", "when": {"is": {"has_food": true}}, "morality": 3, "xp": 10, "count": &"tam_kindness", "next": &"end", "reply": &"land_old_tam_open_food"},
+					{"id": &"kick", "morality": -3, "heat": 5, "crime": "Named by a beggar", "flags": {&"tam_kicked": true}, "next": &"end", "reply": &"land_old_tam_open_kick"},
+					{"id": &"pass", "next": &"end"},
 				],
 			},
 			&"open_known": {
-				"body": "\"You again.\" Old Tam shuffles over to make room beside him. \"Most only stop the once.\"",
+				"cue": &"land_old_tam_open_known",
 				"choices": [
-					{"id": &"give", "label": "GIVE HIM {cost}G", "cost": 5, "morality": 2, "xp": 5, "count": &"tam_kindness", "next": &"end", "line": "I'm keeping count, you know."},
-					{"id": &"food", "label": "SHARE YOUR FOOD", "takes": "food", "when": {"is": {"has_food": true}}, "morality": 3, "xp": 10, "count": &"tam_kindness", "next": &"end", "line": "Sit. It's bad manners to eat standing."},
-					{"id": &"pass", "label": "WALK ON", "next": &"end", "line": "Tomorrow, then."},
+					{"id": &"give", "cost": 5, "morality": 2, "xp": 5, "count": &"tam_kindness", "next": &"end", "reply": &"land_old_tam_open_known_give"},
+					{"id": &"food", "takes": "food", "when": {"is": {"has_food": true}}, "morality": 3, "xp": 10, "count": &"tam_kindness", "next": &"end", "reply": &"land_old_tam_open_known_food"},
+					{"id": &"pass", "next": &"end", "reply": &"land_old_tam_open_known_pass"},
 				],
 			},
 			&"open_repaid": {
-				"body": "Old Tam picks at the lining of his coat until something heavy drops out. \"From the ship that sank. I was saving it for somebody who stopped three times.\"",
-				"choices": [{"id": &"cache", "label": "TAKE IT", "gold": 60, "xp": 25, "flags": {&"tam_paid": true}, "next": &"end", "line": "Now we're both square with the sea.", "note": "Old Tam gives you {gold}G."}],
+				"cue": &"land_old_tam_open_repaid",
+				"choices": [{"id": &"cache", "gold": 60, "xp": 25, "flags": {&"tam_paid": true}, "next": &"end", "reply": &"land_old_tam_open_repaid_cache", "note": "Old Tam gives you {gold}G."}],
 			},
 			&"open_sour": {
-				"body": "Old Tam puts his hands in his pockets. \"I told them which street. I'd do it again.\"",
+				"cue": &"land_old_tam_open_sour",
 				"choices": [
-					{"id": &"amends", "label": "MAKE IT RIGHT  ({cost}G)", "cost": 15, "morality": 2, "xp": 10, "flags": {&"tam_kicked": false}, "next": &"end", "line": "Then I never saw you. Either time."},
-					{"id": &"pass", "label": "WALK ON", "next": &"end"},
+					{"id": &"amends", "cost": 15, "morality": 2, "xp": 10, "flags": {&"tam_kicked": false}, "next": &"end", "reply": &"land_old_tam_open_sour_amends"},
+					{"id": &"pass", "next": &"end"},
 				],
 			},
 		},
 	},
 	&"poster_amateur": {
 		"title": "Dead Or Alive", "speaker": "Rafe Cully", "weight": 5, "start": &"approach",
-		"hail": "Don't move! I have, I have a warrant!",
+		"hail": &"land_poster_amateur_hail",
 		"objective": "SETTLE IT WITH RAFE CULLY",
 		"when": {"min": {"stars": 3}},
 		"turf": true,
@@ -263,12 +263,12 @@ const ENCOUNTERS: Dictionary = {
 		"enter": {"open": [{"scene": &"open"}]},
 		"scenes": {
 			&"open": {
-				"body": "Rafe Cully is holding your poster upside down and his sword by nearly the right end. \"It says you're dangerous. It doesn't say how dangerous.\"",
+				"cue": &"land_poster_amateur_open",
 				"choices": [
-					{"id": &"laugh", "label": "LAUGH HIM OFF", "morality": 2, "xp": 15, "next": &"end", "line": "I'll just. I'll put it back on the wall."},
-					{"id": &"passage", "label": "BUY HIM A PASSAGE HOME  ({cost}G)", "cost": 25, "morality": 4, "xp": 20, "next": &"end", "line": "My mother will want your name. For the right reasons."},
-					{"id": &"sign", "label": "SIGN IT", "xp": 15, "score": "A wanted captain signed their own poster in {island_name}.", "next": &"end", "line": "It's worth more now. Isn't it?"},
-					{"id": &"fight", "label": "DRAW", "heat": 4, "crime": "Drew on a warrant man", "next": &"fight", "line": "Oh. Oh no."},
+					{"id": &"laugh", "morality": 2, "xp": 15, "next": &"end", "reply": &"land_poster_amateur_open_laugh"},
+					{"id": &"passage", "cost": 25, "morality": 4, "xp": 20, "next": &"end", "reply": &"land_poster_amateur_open_passage"},
+					{"id": &"sign", "xp": 15, "score": "A wanted captain signed their own poster in {island_name}.", "next": &"end", "reply": &"land_poster_amateur_open_sign"},
+					{"id": &"fight", "heat": 4, "crime": "Drew on a warrant man", "next": &"fight", "reply": &"land_poster_amateur_open_fight"},
 				],
 			},
 		},
@@ -276,18 +276,18 @@ const ENCOUNTERS: Dictionary = {
 	},
 	&"bad_coat": {
 		"title": "A Coat Too Blue", "speaker": "Corwin Stroud", "weight": 4, "start": &"wait", "world_wide": true,
-		"hail": "Please. Keep your voice down.",
+		"hail": &"land_bad_coat_hail",
 		"when": {"is": {"night": true, "navy_or_minor": true}},
 		"stranger": {"name": "LandEncounterCorwin", "mesh": "Character_English_Soldier_01"},
 		"enter": {"open": [{"scene": &"open"}]},
 		"scenes": {
 			&"open": {
-				"body": "A marine without a musket. \"Corwin Stroud. I walked away from a firing party. I was meant to be firing. They'll know the coat before they know me.\"",
+				"cue": &"land_bad_coat_open",
 				"choices": [
-					{"id": &"cloth", "label": "GIVE HIM CLOTH TO COVER IT", "takes": "cloth", "when": {"is": {"has_cloth": true}}, "morality": 5, "rep": {"pirates": 3, "navy": -3}, "xp": 25, "next": &"end", "line": "It's a sail. It's a very good sail. Thank you."},
-					{"id": &"passage", "label": "PAY HIS PASSAGE  ({cost}G)", "cost": 20, "morality": 4, "xp": 20, "next": &"end", "line": "Any boat. I'm not particular about the direction."},
-					{"id": &"turn_in", "label": "TURN HIM IN", "gold": 50, "rep": {"navy": 4}, "morality": -5, "next": &"end", "line": "I should have fired. That's what I'll be thinking.", "note": "The Crown pays {gold}G."},
-					{"id": &"pass", "label": "YOU NEVER SAW HIM", "next": &"end", "line": "That's more than most would do."},
+					{"id": &"cloth", "takes": "cloth", "when": {"is": {"has_cloth": true}}, "morality": 5, "rep": {"pirates": 3, "navy": -3}, "xp": 25, "next": &"end", "reply": &"land_bad_coat_open_cloth"},
+					{"id": &"passage", "cost": 20, "morality": 4, "xp": 20, "next": &"end", "reply": &"land_bad_coat_open_passage"},
+					{"id": &"turn_in", "gold": 50, "rep": {"navy": 4}, "morality": -5, "next": &"end", "reply": &"land_bad_coat_open_turn_in", "note": "The Crown pays {gold}G."},
+					{"id": &"pass", "next": &"end", "reply": &"land_bad_coat_open_pass"},
 				],
 			},
 		},
@@ -349,8 +349,8 @@ static func enter_scene(id: StringName, event: StringName, context: Dictionary) 
 static func hail(id: StringName, context: Dictionary) -> String:
 	for option in ENCOUNTERS[id].get("hails", []):
 		if matches(option.when, context):
-			return option.line
-	return ENCOUNTERS[id].hail
+			return VoyageDialogue.line(option.line).text
+	return VoyageDialogue.line(ENCOUNTERS[id].hail).text
 
 
 ## What starting a fight costs here, whether by word or by blow.
@@ -362,17 +362,22 @@ static func fight_cost(id: StringName, context: Dictionary) -> Dictionary:
 
 
 static func scene_body(id: StringName, scene: StringName, context: Dictionary) -> String:
-	return fill(ENCOUNTERS[id].scenes[scene].body, context)
+	return fill(VoyageDialogue.line(ENCOUNTERS[id].scenes[scene].cue).text, context)
 
 
 ## The choices a captain can actually take, with prices fixed and labels filled.
 static func visible_choices(id: StringName, scene: StringName, context: Dictionary) -> Array[Dictionary]:
 	var shown: Array[Dictionary] = []
-	for choice: Dictionary in ENCOUNTERS[id].scenes[scene].choices:
+	var page: Dictionary = ENCOUNTERS[id].scenes[scene]
+	for choice: Dictionary in page.choices:
 		var cost := share_of(choice.share, context.gold) if choice.has("share") else int(choice.get("cost", 0))
 		if cost > int(context.gold) or not matches(choice.get("when", {}), context):
 			continue
-		shown.append(choice.merged({"cost": cost, "label": String(choice.label).format({"cost": cost})}, true))
+		var label := VoyageDialogue.choice_label(page.cue, choice.id)
+		var shown_choice := choice.merged({"cost": cost, "label": label.format({"cost": cost})}, true)
+		if choice.has("reply"):
+			shown_choice.line = VoyageDialogue.line(choice.reply).text
+		shown.append(shown_choice)
 	return shown
 
 

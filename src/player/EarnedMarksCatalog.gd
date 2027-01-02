@@ -11,10 +11,7 @@ const MARKS: Dictionary = {
 		"look": &"look_salt",
 		"hat": &"",
 		"jewel": &"",
-		"reactions": [
-			"That drowned scar of yours — water still claims you, doesn't it?",
-			"I've seen that mark on sailors the reef spat back.",
-		],
+		"reactions": [&"mark_drowned_scar", &"mark_drowned_scar_2"],
 	},
 	&"mark_eyepatch": {
 		"name": "Duel Eyepatch",
@@ -23,10 +20,7 @@ const MARKS: Dictionary = {
 		"look": &"",
 		"hat": &"hat_skull",
 		"jewel": &"",
-		"reactions": [
-			"One eye is enough when the other learned the hard way.",
-			"That patch tells a duel story no bard can improve.",
-		],
+		"reactions": [&"mark_eyepatch", &"mark_eyepatch_2"],
 	},
 	&"mark_hook_hand": {
 		"name": "Shark Hook",
@@ -35,10 +29,7 @@ const MARKS: Dictionary = {
 		"look": &"",
 		"hat": &"",
 		"jewel": &"jewel_pouch",
-		"reactions": [
-			"Your hook clinks like a threat and a promise.",
-			"Shark marks never lie. Neither do the captains who wear them.",
-		],
+		"reactions": [&"mark_hook_hand", &"mark_hook_hand_2"],
 	},
 	&"mark_weathered": {
 		"name": "Weathered Hide",
@@ -47,10 +38,7 @@ const MARKS: Dictionary = {
 		"look": &"look_deep",
 		"hat": &"",
 		"jewel": &"",
-		"reactions": [
-			"You look like you swam a wreck home. Maybe you did.",
-			"Weathered captains outlast pretty ones. The sea prefers leather.",
-		],
+		"reactions": [&"mark_weathered", &"mark_weathered_2"],
 	},
 	&"mark_powder_scar": {
 		"name": "Powder Burn",
@@ -59,10 +47,7 @@ const MARKS: Dictionary = {
 		"look": &"look_soot",
 		"hat": &"",
 		"jewel": &"",
-		"reactions": [
-			"Powder scars mean you stood too close to the glory.",
-			"Cannon smoke leaves autographs. Yours is permanent.",
-		],
+		"reactions": [&"mark_powder_scar", &"mark_powder_scar_2"],
 	},
 	&"mark_rope_burn": {
 		"name": "Rope Burn",
@@ -71,10 +56,7 @@ const MARKS: Dictionary = {
 		"look": &"look_tanned",
 		"hat": &"",
 		"jewel": &"jewel_coins",
-		"reactions": [
-			"Rope burns heal wrong when the noose almost did its job.",
-			"Folk notice wrists that remember a hanging tree.",
-		],
+		"reactions": [&"mark_rope_burn", &"mark_rope_burn_2"],
 	},
 }
 
@@ -186,4 +168,4 @@ static func reaction_for_marks(seed_value: int = 0) -> String:
 	var reactions: Array = entry.get("reactions", []) as Array
 	if reactions.is_empty():
 		return ""
-	return String(reactions[rng.randi_range(0, reactions.size() - 1)])
+	return VoyageDialogue.line(reactions[rng.randi_range(0, reactions.size() - 1)]).text

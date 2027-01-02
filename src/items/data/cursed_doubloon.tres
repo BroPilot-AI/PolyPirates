@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://em2c28n5tivs"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_idttf"]
+
+[resource]
+script = ExtResource("1_idttf")
+item_id = &"cursed_doubloon"
+sort_order = 43
+item_type = &"treasure"
+stats = {
+"category": "cursed",
+"name": "Cursed Doubloon",
+"value": 1
+}

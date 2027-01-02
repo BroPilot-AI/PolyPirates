@@ -1,0 +1,633 @@
+~ appearance_shop_choose_item
+NOT ENOUGH GOLD: That look costs %dG. Come back heavier.
+=> END
+
+~ coldwater_curse_try_interact
+CAPTAIN ABSALOM KADE'S LOG: The entries repeat across two hundred years: Kade stole a Tidewatch shrine-hoard; young Wick begged him to return it; Grimsby killed the boy to silence him. Every sunset the crime begins again.
+=> END
+
+~ coldwater_curse_parley
+WICK: We do not need another blade. We need a witness who can still choose differently. Kade will surrender the hoard. Hear him before the night makes murderers of us again.
+=> END
+
+~ coldwater_curse_ending_choice
+THE SHRINE-HOARD: Kade lays down his cutlass. ‘Take it to the reef it came from, and perhaps we stop reliving this. Or take it for yourself, knowing exactly what you choose. There is a third road—the Ledger in Tortuga will buy anything cursed if the price is high enough.’
+- 1  RETURN IT THROUGH ILO [#slot=1] => END
+- 2  KEEP THE CURSED HOARD [#slot=2] => END
+- 3  FENCE IT THROUGH THE LEDGER [#slot=3] => END
+
+~ coldwater_curse_choose_restitution
+RETURN WHAT WAS STOLEN: Ilo can perform the rite at Tidewatch's shrine. Carry the hoard to her.
+=> END
+
+~ coldwater_curse_choose_restitution_2
+FIND MATRIARCH ILO TANOA: The reef has kept this story for generations. Carry the hoard to her, and she will know it.
+=> END
+
+~ coldwater_curse_choose_ledger_fence
+FENCE THE HOARD: The Ledger in Tortuga will buy a curse if the gold is heavy enough. Carry the shrine-hoard to their back room.
+=> END
+
+~ coldwater_curse_hear_kade
+CAPTAIN ABSALOM KADE: You've read my hand, so you know the shape of it. A boy asked me to give back what wasn't ours and I answered him with a blade instead of an argument.
+=> END
+
+~ crew_recruitment_try_interact
+CANCELLED INDENTURE: The debt roll bears Nell's wages, her mother's cottage, and a blank space for interest. You take the original before another number can be added.
+=> END
+
+~ crew_recruitment_try_interact_2
+THE OLD CAPTAIN'S TOKEN: Salt has blackened the token, but both names remain: yours and Nyx's, struck at equal depth.
+=> END
+
+~ crew_recruitment_interact_nell
+NELL FINCH — MASTER GUNNER: Nell burns the writ without reading the total. ‘My aim is yours when the guns run out. My family remains mine.’
+=> END
+
+~ crew_recruitment_interact_nell_2
+NELL FINCH: The Crown owns every coin I have not earned yet. Bring me the original indenture and I can choose which flag receives my guns.
+=> END
+
+~ crew_recruitment_interact_coop
+COOP BARRETT: ‘Three captains promised wages. None left food. Share one ration—or one fish you caught—and I will believe your galley has room for people.’
+=> END
+
+~ crew_recruitment_interact_coop_2
+COOP BARRETT: ‘Gold does not simmer. Bring food from a port or catch something from the sea.’
+=> END
+
+~ crew_recruitment_interact_coop_3
+COOP BARRETT — SHIP'S COOK: Coop divides the meal in half before taking a bite. ‘A captain who shares before bargaining gets my best pot.’
+=> END
+
+~ crew_recruitment_interact_coop_4
+COOP BARRETT: ‘If you found my name on a board, somebody still remembers I can turn hardtack into supper.’
+=> END
+
+~ crew_recruitment_interact_nyx
+NYX MARROW — FIRST CAPTAIN: Nyx closes her hand over the old token. ‘Beside you, then. My ship, my judgment, your fleet—and no more useful lies.’
+=> END
+
+~ crew_recruitment_interact_nyx_2
+NYX MARROW: ‘Truth made conversation possible. It did not make me anyone's subordinate. Find the token we struck before the wreck.’
+=> END
+
+~ faction_chain_voss_offer
+GOVERNOR-GENERAL ADAIR VOSS: Someone inside Fortaleza customs is selling exemptions, seizing honest cargo and signing my seal beneath both. Bring me the altered books. Then decide whether clean government requires a public stain.
+=> END
+
+~ faction_chain_customs_verdict
+GOVERNOR-GENERAL ADAIR VOSS: The collector is guilty. Publish the accounts and the Crown admits its rot, or let me remove him quietly and preserve authority. There is no clean page left.
+- 1  EXPOSE THE COLLECTOR [#slot=1] => END
+- 2  BURY THE SCANDAL [#slot=2] => END
+
+~ faction_chain_vale_offer
+CAPTAIN ISOLDE ‘RED WAKE’ VALE: The Resolute Ember carries enough Crown powder to starve every free deck in these waters. Cripple her on the Fortaleza–Port Royal lane. Do not sink sailors for my convenience. What happens after she strikes is your law.
+=> END
+
+~ faction_chain_kane_offer
+CHIEF FACTOR ODALYS KANE: An underwriter drowned west of this island with every legitimate loss claim for the season. Recover the sealed manifest. Publish it, and ruined crews are paid. Sell its routes, and the right buyers pay you first.
+=> END
+
+~ faction_chain_manifest_verdict
+CHIEF FACTOR ODALYS KANE: The seals are intact. Sailors can recover their losses, or smugglers can inherit every route the wreck exposed. Which market do you wish to create?
+- 1  PUBLISH THE CLAIMS [#slot=1] => END
+- 2  SELL THE ROUTES [#slot=2] => END
+
+~ faction_chain_powder_fate
+HMS RESOLUTE EMBER: Her colors are down and her magazine remains dry. Vale promised that what follows would be your law, not hers.
+- 1  CAPTURE THE POWDER [#slot=1] => END
+- 2  DESTROY THE POWDER [#slot=2] => END
+- 3  TAKE MANIFESTS, RELEASE CREW [#slot=3] => END
+
+~ faction_leader_voss_offer
+GOVERNOR-GENERAL ADAIR VOSS: Piracy calls every tax theft. Administration calls it grain, powder and wages. Protect the Resolute Ledger from Fortaleza to Port Royal. Keep her crew alive, and I will know whether your oath survives beyond a signature.
+=> END
+
+~ faction_leader_interact_with_voss
+GOVERNOR-GENERAL ADAIR VOSS: Order is not kindness. It is the promise that tomorrow's rules will resemble today's.
+=> END
+
+~ faction_leader_vale_offer
+CAPTAIN ISOLDE ‘RED WAKE’ VALE: Harker and Sable found one wreck and two versions of the truth. Inspect the bell, cargo marks and papers. Bring me a judgment before pride turns salvage into a funeral.
+=> END
+
+~ faction_leader_salvage_verdict
+CAPTAIN ISOLDE ‘RED WAKE’ VALE: The bell names Sable's find. The cargo marks support Harker's labor. The papers are false. How does a Free Captain divide one truth between two crews?
+- 1  SPLIT THE SALVAGE BY LABOR [#slot=1] => END
+- 2  FAVOR THE FIRST CLAIMANT [#slot=2] => END
+
+~ faction_leader_interact_with_vale
+CAPTAIN ISOLDE ‘RED WAKE’ VALE: Freedom without judgment is only the strongest voice winning twice.
+=> END
+
+~ faction_leader_kane_offer
+CHIEF FACTOR ODALYS KANE: The Ring fixed medicine and sailcloth prices in three ports. I require their matching ledgers, not outrage. Bring proof and choose whether the market learns the truth—or whether you purchase a seat at their table.
+=> END
+
+~ faction_leader_pricing_verdict
+CHIEF FACTOR ODALYS KANE: Three ledgers. One hand. We can publish them and break the price ring, or buy their position cheaply and become what we proved. Legal is not the same word as good.
+- 1  EXPOSE THE PRICE RING [#slot=1] => END
+- 2  BUY INTO THE SCHEME [#slot=2] => END
+
+~ faction_leader_interact_with_kane
+CHIEF FACTOR ODALYS KANE: Rooke speaks well of you. Rooke does not speak well of many.
+=> END
+
+~ faction_quest_ilo_offer
+MATRIARCH ILO TANOA: Every flag that lands here comes to take. I am not asking whether you can apologize. I am asking whether you can be taught: leave a nursery reef whole, recover the Crown's old shot, and choose our waters over a poacher's coin.
+=> END
+
+~ faction_quest_ledger_offer
+THE LEDGER: Selling fish like an honest soul. I deal in what the Compact taxes and the Navy confiscates. No blood unless someone else brings it first. Collect one sealed crate from the dock and decide how curious you can afford to be.
+=> END
+
+~ faction_quest_bribe
+REEF POACHER: Look away while my nets work this nursery and twenty clean coins become yours. Ilo need never know which fish vanished.
+- 1  REFUSE THE BRIBE [#slot=1] => END
+- 2  TAKE THE BRIBE [#slot=2] => END
+
+~ faction_quest_inspect
+SEALED RING CRATE: The manifest says only ‘salvage rights.’ The lid is loose enough to open without leaving an obvious mark.
+- 1  DO NOT LOOK [#slot=1] => END
+- 2  OPEN THE CRATE [#slot=2] => END
+
+~ faction_quest_delivery_choice
+TIDEWATCH CEREMONIAL GOODS: The crate holds Clan offerings taken without consent. Delivering now is no longer innocent ignorance.
+- 1  DELIVER TO THE LEDGER [#slot=1] => END
+- 2  REDIRECT TO ILO [#slot=2] => END
+
+~ faction_territory_voss_offer
+GOVERNOR-GENERAL ADAIR VOSS: Three signal posts mark the Crown's shipping lane, on Fortaleza, Port Royal and Mansion Isle. Inspect them, then decide whether their lanterns promise civilian protection—or announce that every horizon belongs to Crown guns.
+=> END
+
+~ faction_territory_corridor_verdict
+GOVERNOR-GENERAL ADAIR VOSS: The posts can mark protected passage for any peaceful flag, or become a martial cordon with another patrol cutter. Which authority should the horizon remember?
+- 1  PROTECT CIVILIAN PASSAGE [#slot=1] => END
+- 2  MILITARIZE THE CORRIDOR [#slot=2] => END
+
+~ faction_territory_vale_offer
+CAPTAIN ISOLDE ‘RED WAKE’ VALE: Three captains left their marked articles from Tortuga to Isla Perdita. Gather them. Then tell me whether freedom means mutual defense—or freedom to take whatever cannot outrun us.
+=> END
+
+~ faction_territory_articles_verdict
+CAPTAIN ISOLDE ‘RED WAKE’ VALE: Every mark is genuine. Bind us to defend independent decks, or sanction a raider's accord that will put more wolves on the water.
+- 1  OPEN MUTUAL-DEFENSE ACCORD [#slot=1] => END
+- 2  SANCTION THE RAIDER ACCORD [#slot=2] => END
+
+~ faction_territory_sailing_master_gift
+CAPTAIN ISOLDE ‘RED WAKE’ VALE: The Free Captains mark you as one of their own. My sailing master, Cutter Sails, is restless under a flag that no longer needs two helms. Take her berth. She will teach your yards the wind.
+=> END
+
+~ faction_territory_kane_offer
+CHIEF FACTOR ODALYS KANE: Recover the three port seals. With them we can lower tariffs for every captain—or grant the Compact a monopoly profitable enough to make kings nervous.
+=> END
+
+~ faction_territory_charter_verdict
+CHIEF FACTOR ODALYS KANE: An open charter brings more merchant hulls and cheaper stores. A monopoly raises prices, but your privileged cargo sells dear. Choose the market.
+- 1  OPEN THE CHARTER [#slot=1] => END
+- 2  GRANT THE COMPACT MONOPOLY [#slot=2] => END
+
+~ faction_territory_accept_offer
+CUTTER SAILS — SAILING MASTER: Cutter signs the Free Captains' articles under your flag. ‘I keep the wind honest. You keep the company fed.’
+=> END
+
+~ faction_work_reef_offer
+MATRIARCH ILO TANOA: The old anchor stone lies beyond our northern shelf. Its carving proves the nursery water was Tidewatch's before any Crown chart. Bring it back. Then help me decide whether proof should close the reef—or mark one channel both sides must honor.
+=> END
+
+~ faction_work_reef_verdict
+MATRIARCH ILO TANOA: The stone remembers our boundary. We may close every nursery current, or mark one safe channel under Tidewatch law. One protects what was. One makes outsiders answer to what survives.
+- 1  PROTECT THE ENTIRE REEF [#slot=1] => END
+- 2  NEGOTIATE ONE TRADE CHANNEL [#slot=2] => END
+
+~ faction_work_complete_smuggling_run
+LEDGER ROUTE COMPLETE: %s pays %d gold. The Ring will have another route after midnight.
+=> END
+
+~ final_story_nyx_choice
+NYX ‘GHOSTLIGHT’ MARROW: Eight months I've told this crew you're dead, because dead was kinder than believing you cut the anchor line and left us under Navy cannon fire. Tell me I'm wrong. I am done filling your silence in myself.\n\nThe last memory returns: Voss's grapeshot broke the mooring. You went into the storm trying to reach it.
+- 1  TELL HER THE TRUTH [#truth] => END
+- 2  LET HER DRAW STEEL [#duel] => END
+- 3  SAY NOTHING; CLAIM THE SHIP [#silence] => END
+
+~ final_story_identity_choice
+MARA VANE: Every piece is back. The flag, the wreck, the name. None of it gets to choose for you.\n\n%s
+- 1  CAPTAIN'S REST — KEEP THE SEA-GIVEN NAME [#rest] => END
+- 2  CAPTAIN'S RETURN — TAKE UP THE OLD NAME [#return] => END
+
+~ final_story_resolve_identity
+Speaker: A name's not a debt you have to collect on. The archipelago remains open: faction wars, legendary prizes, fishing, trade and hunting.
+=> END
+
+~ fort_capture_garrison_management
+FORT GARRISON: %s
+- 1  HIRE ONE GUARD [#slot=1] => END
+- 2  RELEASE ONE GUARD [#slot=2] => END
+
+~ fort_capture_offer_assault
+Speaker: The %s still flies over %s. Its guns fire on your ship. Cut through the garrison, then face %s.
+=> END
+
+~ fort_capture_commandant
+Speaker: Steel rings on the courtyard stones. ‘Take the fort if you can hold it. Surrender costs less blood than a duel — for both of us.’
+- 1  DEMAND SURRENDER [#slot=1] => END
+- 2  DUEL TO THE YARDARM [#slot=2] => END
+
+~ fort_capture_banner_choice
+Speaker: The courtyard is yours. Which colors climb the staff?
+- 1  FREE CAPTAINS (PIRATE) [#slot=1] => END
+- 2  CROWN COLORS (NAVY LEAN) [#slot=2] => END
+- 3  YOUR OWN BANNER [#slot=3] => END
+
+~ fort_capture_raise_flag
+FORT TAKEN: %s flies new colors. Lanes and ledgers will notice.\n\nHold the fort — the old owners will try the walls again.
+=> END
+
+~ kings_seal_choice
+MEMORY FRAGMENT III — A NAVY CONTRADICTION: HMS Providence. A Crown commission under Governor-General Adair Voss. The coat and quarterdeck surface in daylight—your own voice reciting orders before it ever swore the black-sail oath.
+- 1  SURRENDER IT [#slot=1] => END
+- 2  BURN IT [#slot=2] => END
+- 3  SHOW MARA [#slot=3] => END
+
+~ kings_seal_mara_review
+MARA VANE: A Navy officer who fell in with pirates, or a pirate who once wore the King's coat and never told a soul. Either one explains why you move like you were trained to lead, not just survive.
+=> END
+
+~ ledger_lost_offer
+CARTOGRAPHER CELESTE MARROW: I know this mark. The Mourning Star was declared lost with all hands—but she still sails. My sister Nyx commands her now, and some of your scattered crew believe you abandoned them.
+=> END
+
+~ ledger_lost_choice
+MEMORY FRAGMENT IV — THE FLAGSHIP AND CREW: The storm returns with a face: someone shouting your old name, reaching for a line that snapped before either hand closed. Nyx and the Mourning Star are the surviving edge of that memory.
+- 1  BRING HER HOME [#slot=1] => END
+- 2  BETWEEN US [#slot=2] => END
+- 3  LEAVE THE GHOST LOST [#slot=3] => END
+
+~ long_vision_try_interact
+THE LEDGER: Someone in my Ring is selling routes to Navy ears. Find the tongue before a cutter finds my dock. You may expose him—or warn him. I will not tell you which serves me better.
+=> END
+
+~ long_vision_try_interact_2
+THE LEDGER: Indigo and cochineal, sealed and lawful-looking. The crate waits on the Tortuga dock, and I pay the moment you move it. If you open the seal, you may not like the truth. If you do not open it, I like you better.
+=> END
+
+~ long_vision_try_interact_3
+CHIEF FACTOR ODALYS KANE: Counterfeit Compact scrip is circulating Port Royal. Three marks lead to the forger: a barrel stamp, a ledger scrap, and a press plate. Bring me the trail, then choose whether justice or silence pays better.
+=> END
+
+~ long_vision_try_interact_4
+CHIEF FACTOR ODALYS KANE: My appraiser will test trade with Free Captains at Skull Cove. Escort him to Isolde Vale. The fight, if any, is in their words—not your steel.
+=> END
+
+~ long_vision_try_interact_5
+CHIEF FACTOR ODALYS KANE: A Port Royal family owes the Compact a lawful debt. The books are clean. Collect in full, or decide that legal and good have parted ways. Speak to the adult who signed—no children on this dock.
+=> END
+
+~ long_vision_try_interact_6
+COMMODORE GIDEON ASHCROFT: Voss keeps soft books. I keep hard ones. Tell me: will you hang a Free Captain for a rumor that serves the Crown, or refuse the order and keep your name?
+=> END
+
+~ long_vision_try_interact_7
+MATRIARCH ILO TANOA: You closed the nursery water when proof was in your hands. Tonight we keep a rite the Crown has never named. You may witness. You may not speak. That is the whole of the honor.
+=> END
+
+~ long_vision_try_interact_8
+THE RITE: Torches mark the shelf. No one names you captain. No one asks your flag. When it ends, Ilo only says: "The tide keeps what we choose to keep."
+=> END
+
+~ long_vision_try_interact_9
+PORT ROYAL FISHMONGER: A perishable crate for Tortuga. It spoils at midnight tomorrow, and then I pay nothing. Sail fast.
+=> END
+
+~ long_vision_try_interact_10
+SHIP'S COMPANY: Nell wants Navy-born watch discipline. Coop wants free-table mercy for the next starving deckhand. They will not share a mess until you decide.
+=> END
+
+~ long_vision_try_rooke_interact
+MASTER SHIPWRIGHT ELIZA ROOKE: Debt settled does not mean empty racks. Fetch the hardwood crate the carters left near the town fountain and bring it to my yard. Keeping me stocked keeps your discounts honest.
+=> END
+
+~ long_vision_try_rooke_interact_2
+YARD STOCKED: Rooke stamps the ledger. "Come back when you need a hull that still remembers loyalty."
+=> END
+
+~ long_vision_informant_choice
+THE TONGUE: I sold charts to a cutter because the Ledger would hang me for less. You can walk me to a Navy clerk—or tell me to vanish.
+- 1  EXPOSE HIM TO THE NAVY [#slot=1] => END
+- 2  WARN HIM TO RUN [#slot=2] => END
+
+~ long_vision_resolve_informant
+INFORMANT RESOLVED: The Ring will adjust its books. So will the Crown.
+=> END
+
+~ long_vision_counterfeit_choice
+CHIEF FACTOR ODALYS KANE: The forger is identified. We can hang the press publicly—or buy the plates and keep the market quiet.
+- 1  EXPOSE THE FORGER [#slot=1] => END
+- 2  BUY THE SILENCE [#slot=2] => END
+
+~ long_vision_resolve_counterfeit
+SCRIP SETTLED: Kane closes the ledger. "Markets remember whether justice or silence set the price."
+=> END
+
+~ long_vision_appraiser_choice
+ISOLDE VALE & THE APPRAISER: Vale will open one Free Captain berth to Compact cargo if tariffs stay honest. The appraiser wants inspections. Neither will kneel.
+- 1  BACK VALE'S OPEN BERTH [#slot=1] => END
+- 2  BACK THE APPRAISER'S INSPECTIONS [#slot=2] => END
+
+~ long_vision_resolve_appraiser
+TRADE OPENED: Neither side smiles. Both keep the berth.
+=> END
+
+~ long_vision_ashcroft_choice
+COMMODORE GIDEON ASHCROFT: A Free Captain name on a rumor. Hang him to frighten Tortuga—or refuse and keep your honor dry.
+- 1  OBEY — HANG ON RUMOR [#slot=1] => END
+- 2  REFUSE THE ORDER [#slot=2] => END
+
+~ long_vision_resolve_ashcroft
+ASHCROFT'S TEST: He does not blink. "The Crown keeps both kinds of captains. I will remember which you are."
+=> END
+
+~ long_vision_dye_choice
+THE DYE SEAL: The crate's seal is soft. You may deliver without looking—or break it and discover Navy-marked powder under the indigo.
+- 1  DELIVER WITHOUT LOOKING [#slot=1] => END
+- 2  REFUSE ON PRINCIPLE [#slot=2] => END
+
+~ long_vision_resolve_dye
+DYE RUN CLOSED: The Ledger always learns what you did with a seal.
+=> END
+
+~ long_vision_crew_choice
+TWO FLAGS ABOARD: Nell demands Navy-born watch rules. Coop wants the next starving deckhand fed from ship's stores. Someone will leave the table angry.
+- 1  BACK NELL — DISCIPLINE [#slot=1] => END
+- 2  BACK COOP — MERCY [#slot=2] => END
+
+~ long_vision_resolve_crew
+MESS SETTLED: The watch holds. The mess is quieter. Not kinder.
+=> END
+
+~ long_vision_debt_choice
+MARA ELLERY — DEBTOR: I signed for flour and hull nails after the fever season. Kane's interest is lawful. My children are off-island with kin. Collect, and I lose the berth. Forgive, and the Compact marks you soft. Or pay the hundred yourself and leave both books clean.
+- 1  ENFORCE THE FULL DEBT [#slot=1] => END
+- 2  FORGIVE THE DEBT [#slot=2] => END
+- 3  PAY 100G YOURSELF [#slot=3] => END
+
+~ long_vision_resolve_debt
+NOT ENOUGH GOLD: A promise is not a hundred gold. Return when you can pay, or choose another path.
+=> END
+
+~ long_vision_resolve_debt_2
+DEBT RESOLVED: %s
+=> END
+
+~ long_vision_identity
+THE NAME BEHIND THE BOOK: The Ledger sets the hood back a finger's width. "Mira Halden. I was Navy tally before I was this book. You kept choosing the living over the quiet coin. That is rare enough that I risk a name."
+=> END
+
+~ long_vision_try_fish_deliver
+SPOILED: The catch is rot. The fishmonger pays nothing.
+=> END
+
+~ long_vision_try_fish_deliver_2
+CATCH DELIVERED: Tortuga's stalls take the ice-still fish. The Compact notes a captain who can beat the sun.
+=> END
+
+~ memory_quest_intro
+MARA VANE: That black-sail memory's been sitting wrong with me. A hull matching it washed up broken on our own reef three nights before you did. I never went looking—didn't want to know. You do.
+=> END
+
+~ memory_quest_oath_choice
+MARA VANE — MEMORY FRAGMENT II: This is a crew-oath page. No cargo before crew. No captain who lies to their own. The fog lifts: hands stacked on a blade, your voice among them—steady, certain—and the final face cut from the memory.
+- 1  FIND WHO BROKE IT [#justice] => END
+- 2  MAYBE I BROKE IT [#guilt] => END
+
+~ myth_siren
+SIREN COVE: The sandbar sings in a voice that knows every captain's empty berth. Approach, or hold the helm.
+- 1  HOLD DISTANCE [#slot=1] => END
+- 2  FOLLOW THE SONG [#slot=2] => END
+
+~ myth_trace_doubloon
+BOTTLE REEF: Glass catches a twin of your coin — etched with a name from the wreck. Return it to the reef, or banish it with powder and prayer.
+=> END
+
+~ myth_doubloon
+CURSED DOUBLOON: The coin will not leave unless you finish the rite.
+- 1  RETURN TO THE REEF [#slot=1] => END
+- 2  BANISH WITH POWDER [#slot=2] => END
+
+~ resident_quest_try_interact
+EVIDENCE RECOVERED: %s
+=> END
+
+~ resident_quest_try_interact_2
+EVIDENCE RECOVERED: %s
+=> END
+
+~ resident_quest_resolve_choice
+JULIAN KANE: A promise is not a hundred gold. Return when you can actually finance his bad decision.
+=> END
+
+~ resident_quest_resolve_choice_2
+ISLAND STORY COMPLETE: You chose %s. Word of it is already going round the docks.
+=> END
+
+~ safehouse_rest_at
+TORTUGA LOFT: You sleep beside dice and salt. The posts creak like a ship that never sails.
+=> END
+
+~ safehouse_rest_at_2
+PORT ROYAL LOFT: You sleep under dry sailcloth. Wounds close. Breath returns. The yard hammers below.
+=> END
+
+~ safehouse_chest
+LOFT CHEST: A locked oak box under the bed. Deposit 50G to grow the stash, or withdraw everything if you need the coin.
+=> END
+
+~ safehouse_notice_board
+Speaker: The clerk has not posted the day's work yet.
+=> END
+
+~ safehouse_answer_active_posting
+CONTRACT PAID: Cargo accepted and the posting is struck.
+=> END
+
+~ safehouse_answer_active_posting_2
+CARGO SHORT: The clerk counts again. Some of it is gone.
+=> END
+
+~ safehouse_answer_active_posting_3
+POSTING ABANDONED: You tear your name off the board. Nobody pays for half a job.
+=> END
+
+~ safehouse_accept_notice
+POSTING ACCEPTED: %s
+=> END
+
+~ safehouse_accept_notice_2
+POSTING BLOCKED: Finish or abandon the active posting before taking another.
+=> END
+
+~ safehouse_talk_caretaker
+MRS. CROWLEY — LOFT KEEPER: Rooke said a captain who settles debts keeps a key. This loft is yours until the Crown burns the street. Rest, stash coin, leave the door unlatched for your crew.
+=> END
+
+~ safehouse_deposit
+LOFT CHEST: The box does not take promises. Bring coin.
+=> END
+
+~ safehouse_deposit_2
+DEPOSITED: The lock turns. %dG rests under the loft floor.
+=> END
+
+~ safehouse_withdraw_all
+LOFT CHEST: Empty boards. Nothing to lift.
+=> END
+
+~ safehouse_withdraw_all_2
+WITHDRAWN: You take %dG back into the purse.
+=> END
+
+~ safehouse_talk_tortuga_keeper
+LANDLORD GRIN: The Ledger said a discreet captain earns a quiet berth. Dry canvas above, dry sheets below. Don't ask what the last tenant left under the bed.
+=> END
+
+~ side_story_letter_offer
+SGT. "IRONSIDES" VANE: This is not for the Crown. Seal it yourself if you must. My sister and I have not shared a table in years. Leave this in Mara's hands. Do not put my name on it unless she forces the truth out of you.
+=> END
+
+~ side_story_mara_delivery
+MARA VANE: A sealed letter with no mark. That is either a threat or a coward. Give it here.\n\n…Ink I know. Hand I know. He still writes like a man who expects orders to be obeyed.
+=> END
+
+~ side_story_letter_reveal
+MARA VANE: Did he send you, or am I meant to pretend the sea delivered this?
+- 1  NAME IRONSIDES AS THE SENDER [#slot=1] => END
+- 2  KEEP HIS SECRET [#slot=2] => END
+
+~ side_story_medicine_offer
+THE LEDGER: Fever is walking Port Royal's docks. This crate will cool it—or buy three times its weight in private coin. Same medicine you once chose over at a wreck. I am curious whether the sea taught you anything.
+=> END
+
+~ side_story_medicine_choice
+PORT ROYAL — DOCKWORKERS' FEVER WARD: Dockworkers wait with rags and empty cups. A quiet buyer waits two doors down with a heavy purse.
+- 1  GIVE THE MEDICINE TO THE DOCKWORKERS [#slot=1] => END
+- 2  SELL IT FOR PROFIT [#slot=2] => END
+
+~ side_story_resolve_medicine
+THE CHEST IS GONE: The Ledger will hear which way the chest went. Some cargo never leaves a mark on the ledger—only on the captain.
+=> END
+
+~ side_story_nets_offer
+MATRIARCH ILO TANOA: Three nets are staked on the shore southeast of here. Cut them on foot. Leave the poacher breathing. The young fish need a clear path from the beach to the outer reef.
+=> END
+
+~ side_story_complete_nets
+NURSERY CLEARED: Ilo nods once. "The small fish will fill the larger nets later. You understood the order of things."
+=> END
+
+~ tortuga_hub_rumors
+TORTUGA RUMOR BOARD: Two fresh leads are pinned beneath a rusted knife.\n\nWhispers also mention singing sandbars, a coin that returns, and a second lantern.
+- 1  COLDWATER LANTERNS [#slot=1] => END
+- 2  KANE'S SAPPHIRE CACHE [#slot=2] => END
+
+~ tortuga_hub_cards
+HIGH CARD: Ten gold buys one fast hand. High card wins twenty. No marked decks, no drawn steel.
+- DEAL A HAND [#slot=1] => END
+- LEAVE THE TABLE [#slot=2] => END
+
+~ tortuga_hub_crew
+CREW WANTED: %s
+- 1  NELL FINCH [#slot=1] => END
+- 2  COOP BARRETT [#slot=2] => END
+- 3  NYX MARROW [#slot=3] => END
+- 4  SETTLE ARREARS [#slot=4] => END
+
+~ tortuga_hub_dice_round
+LIAR'S DICE: Twenty gold buys a seat. Your purse does not.
+=> END
+
+~ tortuga_hub_dice
+LIAR'S DICE: %s\n\nYour dice: %s\nThe house bids %d dice showing %d (ones are wild).
+- 1  CALL LIAR [#slot=1] => END
+- 2  RAISE [#slot=2] => END
+- 3  EXACT [#slot=3] => END
+
+~ tortuga_hub_pell_choice
+ONE-EYED PELL: %s\n\nA weighted die rolls from Pell's sleeve. The whole table sees where it stops.
+- 1  EXPOSE PELL PUBLICLY [#slot=1] => END
+- 2  TAKE A CUT TO STAY QUIET [#slot=2] => END
+
+~ tortuga_hub_resolve_dice_round
+LIAR'S DICE: %s\n\nHouse dice: %s
+=> END
+
+~ tortuga_hub_contract_board
+CONTRACT PAID: Black Gull's mark is crossed out. Two hundred twenty-five gold waits beneath the pin.
+=> END
+
+~ tortuga_hub_contract_board_2
+ACTIVE CONTRACT: Black Gull Marlow was last seen outside Fortaleza's outer ward.
+=> END
+
+~ tortuga_hub_contracts_rotating
+TORTUGA ROTATING CONTRACTS: %s
+=> END
+
+~ tortuga_hub_contracts
+TORTUGA CONTRACT BOARD: Named work, posted terms, paid in coin.
+- 1  BLACK GULL — 225 GOLD [#slot=1] => END
+
+~ tortuga_hub_contract_active
+ACTIVE POSTING: %s
+- 1  ABANDON THIS POSTING [#slot=1] => END
+- 2  KEEP IT [#slot=2] => END
+
+~ tortuga_hub_answer_active_posting
+POSTING ABANDONED: You tear your name off the board. Nobody pays for half a job.
+=> END
+
+~ tortuga_hub_bard
+TORTUGA BARD: I have half a song about a ship that did not sink. Bring me the ending and I may find the last verse.
+=> END
+
+~ tortuga_hub_bard_2
+TORTUGA BARD: The tavern sings the %s version of the Mourning Star.
+=> END
+
+~ tortuga_hub_bard_choice
+THE SHIP THAT DIDN'T SINK: The bard knows the storm and the broken line, but not whether the captain returned for the crew.
+- 1  SING THE TRUE WRECK [#slot=1] => END
+- 2  LET THE MYTH STAND [#slot=2] => END
+
+~ tortuga_hub_choose_rumor
+COLDWATER COVE: %s
+=> END
+
+~ tortuga_hub_choose_rumor_2
+THE MANSION SAPPHIRE: %s
+=> END
+
+~ tortuga_hub_choose_rumor_3
+QUINCE'S CONDITION: %s
+=> END
+
+~ tortuga_hub_play_card_round
+HIGH CARD: The dealer taps the table. ‘Come back with ten gold and the courage to lose it.’
+=> END
+
+~ tortuga_hub_play_card_round_2
+HIGH CARD: You draw %d. The house shows %d.\n\n%s
+- DEAL A HAND [#slot=1] => END
+- LEAVE THE TABLE [#slot=2] => END
+
+~ tortuga_hub_choose_recruit
+BOARD ERROR: The harbormaster has not posted the personal terms yet.
+=> END
+
+~ tortuga_hub_settle_crew_arrears
+PAYROLL SETTLED: Every outstanding wage is paid. The crew notices that your promises eventually become coin.
+=> END
+
+~ tortuga_hub_settle_crew_arrears_2
+PAYROLL OUTSTANDING: There is no payable arrears balance—or your purse cannot cover it in full.
+=> END

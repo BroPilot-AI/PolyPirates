@@ -5,6 +5,8 @@ extends Node
 
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
+const ChestLid := preload("res://src/campaign/ChestLid.gd")
+const LOFT_LID := preload("res://src/campaign/loft_lid.tres")
 const CHEST_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_Chest_01.tscn")
 const BED_SCENE := preload("res://Assets/models/props/loft_bed.tscn")
 const SolidWhenVisible := preload("res://Assets/models/solid_when_visible.gd")
@@ -29,6 +31,7 @@ var tortuga_keeper: StoryNPC
 var dialogue_panel: DialoguePanel
 var dialogue_open := false
 var dialogue_mode: StringName = &""
+var _lids: Dictionary[StringName, AnimationPlayer] = {}
 var _active_stash_key: StringName = &"safehouse_stash_gold"
 ## The purse as the open chest shows it.
 var _shown_purse := 0
@@ -146,23 +149,22 @@ func _rest_at(site: StringName) -> void:
 	GameState.story_state.set_flag(&"safehouse_last_rest_cycle", world.day_night.completed_cycles if is_instance_valid(world.day_night) else 0)
 	var drop := WantedHourCatalog.apply_rest(&"tortuga_loft" if site == &"tortuga" else &"port_royal_loft")
 	if site == &"tortuga":
-		_show("TORTUGA LOFT", "You sleep beside dice and salt. The posts creak like a ship that never sails.", "Health, breath, and stamina restored.  Heat -%d." % drop)
+		_show(VoyageDialogue.line(&"safehouse_rest_at"), "Health, breath, and stamina restored.  Heat -%d." % drop)
 	else:
-		_show("PORT ROYAL LOFT", "You sleep under dry sailcloth. Wounds close. Breath returns. The yard hammers below.", "Health, breath, and stamina restored.  Heat -%d." % drop)
+		_show(VoyageDialogue.line(&"safehouse_rest_at_2"), "Health, breath, and stamina restored.  Heat -%d." % drop)
 
 
 func _open_chest(stash_key: StringName) -> void:
+	if dialogue_mode != &"chest" or _active_stash_key != stash_key:
+		if dialogue_mode == &"chest":
+			ChestLid.move(_lids.get(_active_stash_key), false, 2.0)
+		ChestLid.move(_lids.get(stash_key), true, 2.0)
 	_active_stash_key = stash_key
 	_shown_purse = GameState.gold
 	var stash := int(GameState.story_state.get_flag(stash_key, 0))
 	dialogue_open = true
 	dialogue_mode = &"chest"
-	dialogue_panel.show_message(
-		"LOFT CHEST",
-		"A locked oak box under the bed. Deposit 50G to grow the stash, or withdraw everything if you need the coin.",
-		"Stash %dG  •  purse %dG" % [stash, GameState.gold],
-		["1  DEPOSIT 50G" if GameState.gold >= 50 else "1  50G NEEDED TO DEPOSIT", "2  WITHDRAW ALL" if stash > 0 else "2  NOTHING TO WITHDRAW", "3  LEAVE"]
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"safehouse_chest", {"choices": ["1  DEPOSIT 50G" if GameState.gold >= 50 else "1  50G NEEDED TO DEPOSIT", "2  WITHDRAW ALL" if stash > 0 else "2  NOTHING TO WITHDRAW", "3  LEAVE"]}), "Stash %dG  •  purse %dG" % [stash, GameState.gold])
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -171,7 +173,7 @@ func _open_notice_board(town: String) -> void:
 	var hub = world.get_node_or_null("TortugaHubDirector")
 	var contracts = hub.rotating_contracts if hub and hub.get("rotating_contracts") != null else null
 	if contracts == null:
-		_show(title, "The clerk has not posted the day's work yet.", "Come back when the ink is dry.")
+		_show(VoyageDialogue.render(&"safehouse_notice_board", {"speaker": title}), "Come back when the ink is dry.")
 		return
 	if contracts.get_active_id() != &"":
 		_open_active_posting(contracts, title, town == CARGO_TOWN and contracts.can_turn_in_shipping())
@@ -187,12 +189,7 @@ func _open_notice_board(town: String) -> void:
 		_posted.append(StringName(entry.id))
 	dialogue_mode = &"notices"
 	dialogue_open = true
-	dialogue_panel.show_message(
-		title,
-		"\n".join(body_lines) if not body_lines.is_empty() else "No postings.",
-		contracts.get_status_text(),
-		choices
-	)
+	dialogue_panel.present(VoyageDialogue.live(title, "\n".join(body_lines) if not body_lines.is_empty() else "No postings.", choices), contracts.get_status_text())
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -205,7 +202,7 @@ func _open_active_posting(contracts: RotatingContractSystem, title: String, can_
 		choices[index] = "%d  %s" % [index + 1, choices[index]]
 	dialogue_mode = &"delivery" if can_deliver else &"posting"
 	dialogue_open = true
-	dialogue_panel.show_message(title, contracts.get_active_text(), "Abandoning it forfeits the pay.", choices)
+	dialogue_panel.present(VoyageDialogue.live(title, contracts.get_active_text(), choices), "Abandoning it forfeits the pay.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -218,13 +215,13 @@ func _answer_active_posting(index: int) -> void:
 		return
 	if answer == 0:
 		if hub.rotating_contracts.try_turn_in_shipping():
-			_show("CONTRACT PAID", "Cargo accepted and the posting is struck.", "[Enter] Leave")
+			_show(VoyageDialogue.line(&"safehouse_answer_active_posting"), "[Enter] Leave")
 		else:
-			_show("CARGO SHORT", "The clerk counts again. Some of it is gone.", "[Enter] Leave")
+			_show(VoyageDialogue.line(&"safehouse_answer_active_posting_2"), "[Enter] Leave")
 		return
 	hub.rotating_contracts.abandon()
 	dialogue_mode = &""
-	_show("POSTING ABANDONED", "You tear your name off the board. Nobody pays for half a job.", "[Enter] Leave")
+	_show(VoyageDialogue.line(&"safehouse_answer_active_posting_3"), "[Enter] Leave")
 
 
 func _accept_notice(index: int) -> void:
@@ -237,18 +234,14 @@ func _accept_notice(index: int) -> void:
 		_close()
 		return
 	if contracts.accept(_posted[index]):
-		_show("POSTING ACCEPTED", String(contracts.get_active_entry().summary), "Tracked in the Captain's Log.")
+		_show(VoyageDialogue.render(&"safehouse_accept_notice", {"body": String(contracts.get_active_entry().summary)}), "Tracked in the Captain's Log.")
 	else:
-		_show("POSTING BLOCKED", "Finish or abandon the active posting before taking another.", contracts.get_status_text())
+		_show(VoyageDialogue.line(&"safehouse_accept_notice_2"), contracts.get_status_text())
 
 
 func _talk_caretaker() -> void:
 	GameState.story_state.set_flag(&"safehouse_port_royal", true)
-	_show(
-		"MRS. CROWLEY — LOFT KEEPER",
-		"Rooke said a captain who settles debts keeps a key. This loft is yours until the Crown burns the street. Rest, stash coin, leave the door unlatched for your crew.",
-		"The key is yours."
-	)
+	_show(VoyageDialogue.line(&"safehouse_talk_caretaker"), "The key is yours.")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -279,24 +272,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _deposit(amount: int) -> void:
 	if GameState.gold < amount:
-		_show("LOFT CHEST", "The box does not take promises. Bring coin.", "Need %dG." % amount)
+		_show(VoyageDialogue.line(&"safehouse_deposit"), "Need %dG." % amount)
 		return
 	GameState.gold -= amount
 	var stash := int(GameState.story_state.get_flag(_active_stash_key, 0)) + amount
 	GameState.story_state.set_flag(_active_stash_key, stash)
 	Events.gold_changed.emit(-amount)
-	_show("DEPOSITED", "The lock turns. %dG rests under the loft floor." % stash, "It will be there when you return.")
+	_show(VoyageDialogue.render(&"safehouse_deposit_2", {"values": stash}), "It will be there when you return.")
 
 
 func _withdraw_all() -> void:
 	var stash := int(GameState.story_state.get_flag(_active_stash_key, 0))
 	if stash <= 0:
-		_show("LOFT CHEST", "Empty boards. Nothing to lift.", "Deposit coin first.")
+		_show(VoyageDialogue.line(&"safehouse_withdraw_all"), "Deposit coin first.")
 		return
 	GameState.gold += stash
 	GameState.story_state.set_flag(_active_stash_key, 0)
 	Events.gold_changed.emit(stash)
-	_show("WITHDRAWN", "You take %dG back into the purse." % stash, "The box is empty.")
+	_show(VoyageDialogue.render(&"safehouse_withdraw_all_2", {"values": stash}), "The box is empty.")
 
 
 func _spawn_loft() -> void:
@@ -318,6 +311,7 @@ func _spawn_loft() -> void:
 	loft.add_child(chest)
 	chest.position = Vector3(2.2, 0.0, 0.8)
 	chest.scale = Vector3.ONE * 0.85
+	_lids[&"safehouse_stash_gold"] = ChestLid.attach(chest, LOFT_LID)
 	_add_prompt(chest, "LOFT CHEST\n[E] STASH")
 	caretaker = CharacterFactory.spawn(world, "MrsCrowley", "Character_Female_Wench_01", loft.global_position + Vector3(-2.0, 0.0, 1.5), "MRS. CROWLEY\n[E] TALK")
 	notice_board = SIGN_SCENE.instantiate() as Node3D
@@ -349,6 +343,7 @@ func _spawn_tortuga_loft() -> void:
 	tortuga_loft.add_child(tortuga_chest)
 	tortuga_chest.position = Vector3(1.8, 0.0, 0.6)
 	tortuga_chest.scale = Vector3.ONE * 0.8
+	_lids[&"safehouse_tortuga_stash"] = ChestLid.attach(tortuga_chest, LOFT_LID)
 	_add_prompt(tortuga_chest, "TORTUGA CHEST\n[E] STASH")
 	tortuga_keeper = CharacterFactory.spawn(
 		world, "DicehandLandlord", "Character_Pirate_Seaman_01",
@@ -376,11 +371,7 @@ func _add_canopy(parent: Node3D, scene: PackedScene) -> void:
 
 func _talk_tortuga_keeper() -> void:
 	GameState.story_state.set_flag(&"safehouse_tortuga", true)
-	_show(
-		"LANDLORD GRIN",
-		"The Ledger said a discreet captain earns a quiet berth. Dry canvas above, dry sheets below. Don't ask what the last tenant left under the bed.",
-		"The berth is yours."
-	)
+	_show(VoyageDialogue.line(&"safehouse_talk_tortuga_keeper"), "The berth is yours.")
 
 
 func _restore() -> void:
@@ -448,15 +439,17 @@ func _on_choice_selected(index: int) -> void:
 		_close()
 
 
-func _show(title: String, body: String, hint: String) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
 	# A message without answers: 1 must not deposit again.
 	dialogue_mode = &""
-	dialogue_panel.show_message(title, body, hint)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _close() -> void:
+	if dialogue_mode == &"chest":
+		ChestLid.move(_lids.get(_active_stash_key), false, 2.0)
 	dialogue_open = false
 	dialogue_mode = &""
 	dialogue_panel.close_panel()

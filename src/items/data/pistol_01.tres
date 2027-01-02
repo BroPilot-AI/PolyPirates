@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://bxmj74htm3b3e"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_71le6"]
+
+[resource]
+script = ExtResource("1_71le6")
+item_id = &"pistol_01"
+sort_order = 7
+item_type = &"weapon"
+stats = {
+"category": "ranged",
+"damage": 20,
+"name": "Flintlock Pistol",
+"range": 15.0,
+"reload_time": 2.0,
+"value": 100
+}

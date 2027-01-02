@@ -54,6 +54,12 @@ var is_defeated: bool = false
 var _attack_timer: float = 0.5
 var _attack_in_progress: bool = false
 var _attack_id := 0
+## The HUD reads the same physics clock that resolves this swing.
+var _windup: SceneTreeTimer
+var _victim: Node3D
+var _strike_axis := Vector3.ZERO
+const WARNING_GROUP := &"incoming_blades"
+const SWING_DOT := 0.35
 var _innocent_victim := false
 var _attack_alternator: bool = false
 var _stun_timer: float = 0.0
@@ -144,13 +150,16 @@ func apply_loadout(owner: StringName, variant_seed: int = 0) -> void:
 	_play(&"idle", 0.0)
 
 
-func apply_stun(seconds: float, _attacker: Node = null) -> void:
+func apply_stun(seconds: float, attacker: Node = null) -> void:
 	if is_defeated:
 		return
 	_stun_timer = maxf(_stun_timer, seconds)
 	_cancel_attack()
 	_stop_horizontal(0.016)
 	flash_hit()
+	if animation_player and attacker is Player and attacker.animation_controller.sword_equipped:
+		if preload("res://src/player/DeckActions.gd").stagger(animation_player, attacker, global_position):
+			return
 	if animation_player and animation_player.has_animation("pistol_hit"):
 		animation_player.play("pistol_hit", 0.05)
 
@@ -186,7 +195,7 @@ func _physics_process(delta: float) -> void:
 	var flat_target := Vector3(target.global_position.x, global_position.y, target.global_position.z)
 	var to_target := flat_target - global_position
 	to_target.y = 0.0
-	if is_inside_tree() and to_target.length_squared() > 0.01:
+	if not _attack_in_progress and is_inside_tree() and to_target.length_squared() > 0.01:
 		rotation.y = Basis.looking_at(to_target.normalized(), Vector3.UP).get_euler().y
 	var distance := global_position.distance_to(target.global_position)
 	_maybe_challenge_bark(distance)
@@ -338,6 +347,8 @@ func take_damage(amount: int, attacker: Node) -> void:
 	flash_hit()
 	var is_steady := shoot_range > 0.0 and _shot_timer < AIM_TIME
 	if not health.is_dead() and not is_steady and animation_player and animation_player.has_animation(FLINCH):
+		if _attack_in_progress:
+			_cancel_attack()
 		animation_player.play(FLINCH, 0.05)
 
 
@@ -362,28 +373,70 @@ func flash_hit() -> void:
 
 
 func _start_attack(target: Node3D) -> void:
-	if _attack_in_progress or is_defeated:
+	if _attack_in_progress or is_defeated or is_stunned():
 		return
 	_attack_in_progress = true
+	_victim = target
+	_strike_axis = (target.global_position - global_position).slide(Vector3.UP).normalized() if is_instance_valid(target) else Vector3.ZERO
+	if target is Player:
+		add_to_group(WARNING_GROUP)
 	var attack_id := _attack_id
 	_attack_timer = attack_cooldown
 	_attack_alternator = not _attack_alternator
 	var attack_name: StringName = &"sword_slash_inward" if _attack_alternator else &"sword_slash_outward"
 	if animation_player and animation_player.has_animation(attack_name):
+		# A chase scales the run cycle to the loadout. A slash has its own clock.
+		animation_player.speed_scale = 1.0
 		animation_player.play(attack_name, 0.07, 1.15)
 	Events.enemy_blade_swung.emit(global_position + Vector3.UP * 1.3)
-	await get_tree().create_timer(attack_hit_delay).timeout
+	_windup = get_tree().create_timer(attack_hit_delay, false, true)
+	await _windup.timeout
 	if attack_id != _attack_id:
 		return
-	if not is_defeated and is_instance_valid(target) and global_position.distance_to(target.global_position) <= attack_range + 0.45:
+	_clear_warning()
+	if not is_defeated and is_instance_valid(target) and covers_target(target):
 		_land_blow(target)
-	await get_tree().create_timer(0.32).timeout
+	await get_tree().create_timer(0.32, false, true).timeout
 	if attack_id == _attack_id:
 		_attack_in_progress = false
 
 
+func covers_target(target: Node3D) -> bool:
+	var offset := target.global_position - global_position
+	if offset.length_squared() > pow(attack_range + 0.45, 2):
+		return false
+	var flat := offset.slide(Vector3.UP)
+	if not flat.is_zero_approx() and not _strike_axis.is_zero_approx() and _strike_axis.dot(flat.normalized()) < SWING_DOT:
+		return false
+	return blade_path_open(self, target)
+
+
+## The weapon can clear a low rail, but solid scenery between chests stops a
+## cut from either side. Only check committed swings already inside the arc.
+static func blade_path_open(attacker: CollisionObject3D, target: Node3D) -> bool:
+	var chest := Vector3.UP * 1.05
+	var ray := PhysicsRayQueryParameters3D.create(attacker.global_position + chest,
+		target.global_position + chest, 1, [attacker.get_rid()])
+	var hit := attacker.get_world_3d().direct_space_state.intersect_ray(ray)
+	return hit.is_empty() or hit.collider == target
+
+
+func incoming_time(captain: Player) -> float:
+	if not _windup or not is_instance_valid(_victim) or _victim != captain:
+		return INF
+	return _windup.time_left
+
+
+func _clear_warning() -> void:
+	if is_in_group(WARNING_GROUP):
+		remove_from_group(WARNING_GROUP)
+	_windup = null
+	_victim = null
+
+
 ## Drops the swing in hand: what it was still waiting to do never happens.
 func _cancel_attack() -> void:
+	_clear_warning()
 	_attack_id += 1
 	_attack_in_progress = false
 
@@ -568,4 +621,3 @@ func _hide_broken_attachment_props(node: Node) -> void:
 		node.visible = false
 	for child in node.get_children():
 		_hide_broken_attachment_props(child)
-

@@ -260,6 +260,8 @@ func is_excluding_hull(hull: CollisionObject3D) -> bool:
 func _get_follow_anchor(player: Player) -> Vector3:
 	if _sailing_view and is_instance_valid(_sailing_hull):
 		return player.global_position + Basis(Vector3.UP, _sailing_hull.global_rotation.y) * _follow_offset
+	if player.animation_controller and player.animation_controller.activity == "deck/sit_drink":
+		return (player.get_node("Model") as Node3D).global_position + _follow_offset + Vector3.DOWN * 0.4
 	return player.global_position + player.step_lag + _follow_offset
 
 

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://do7ged7g672r3"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_h07lf"]
+
+[resource]
+script = ExtResource("1_h07lf")
+item_id = &"gold_coins"
+sort_order = 36
+item_type = &"treasure"
+stats = {
+"name": "Gold Coins",
+"value": 100
+}

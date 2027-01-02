@@ -5,7 +5,7 @@ extends Node
 ## progress and rewards; this node owns the branch giver, dialogue and choices.
 
 const QUEST_ID: StringName = &"the_kings_seal"
-const QUEST_DATA := preload("res://src/quests/data/the_kings_seal.tres")
+static var QUEST_DATA := QuestManager.authored(&"the_kings_seal")
 const STORY_NPC_SCENE := preload("res://src/story/StoryNPC.tscn")
 const BRASK_CHARACTER := "Character_Pirate_First_Mate_01"
 const BRASK_MESH_PATH := "res://Assets/PolygonPirates/Models/Characters/extracted/Character_Pirate_First_Mate_01.mesh"
@@ -150,13 +150,8 @@ func _open_offer() -> void:
 	dialogue_mode = &"offer"
 	dialogue_open = true
 	var navy := get_branch_giver_id() == &"ironsides"
-	var title := "SGT. ‘IRONSIDES’ VANE" if navy else "QUARTERMASTER BRASK"
-	var message := (
-		"Command ran your description past the muster rolls. Found something. I don't like what it means for my sister, so I'm bringing it to you before I bring it to them."
-		if navy
-		else "Boys lifted this dispatch pouch off a cutter last week. Means nothing to them. Means something to you—your name's half-burned into the cover."
-	)
-	dialogue_panel.show_message(title, message, "[Enter] Examine the Crown Navy commission")
+	var entry := VoyageDialogue.line(&"seal_ironsides" if navy else &"seal_brask")
+	dialogue_panel.present(entry, "[Enter] Examine the Crown Navy commission")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -169,12 +164,7 @@ func _accept_quest() -> void:
 func _open_choice() -> void:
 	dialogue_mode = &"choice"
 	dialogue_open = true
-	dialogue_panel.show_message(
-		"MEMORY FRAGMENT III — A NAVY CONTRADICTION",
-		"HMS Providence. A Crown commission under Governor-General Adair Voss. The coat and quarterdeck surface in daylight—your own voice reciting orders before it ever swore the black-sail oath.",
-		"Choose what survives of the commission.",
-		["1  SURRENDER IT", "2  BURN IT", "3  SHOW MARA"]
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"kings_seal_choice"), "Choose what survives of the commission.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -207,11 +197,7 @@ func _resolve_commission_choice(choice_index: int) -> void:
 func _open_mara_review() -> void:
 	dialogue_mode = &"mara_review"
 	dialogue_open = true
-	dialogue_panel.show_message(
-		"MARA VANE",
-		"A Navy officer who fell in with pirates, or a pirate who once wore the King's coat and never told a soul. Either one explains why you move like you were trained to lead, not just survive.",
-		"[Enter] Trust Mara with the commission"
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"kings_seal_mara_review"), "[Enter] Trust Mara with the commission")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

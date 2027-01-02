@@ -37,14 +37,6 @@ const FIRST_LANDFALL := "skull_cove"
 const DEATH_FOCUS_DELAY := 0.8
 ## Steps he can take from where he began a talk before he has left it.
 const TALK_REACH := 4.0
-const PRIZE_ANSWERS := [
-	["1  OFFER QUARTER — spare the captain, take the helm (+Honor; may return as rival)", &"quarter"],
-	["2  DRAW CUTLASS — defeat the captain and seize the ship", &"duel"],
-	["3  DEMAND RANSOM — take ship and chest; captain walks free as a rival", &"ransom"],
-	["4  PRESS INTO SERVICE — force the captain under your flag (no personal rival)", &"press"],
-	["5  WALK THE PLANK — heavy evil; heat if witnessed; sharks may attend", &"plank"],
-]
-
 const FISHING_PROFILES: Dictionary = {
 	&"harbor": [
 		{"id": "blue_tang", "weight": 5.0},
@@ -201,29 +193,41 @@ var _autosave_menu: AutosaveMenu
 var _ship_lost: bool = false
 
 
-func get_open_dialogue_directors() -> Array[String]:
-	var open_directors: Array[String] = []
-	for node_name in [
-		"StoryDirector", "CampaignDirector", "MentorDirector", "MemoryQuestDirector",
-		"KingsSealDirector", "LedgerLostDirector", "FactionQuestDirector",
-		"FactionWorkDirector", "SideStoryDirector", "LongVisionDirector", "FactionChainDirector", "FactionTerritoryDirector",
-		"FactionLeaderDirector", "CrewRecruitmentDirector", "ResidentQuestDirector",
-		"ColdwaterCurseDirector", "FinalStoryDirector", "TortugaHubDirector",
-		"CrewDutySystem", "SafehouseDirector", "AppearanceShopDirector", "MinorSiteDirector", "SeaEncounterDirector",
-		"DeckDiceDirector", "FortCaptureDirector", "EarnedMarksDirector", "WantedPosterDirector", "PirateHunterDirector",
-		"PirateHavenDirector", "MythDirector", "SandboxToysDirector", "JusticeDirector",
-		"LandEncounterDirector", "CoastalQuestDirector",
-	]:
-		var director := get_node_or_null(node_name)
-		if director and bool(director.get("dialogue_open")):
-			var mode = director.get("dialogue_mode")
-			open_directors.append("%s:%s" % [node_name, mode if mode != null else "open"])
-	return open_directors
+## Track direct owners once. Shops and optional encounters can join or
+## leave a running world without a second hard-coded list of directors.
+var _talkers: Array[Node] = []
 
 
 func _init() -> void:
 	voyage_chart = VoyageChart.new()
 	add_child(voyage_chart)
+	child_entered_tree.connect(_track_talker)
+	child_exiting_tree.connect(_forget_talker)
+
+
+func _track_talker(child: Node) -> void:
+	if child.get("dialogue_open") is bool:
+		_talkers.append(child)
+
+
+func _forget_talker(child: Node) -> void:
+	_talkers.erase(child)
+
+
+func talking() -> bool:
+	for director in _talkers:
+		if director.get("dialogue_open"):
+			return true
+	return false
+
+
+func get_open_dialogue_directors() -> Array[String]:
+	var open: Array[String] = []
+	for director in _talkers:
+		if director.get("dialogue_open"):
+			var mode = director.get("dialogue_mode")
+			open.append("%s:%s" % [director.name, mode if mode != null else "open"])
+	return open
 
 
 func _ready() -> void:
@@ -1397,7 +1401,7 @@ func _leave_talk() -> void:
 	var escape := InputEventKey.new()
 	escape.keycode = KEY_ESCAPE
 	escape.pressed = true
-	for talker in get_children():
+	for talker in _talkers:
 		# A page inside the yard goes back to the yard first.
 		for page in 3:
 			if talker.get("dialogue_open") == true:
@@ -1444,14 +1448,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if prize_confrontation_open and event is InputEventKey and event.is_pressed() and not event.is_echo():
 		var choice: int = (event.keycode if event.keycode != 0 else event.physical_keycode) - KEY_1
-		if choice >= 0 and choice < PRIZE_ANSWERS.size():
-			_answer_prize(PRIZE_ANSWERS[choice][1])
+		if choice >= 0 and choice < VoyageDialogue.line(&"prize_captain").responses.size():
+			_answer_prize(VoyageDialogue.action(&"prize_captain", choice))
 			get_viewport().set_input_as_handled()
 		return
-	if is_instance_valid(player) and player.is_reading():
+	var selling := InputBindings.pressed_once(event, &"sell_catch")
+	if not selling and not InputBindings.pressed_once(event, &"interact"):
 		return
-	if InputBindings.pressed_once(event, &"sell_catch"):
-		if WorldMapUI.someone_talks(player):
+	var owner_mode := voyage_chart.sync(self)
+	if owner_mode in [&"Prize", &"Pause", &"Reading", &"Down"]:
+		return
+	if selling:
+		if owner_mode == &"Dialogue":
 			return
 		var selling_spot := get_nearby_fishing_activity()
 		if selling_spot and selling_spot.try_sell_catches():
@@ -1460,10 +1468,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			last_interaction_handler = &"deck_dice"
 			get_viewport().set_input_as_handled()
 		return
-	if not InputBindings.pressed_once(event, &"interact"):
-		return
 	# One talk at a time. A talk with Mara ends here when the captain has walked off.
-	if WorldMapUI.someone_talks(player) and not (story_director and story_director.dialogue_open and not story_director.try_interact()):
+	if owner_mode == &"Dialogue" and not (story_director and story_director.dialogue_open and not story_director.try_interact()):
 		return
 	_note_talk_spot.call_deferred()
 	# A line in the water, a catch or an offer on show has the key before anyone near the pier.
@@ -1808,8 +1814,12 @@ func begin_prize_confrontation(prize) -> bool:
 		return true
 	pending_prize = prize
 	prize_confrontation_open = true
-	prize_title.text = "%s — %s" % [prize.ship_name.to_upper(), prize.captain_name.to_upper()]
-	prize_body.text = prize.history
+	var entry := VoyageDialogue.render(&"prize_captain", {
+		"speaker": "%s — %s" % [prize.ship_name.to_upper(), prize.captain_name.to_upper()],
+		"body": prize.history,
+	})
+	prize_title.text = entry.character
+	prize_body.text = entry.text
 	prize_panel.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if InputBindings.using_pad:
@@ -2067,8 +2077,8 @@ func _build_prize_confrontation_ui() -> void:
 	prize_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prize_body.add_theme_font_size_override("font_size", 18)
 	box.add_child(prize_body)
-	for answer: Array in PRIZE_ANSWERS:
-		_add_prize_button(box, answer[0], _answer_prize.bind(answer[1]))
+	for answer: DialogueResponse in VoyageDialogue.line(&"prize_captain").responses:
+		_add_prize_button(box, answer.text, _answer_prize.bind(StringName(answer.tags[0])))
 	_add_prize_button(box, "LEAVE HER  [Esc]", _close_prize_confrontation)
 
 
@@ -2543,9 +2553,11 @@ func _clear_death_screen_for_menus() -> void:
 
 ## A talk he fell in waits out of sight behind the death screen.
 func _show_open_talks(shown: bool) -> void:
-	for talker in get_open_dialogue_directors():
+	for talker in _talkers:
+		if not talker.get("dialogue_open"):
+			continue
 		for part in ["dialogue_panel", "dialogue_layer", "dialog", "panel"]:
-			var panel = get_node(talker).get(part)
+			var panel = talker.get(part)
 			if panel:
 				panel.visible = shown
 

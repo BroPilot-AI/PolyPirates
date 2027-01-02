@@ -240,7 +240,7 @@ func _start(id: StringName, island: Island, context: Dictionary) -> bool:
 func _start_warning(context: Dictionary) -> bool:
 	GameState.story_state.set_flag(&"tib_owes_you", false)
 	_mark_day(&"back_alley_toll", context.island_id, watch.day_number())
-	_say("Tib Larkin", "Not down there, Captain. Three men, three knives. That's us even.")
+	_say("Tib Larkin", VoyageDialogue.line(&"land_tib_warning").text)
 	_cooldown = _rng.randf_range(COOLDOWN.x, COOLDOWN.y)
 	return true
 
@@ -433,8 +433,9 @@ func _open_scene(scene: StringName) -> void:
 	var labels: Array[String] = []
 	for index in _choices.size():
 		labels.append("%d. %s" % [index + 1, _choices[index].label])
-	dialogue_panel.show_message(_speaker().to_upper(), Catalog.scene_body(_id, scene, _context),
-			"[1-%d] Choose  •  [Esc] %s" % [labels.size(), _leave_text(scene)], labels)
+	dialogue_panel.present(VoyageDialogue.render(Catalog.ENCOUNTERS[_id].scenes[scene].cue, {
+		"speaker": _speaker().to_upper(), "body": Catalog.scene_body(_id, scene, _context), "choices": labels,
+	}), "[1-%d] Choose  •  [Esc] %s" % [labels.size(), _leave_text(scene)])
 
 
 func _leave_text(scene: StringName) -> String:
@@ -554,7 +555,7 @@ func _on_struck(body: StreetCutlassPirate) -> void:
 		elif phase == Phase.RUN:
 			_catch_thief()
 	elif _is_own_crew(_id, _context):
-		_say(_speaker(), Catalog.ENCOUNTERS[_id].struck_own)
+		_say(_speaker(), VoyageDialogue.line(Catalog.ENCOUNTERS[_id].struck_own).text)
 		_finish()
 	else:
 		_start_fight(Catalog.fight_cost(_id, _context))

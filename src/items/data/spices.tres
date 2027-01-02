@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://bksabl6spxs57"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_i05rr"]
+
+[resource]
+script = ExtResource("1_i05rr")
+item_id = &"spices"
+sort_order = 15
+item_type = &"trade"
+stats = {
+"base_price": 25,
+"category": "luxury",
+"name": "Spices"
+}

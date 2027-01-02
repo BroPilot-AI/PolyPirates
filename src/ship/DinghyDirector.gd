@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(dinghy_body):
 			dinghy_body.global_position.y = 0.15 + Ocean.surface_at(dinghy_body, dinghy_body.global_position)
 		return
-	var reading: bool = is_instance_valid(world.player) and world.player.is_reading()
+	var reading := world.voyage_chart.sync(world) != &"Tender"
 	var throttle := 0.0 if reading else Input.get_axis("move_back", "move_forward")
 	var steer := 0.0 if reading else Input.get_axis("move_right", "move_left")
 	var can_pull := row_stamina > 1.0

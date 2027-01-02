@@ -2,6 +2,7 @@ extends RefCounted
 ## Geometry for open-water interactions. All coordinates passed to group are
 ## world points, while timbers, tackle and cloth are local to their group.
 
+const NET_DROP := preload("res://src/world/net_sink.tres")
 const OAK := Color("563924")
 const TAR := Color("30262a")
 const BRASS := Color("efac42")
@@ -65,6 +66,9 @@ static func plank(parent: Node3D, at: Vector3, size: Vector3, color: Color, glow
 	shape.size = size
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
+	if color == BRASS:
+		material.metallic = 0.86
+		material.roughness = 0.28
 	if glow:
 		material.emission_enabled = true
 		material.emission = color
@@ -92,7 +96,24 @@ static func wreck(parent: Node, case_at: Vector3) -> Node3D:
 		plank(ribs, Vector3(i * 0.64 - 0.85, -0.28, -3), Vector3(0.6, 0.18, 8.0 - absf(i-1.5)), OAK)
 	var chest := group(ribs, "BrassCase", case_at)
 	model(chest, STRONGBOX, Vector3.UP * 0.12)
-	plank(chest, Vector3(0, 0.37, 0.32), Vector3(0.12, 0.14, 0.04), BRASS, true)
+	# Brass studs and a sheltered sea-glass lens give the case a readable
+	# silhouette after dark. Keep one short-range light with no shadows.
+	plank(chest, Vector3(0, 0.37, 0.32), Vector3(0.18, 0.19, 0.05), BRASS)
+	var lens := plank(chest, Vector3(0, 0.37, 0.355), Vector3(0.095, 0.105, 0.03), Color("6be6d7"), true)
+	var glass := lens.mesh.material as StandardMaterial3D
+	glass.roughness = 0.12
+	glass.clearcoat_enabled = true
+	glass.clearcoat = 0.9
+	var beacon := OmniLight3D.new()
+	beacon.name = "CaseLantern"
+	beacon.position = Vector3(0.0, 0.6, 0.54)
+	beacon.light_color = Color("72eddb")
+	beacon.light_energy = 0.72
+	beacon.omni_range = 2.6
+	beacon.distance_fade_enabled = true
+	beacon.distance_fade_begin = 12
+	beacon.distance_fade_length = 5
+	chest.add_child(beacon)
 	return chest
 
 
@@ -144,8 +165,23 @@ static func net(parent: Node, at: Vector3, index: int) -> Node3D:
 	dressing(parent, ROCK, at + Vector3(0, -4.0, 0), Vector3(9, 5.6, 12))
 	# From the top beam up to the floats.
 	plank(root, Vector3.UP * (depth + 1.5) * 0.5, Vector3(0.05, depth - 1.5, 0.05), ROPE)
-	model(root, NET, Vector3.DOWN * 1.41, PI / 2)
+	model(root, NET, Vector3.DOWN * 1.41, PI / 2).name = "WeightedNet"
 	return root
+
+
+## The quest marker and the usable object vanish immediately. Only the
+## released mesh falls away. Loading a saved cut never replays the drop.
+static func release_net(root: Node3D) -> void:
+	var mesh := root.get_node_or_null("WeightedNet") as Node3D
+	if not mesh:
+		return
+	mesh.reparent(root.get_parent(), true)
+	var origin := mesh.position
+	var fall := mesh.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	fall.tween_method(func(t: float) -> void:
+		mesh.position = origin + Vector3.DOWN * NET_DROP.sample(t)
+	, 0.0, 1.0, 1.0)
+	fall.tween_callback(mesh.queue_free)
 
 
 static func school(parent: Node, at: Vector3, index: int) -> AmbientFishSchool:

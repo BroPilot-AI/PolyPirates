@@ -37,7 +37,9 @@ const MAX_SINK := 0.02
 const MAX_RIM_SINK := 0.035
 const SOLE_RIM := 0.015
 ## A swinging foot starts to rise this long before it reaches the step.
-const LOOK_AHEAD := 0.13
+# About a tenth of a metre at a town walk. A longer lead lifted the
+# trailing boot before the front foot had reached the next tread.
+const LOOK_AHEAD := 0.085
 const MIN_ADJUST := 0.015
 ## The ankle and ball are about 10 cm apart. A sharper break is a step.
 const MAX_GRADE := 0.7

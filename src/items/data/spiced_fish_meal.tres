@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://dqpoim12wci16"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_fcluv"]
+
+[resource]
+script = ExtResource("1_fcluv")
+item_id = &"spiced_fish_meal"
+sort_order = 60
+item_type = &"consumable"
+stats = {
+"buff": "sure_footed",
+"heal": 30,
+"name": "Spiced Dockside Fish",
+"value": 28
+}

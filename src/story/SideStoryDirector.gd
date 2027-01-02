@@ -5,9 +5,9 @@ extends Node
 
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
-const LETTER_DATA := preload("res://src/quests/data/ironsides_letter.tres")
-const MEDICINE_DATA := preload("res://src/quests/data/ledger_medicine_echo.tres")
-const NETS_DATA := preload("res://src/quests/data/nursery_reef_nets.tres")
+static var LETTER_DATA := QuestManager.authored(&"ironsides_letter")
+static var MEDICINE_DATA := QuestManager.authored(&"ledger_medicine_echo")
+static var NETS_DATA := QuestManager.authored(&"nursery_reef_nets")
 const MEDICINE_SCENE := preload("res://Assets/models/props/medicine_parcel.tscn")
 const NET_SCENE := preload("res://Assets/models/props/staked_net.tscn")
 const INTERACT_RANGE := 5.0
@@ -244,30 +244,17 @@ func _accept_or_close() -> void:
 
 func _open_letter_offer() -> void:
 	dialogue_mode = &"letter_offer"
-	_show(
-		"SGT. \"IRONSIDES\" VANE",
-		"This is not for the Crown. Seal it yourself if you must. My sister and I have not shared a table in years. Leave this in Mara's hands. Do not put my name on it unless she forces the truth out of you.",
-		"[Enter] Accept A LETTER WITHOUT A NAME"
-	)
+	_show(VoyageDialogue.line(&"side_story_letter_offer"), "[Enter] Accept A LETTER WITHOUT A NAME")
 
 
 func _open_mara_delivery() -> void:
 	dialogue_mode = &"mara_delivery"
-	_show(
-		"MARA VANE",
-		"A sealed letter with no mark. That is either a threat or a coward. Give it here.\n\n…Ink I know. Hand I know. He still writes like a man who expects orders to be obeyed.",
-		"[Enter] Let her finish reading"
-	)
+	_show(VoyageDialogue.line(&"side_story_mara_delivery"), "[Enter] Let her finish reading")
 
 
 func _open_letter_reveal() -> void:
 	dialogue_mode = &"letter_reveal"
-	_show(
-		"MARA VANE",
-		"Did he send you, or am I meant to pretend the sea delivered this?",
-		"He asked you to keep his name out of it.",
-		["1  NAME IRONSIDES AS THE SENDER", "2  KEEP HIS SECRET"]
-	)
+	_show(VoyageDialogue.line(&"side_story_letter_reveal"), "He asked you to keep his name out of it.")
 
 
 func _resolve_letter_reveal(name_sender: bool) -> void:
@@ -283,29 +270,17 @@ func _resolve_letter_reveal(name_sender: bool) -> void:
 		Events.morality_changed.emit(GameState.story_state.morality, GameState.story_state.get_morality_tier(), "kept_ironsides_secret")
 	GameState.story_state.set_flag(&"ironsides_letter_carrying", false)
 	quest_manager.progress_objective(String(LETTER_ID), "choice", "letter_reveal_choice")
-	_show_message(
-		"LETTER DELIVERED",
-		"Mara folds the paper twice. \"Tell him—no. He already knows I know.\"" if name_sender else "Mara folds the paper twice. \"You will not say. Then you did one decent thing for someone who is not you.\""
-	)
+	_show_message(VoyageDialogue.line(&"side_story_resolve_letter_reveal_yes" if name_sender else &"side_story_resolve_letter_reveal_no"))
 
 
 func _open_medicine_offer() -> void:
 	dialogue_mode = &"medicine_offer"
-	_show(
-		"THE LEDGER",
-		"Fever is walking Port Royal's docks. This crate will cool it—or buy three times its weight in private coin. Same medicine you once chose over at a wreck. I am curious whether the sea taught you anything.",
-		"[Enter] Accept SAME CHEST, HIGHER STAKES"
-	)
+	_show(VoyageDialogue.line(&"side_story_medicine_offer"), "[Enter] Accept SAME CHEST, HIGHER STAKES")
 
 
 func _open_medicine_choice() -> void:
 	dialogue_mode = &"medicine_choice"
-	_show(
-		"PORT ROYAL — DOCKWORKERS' FEVER WARD",
-		"Dockworkers wait with rags and empty cups. A quiet buyer waits two doors down with a heavy purse.",
-		"You chose who got the medicine once before, at the wreck.",
-		["1  GIVE THE MEDICINE TO THE DOCKWORKERS", "2  SELL IT FOR PROFIT"]
-	)
+	_show(VoyageDialogue.line(&"side_story_medicine_choice"), "You chose who got the medicine once before, at the wreck.")
 
 
 func _resolve_medicine(to_workers: bool) -> void:
@@ -326,16 +301,12 @@ func _resolve_medicine(to_workers: bool) -> void:
 		GameState.gold += 280
 		Events.gold_changed.emit(280)
 	quest_manager.progress_objective(String(MEDICINE_ID), "choice", "medicine_echo_choice")
-	_show_message("THE CHEST IS GONE", "The Ledger will hear which way the chest went. Some cargo never leaves a mark on the ledger—only on the captain.")
+	_show_message(VoyageDialogue.line(&"side_story_resolve_medicine"))
 
 
 func _open_nets_offer() -> void:
 	dialogue_mode = &"nets_offer"
-	_show(
-		"MATRIARCH ILO TANOA",
-		"Three nets are staked on the shore southeast of here. Cut them on foot. Leave the poacher breathing. The young fish need a clear path from the beach to the outer reef.",
-		"[Enter] Accept LEAVE THE SMALL ONES"
-	)
+	_show(VoyageDialogue.line(&"side_story_nets_offer"), "[Enter] Accept LEAVE THE SMALL ONES")
 
 
 func _complete_nets() -> void:
@@ -344,7 +315,7 @@ func _complete_nets() -> void:
 		return
 	GameState.story_state.adjust_morality(10, "nursery_nets_spared_poacher")
 	Events.morality_changed.emit(GameState.story_state.morality, GameState.story_state.get_morality_tier(), "nursery_nets_spared_poacher")
-	_show_message("NURSERY CLEARED", "Ilo nods once. \"The small fish will fill the larger nets later. You understood the order of things.\"")
+	_show_message(VoyageDialogue.line(&"side_story_complete_nets"))
 
 
 func _can_offer_letter() -> bool:
@@ -500,15 +471,15 @@ func _build_dialogue() -> void:
 	add_child(dialogue_panel)
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _show_message(title: String, body: String) -> void:
+func _show_message(entry: DialogueLine) -> void:
 	dialogue_mode = &"message"
-	_show(title, body, "[Enter] Close")
+	_show(entry, "[Enter] Close")
 
 
 func _close_dialogue() -> void:

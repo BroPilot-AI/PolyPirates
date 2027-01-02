@@ -15,6 +15,7 @@ var world: Node
 var shipyard: Node3D
 var side_quest_enemy: Node
 var dialogue_open := false
+var _current_line: DialogueLine
 var dialogue_mode: StringName = &""
 var dialogue_layer: CanvasLayer
 var panel: PanelContainer
@@ -46,14 +47,8 @@ func _register_early_quest_resources() -> void:
 	var quest_manager := world.get_node_or_null("QuestManager") as QuestManager
 	if quest_manager == null:
 		return
-	for path in [
-		"res://src/quests/data/wreckage_and_whispers.tres",
-		"res://src/quests/data/letters_of_marque.tres",
-		"res://src/quests/data/shipwrights_debt.tres",
-	]:
-		var data := load(path) as QuestData
-		if data:
-			quest_manager.register_quest(data)
+	for id in [&"wreckage_and_whispers", &"letters_of_marque", &"shipwrights_debt"]:
+		quest_manager.get_quest_data(id)
 
 
 func _process(_delta: float) -> void:
@@ -170,9 +165,9 @@ func interact_with_shipwright() -> bool:
 			if GameState.campaign_state.shipyard_unlocked:
 				_open_shop()
 			elif not GameState.campaign_state.is_quest_active(SIDE_QUEST):
-				_open_message("MASTER SHIPWRIGHT ELIZA ROOKE", "I build for captains with a patron. Speak to Mara Vane first.")
+				_open_message(VoyageDialogue.line(&"campaign_interact_with_shipwright"))
 			else:
-				_open_message("MASTER SHIPWRIGHT ELIZA ROOKE", "No favors, no berth. Settle my stolen-hardwood problem first.")
+				_open_message(VoyageDialogue.line(&"campaign_interact_with_shipwright_2"))
 	return true
 
 
@@ -333,27 +328,27 @@ func _purchase_shop_slot(slot_index: int) -> void:
 
 
 func _open_patron_choice() -> void:
-	_open_dialogue(&"patron", "MARA VANE", "Two powers want the survivor of the black-sail wreck. A Crown letter grants legal prey and Navy favor. The Free Captains offer no law but their own—and they remember your old flag.", "[1] Sign with the CROWN NAVY   •   [2] Join the FREE CAPTAINS")
+	_open_dialogue(&"patron", VoyageDialogue.line(&"campaign_patron_choice"), "[1] Sign with the CROWN NAVY   •   [2] Join the FREE CAPTAINS")
 
 
 func _open_shipwright_intro() -> void:
-	_open_dialogue(&"shipwright_intro", "MASTER SHIPWRIGHT ELIZA ROOKE", "Raiders stole my seasoned hardwood before dawn. Bring it back and I will open this yard to your ship. Your patron does not matter here; your word does.", "[Enter] Accept SHIPWRIGHT'S DEBT")
+	_open_dialogue(&"shipwright_intro", VoyageDialogue.line(&"campaign_shipwright_intro"), "[Enter] Accept SHIPWRIGHT'S DEBT")
 
 
 func _open_shipwright_resolution() -> void:
-	_open_dialogue(&"shipwright_resolution", "MASTER SHIPWRIGHT ELIZA ROOKE", "The hardwood is yours to return—or fence. I can work with either sort of captain, but the Merchant Compact keeps its ledgers.", "[1] Return it: +45 Merchants, 400g   •   [2] Fence it: -10 Morality, +20 Pirates, -15 Merchants, 600g")
+	_open_dialogue(&"shipwright_resolution", VoyageDialogue.line(&"campaign_shipwright_resolution"), "[1] Return it: +45 Merchants, 400g   •   [2] Fence it: -10 Morality, +20 Pirates, -15 Merchants, 600g")
 
 
 func _open_shop() -> void:
-	_open_dialogue(&"shop", "ROOKE'S MODULAR SHIPYARD", shipyard.get_shop_text(), "Purchase a module; it appears on your ship immediately.")
+	_open_dialogue(&"shop", VoyageDialogue.render(&"campaign_shop", {"body": shipyard.get_shop_text()}), "Purchase a module; it appears on your ship immediately.")
 
 
 func _open_fleet_anchorage() -> void:
-	_open_dialogue(&"fleet", "ROOKE'S FLEET ANCHORAGE", shipyard.get_fleet_text(), "Choose an owned vessel with its number. Your other ships remain stored here.")
+	_open_dialogue(&"fleet", VoyageDialogue.render(&"campaign_fleet_anchorage", {"body": shipyard.get_fleet_text()}), "Choose an owned vessel with its number. Your other ships remain stored here.")
 
 
-func _open_message(title: String, message: String) -> void:
-	_open_dialogue(&"message", title, message, "[Enter] Close")
+func _open_message(entry: DialogueLine) -> void:
+	_open_dialogue(&"message", entry, "[Enter] Close")
 
 
 ## Wages fall due while he reads.
@@ -362,11 +357,12 @@ func _on_gold_changed(_amount: int) -> void:
 		body.text = shipyard.get_shop_text()
 
 
-func _open_dialogue(mode: StringName, title: String, message: String, help: String) -> void:
+func _open_dialogue(mode: StringName, entry: DialogueLine, help: String) -> void:
 	dialogue_mode = mode
 	dialogue_open = true
-	speaker.text = title
-	body.text = message
+	speaker.text = entry.character
+	body.text = entry.text
+	_current_line = entry
 	hint.text = help
 	if name_input:
 		name_input.visible = false
@@ -442,12 +438,11 @@ func _build_dialogue() -> void:
 ## One button per shortcut in _unhandled_input, for players who use the mouse.
 func _get_choices() -> Array:
 	match dialogue_mode:
-		&"patron":
-			return [["SIGN WITH THE NAVY", KEY_1], ["JOIN THE FREE CAPTAINS", KEY_2]]
-		&"shipwright_intro":
-			return [["ACCEPT", KEY_ENTER]]
-		&"shipwright_resolution":
-			return [["RETURN IT", KEY_1], ["FENCE IT", KEY_2]]
+		&"patron", &"shipwright_intro", &"shipwright_resolution":
+			var replies := []
+			for i in _current_line.responses.size():
+				replies.append([_current_line.responses[i].text, KEY_ENTER if dialogue_mode == &"shipwright_intro" else KEY_1 + i])
+			return replies
 		&"shop":
 			var buttons := []
 			for index in shipyard.get_current_shop_stock().size():

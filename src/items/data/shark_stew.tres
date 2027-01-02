@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://ch6bh47h6nuhv"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_d4jvq"]
+
+[resource]
+script = ExtResource("1_d4jvq")
+item_id = &"shark_stew"
+sort_order = 61
+item_type = &"consumable"
+stats = {
+"buff": "deep_breath",
+"heal": 45,
+"name": "Coop's Shark Stew",
+"value": 42
+}

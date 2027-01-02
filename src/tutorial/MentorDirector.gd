@@ -168,8 +168,9 @@ func _show_page() -> void:
 		_close_dialogue()
 		return
 	var page: Dictionary = pages[page_index]
-	speaker.text = String(page.get("speaker", ""))
-	body.text = String(page.get("body", ""))
+	var entry := VoyageDialogue.render(page.cue, page)
+	speaker.text = entry.character
+	body.text = entry.text
 	hint.text = String(page.get("hint", ""))
 
 
@@ -184,13 +185,11 @@ func _cartographer_waiting_pages() -> Array:
 	if active_map != &"":
 		var active_name: String = world.treasure_director.get_map_display_name(active_map)
 		return [{
-			"speaker": "CARTOGRAPHER CELESTE MARROW",
-			"body": "One chart at a time, captain. The ink on %s will not find its own way home." % active_name,
+			"cue": &"marrow_active", "values": active_name,
 			"hint": "[Enter] Return to the active treasure hunt",
 		}]
 	return [{
-		"speaker": "CARTOGRAPHER CELESTE MARROW",
-		"body": "You have solved every chart I am ready to trust you with. Listen in Tortuga if you want another lead; sailors lose secrets as quickly as coin.",
+		"cue": &"marrow_done",
 		"hint": "[Enter] The next treasure hook belongs to the tavern rumor board",
 	}]
 

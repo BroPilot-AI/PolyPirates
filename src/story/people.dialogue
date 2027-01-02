@@ -1,0 +1,273 @@
+~ seal_ironsides
+SGT. ‘IRONSIDES’ VANE: Command ran your description past the muster rolls. Found something. I don't like what it means for my sister, so I'm bringing it to you before I bring it to them.
+=> END
+
+~ seal_brask
+QUARTERMASTER BRASK: Boys lifted this dispatch pouch off a cutter last week. Means nothing to them. Means something to you—your name's half-burned into the cover.
+=> END
+
+~ storm_rescue
+SQUALL RESCUE: You haul them clear through the black water. Storm work pays double, and more.
+=> END
+
+~ tow_rescue
+CREW RESCUED: You tow survivors clear and share repair stores. The harbor will hear of it.
+=> END
+
+~ lesson_move
+BOSUN GULLIVER PIKE: Fresh boots, are ye? WASD gets you walking, and holding Shift breaks that into a proper sprint.
+=> END
+
+~ lesson_move_2
+BOSUN GULLIVER PIKE: Space puts a jump in your step, and mind the E key — that's how you talk to folk like me, or open whatever you're standing near.
+=> END
+
+~ lesson_combat
+SGT. "IRONSIDES" VANE: Press Q and you'll cycle through cutlass, pistol, and bare knuckles. Left-click puts a ball downrange, right-click swings steel or pistol-whips. With the cutlass out, hold left-click to block a blade in front of you. It costs wind, and it won't stop a bullet.
+=> END
+
+~ lesson_combat_2
+SGT. "IRONSIDES" VANE: R reloads your pistol when it runs dry. Raise your block just as a blow lands and you'll parry it. He staggers, and you cut. Now put some steel into that dummy — teach it some manners.
+=> END
+
+~ lesson_fishing
+"OLD SALT" FINN: Mara sent you, did she? Then I owe you a lesson. E casts your line off this Tortuga dock. Wait for the splash, then press E again quick to set the hook.
+=> END
+
+~ lesson_fishing_2
+"OLD SALT" FINN: Once you've a catch in your bag, F sells it right here for gold. Go on, give it a try.
+=> END
+
+~ lesson_swimming
+DIVER "PEARL" NERISSA: Wade in past the shallows and you'll start swimming automatic. WASD strokes you through the water. Space rises, and at a nearby dock or shore it climbs you out.
+=> END
+
+~ lesson_swimming_2
+DIVER "PEARL" NERISSA: C takes you under. Mind the deep water past the reef — something bigger than fish patrols out there.
+=> END
+
+~ lesson_sailing
+SAILING MASTER "TACK" BOONE: Walk to the end of the pier and press E to take the harbor launch out to your ship. W raises sail, S lowers it, and A/D put the helm over.
+=> END
+
+~ lesson_sailing_2
+SAILING MASTER "TACK" BOONE: Press E again at the helm to step back ashore. Now take her out and feel the wind.
+=> END
+
+~ lesson_treasure
+CARTOGRAPHER CELESTE MARROW: A chart is more than islands and ink. Press M to read it; your blue mark shows where you stand, and gold anchors mark fishing grounds.
+=> END
+
+~ lesson_treasure_2
+CARTOGRAPHER CELESTE MARROW: Take this riddle to Isla Perdita. Follow the red X when you draw close, then press E to dig. Bring back whatever the sand has kept.
+=> END
+
+~ lesson_upgrades
+MASTER SHIPWRIGHT ELIZA ROOKE: E talks to me at the yard, and once you're in my books, 1 through 5 buys a module straight onto your ship.
+=> END
+
+~ marrow_active
+CARTOGRAPHER CELESTE MARROW: One chart at a time, captain. The ink on %s will not find its own way home.
+=> END
+
+~ marrow_done
+CARTOGRAPHER CELESTE MARROW: You have solved every chart I am ready to trust you with. Listen in Tortuga if you want another lead; sailors lose secrets as quickly as coin.
+=> END
+
+~ prize_captain
+Captain: %s
+- 1  OFFER QUARTER — spare the captain, take the helm (+Honor; may return as rival) [#quarter] => END
+- 2  DRAW CUTLASS — defeat the captain and seize the ship [#duel] => END
+- 3  DEMAND RANSOM — take ship and chest; captain walks free as a rival [#ransom] => END
+- 4  PRESS INTO SERVICE — force the captain under your flag (no personal rival) [#press] => END
+- 5  WALK THE PLANK — heavy evil; heat if witnessed; sharks may attend [#plank] => END
+
+~ resident_intro_port_royal
+DOCKHAND SALLIE VURN: A dockworker's medicine parcel was taken and hidden among the town houses. Bring it back before the next shift.
+=> END
+
+~ resident_intro_tortuga
+RETIRED PRIVATEER HOBB: My last Crown pardon is hidden where I left the privateering life. Find it before someone sells my name twice.
+=> END
+
+~ resident_intro_skull_cove
+QUINCE CROOKED-CHART: A marked rigging crate went down beside the broken dock. Retrieve it and I will owe your hull one honest favor.
+=> END
+
+~ resident_intro_fortaleza
+PRISONER TOM COATES: The cell key changes hands at shift bell. Find the spare, then decide whether a hungry deserter belongs to the Crown.
+=> END
+
+~ resident_intro_isla_perdita
+SISTER PERPETUA: My reliquary lies in the ruins where the dead spare pilgrims. Bring it back, and then choose what it is worth.
+=> END
+
+~ resident_intro_mansion_isle
+JULIAN KANE: The household accounts prove whether my debt is rescue or appetite. Read them before I ask for your gold.
+=> END
+
+~ resident_intro_cannibal_cay
+STORYKEEPER TEM: The colonial chart carries the cruel name outsiders gave this home. Recover it so the log can remember the truth.
+=> END
+
+~ resident_target_port_royal
+EVIDENCE: The sealed medicine parcel is still dry.
+=> END
+
+~ resident_target_tortuga
+EVIDENCE: Hobb's unused pardon names him both servant and criminal.
+=> END
+
+~ resident_target_skull_cove
+EVIDENCE: Quince's rigging mark is genuine for once.
+=> END
+
+~ resident_target_fortaleza
+EVIDENCE: The spare cell key fits Tom's iron.
+=> END
+
+~ resident_target_isla_perdita
+EVIDENCE: The reliquary is plain wood around something much older.
+=> END
+
+~ resident_target_mansion_isle
+EVIDENCE: The accounts prove Julian's loan will not be repaid.
+=> END
+
+~ resident_target_cannibal_cay
+EVIDENCE: The colonial ink names Tidewatch as a place of monsters.
+=> END
+
+~ resident_choice_port_royal
+DOCKHAND SALLIE VURN: Return medicine to the dockworkers, or sell the scarce parcel for more.
+- 1  RETURN THE MEDICINE [#sallie_return] => END
+- 2  SELL THE PARCEL [#sallie_sell] => END
+
+~ resident_choice_tortuga
+RETIRED PRIVATEER HOBB: Give Hobb the pardon to burn, or post it publicly as proof the Crown signed his crimes.
+- 1  RETURN IT TO HOBB [#hobb_return] => END
+- 2  POST THE PARDON [#hobb_post] => END
+
+~ resident_choice_skull_cove
+QUINCE CROOKED-CHART: Quince offers either discounted repairs or a unique sail mark.
+- 1  TAKE THE REPAIR FAVOR [#quince_repair] => END
+- 2  TAKE THE SAIL MARK [#quince_cosmetic] => END
+
+~ resident_choice_fortaleza
+PRISONER TOM COATES: Tom deserted an empty galley to feed his children. The key makes the law your choice.
+- 1  OPEN THE CELL [#coates_free] => END
+- 2  LEAVE HIM TO THE CROWN [#coates_leave] => END
+
+~ resident_choice_isla_perdita
+SISTER PERPETUA: Return the reliquary for a modest reward, or fence it through Tortuga for more.
+- 1  RETURN THE RELIQUARY [#reliquary_return] => END
+- 2  FENCE IT [#reliquary_fence] => END
+
+~ resident_choice_mansion_isle
+JULIAN KANE: The accounts prove Julian cannot repay a hundred gold. He asks anyway.
+- 1  ENABLE HIM WITH 100G [#julian_lend] => END
+- 2  REFUSE THE LOAN [#julian_refuse] => END
+
+~ resident_choice_cannibal_cay
+STORYKEEPER TEM: Restore Tidewatch's name in your chart, or sell the colonial chart to an archive that will preserve both truths.
+- 1  RESTORE TIDEWATCH [#tem_restore] => END
+- 2  ARCHIVE THE CHART [#tem_archive] => END
+
+~ graduation_intro_port_royal
+DOCKHAND SALLIE VURN: Someone took the dock's spare shift lantern. Without it the night pier goes dark. Find it by the path to Rooke's workshop.
+=> END
+
+~ graduation_intro_tortuga
+RETIRED PRIVATEER HOBB: My privateer colors stand behind the shanties, below a loft I no longer climb. Bring them before a souvenir monger claims the past.
+=> END
+
+~ graduation_intro_skull_cove
+QUINCE CROOKED-CHART: One of my charts finally told the truth about the channel. Recover the soundings before a rival sells the water.
+=> END
+
+~ graduation_intro_fortaleza
+PRISONER TOM COATES: If I am free, I need an honest work ticket. The spare was left near the fort stores—bring it, then choose how clean my name should be.
+=> END
+
+~ graduation_intro_isla_perdita
+SISTER PERPETUA: The vigil oil is gone from the ruin stair. Recover it so the dead keep their hour, then decide whether the light is shared.
+=> END
+
+~ graduation_intro_mansion_isle
+JULIAN KANE: I left a second note behind the estate tower. If staff sell it, the scandal is theirs. If you find it first, the choice is yours.
+=> END
+
+~ graduation_intro_cannibal_cay
+STORYKEEPER TEM: A shell token names this place for the young scouts. Recover it so they learn Tidewatch before any colonial chart.
+=> END
+
+~ graduation_target_port_royal
+EVIDENCE: The shift lantern still holds a wick.
+=> END
+
+~ graduation_target_tortuga
+EVIDENCE: Hobb's colors are faded but whole.
+=> END
+
+~ graduation_target_skull_cove
+EVIDENCE: The soundings mark a real channel for once.
+=> END
+
+~ graduation_target_fortaleza
+EVIDENCE: The work ticket can be genuine—or forged.
+=> END
+
+~ graduation_target_isla_perdita
+EVIDENCE: The votive oil is still sealed.
+=> END
+
+~ graduation_target_mansion_isle
+EVIDENCE: Julian's second note is more honest than the first.
+=> END
+
+~ graduation_target_cannibal_cay
+EVIDENCE: The shell token carries Tidewatch's older name.
+=> END
+
+~ graduation_choice_port_royal
+DOCKHAND SALLIE VURN: Return the lantern so the night dock works, or sell it as brass.
+- 1  COVER THE NIGHT WATCH [#sallie_watch_cover] => END
+- 2  SELL THE LANTERN [#sallie_watch_sell] => END
+
+~ graduation_choice_tortuga
+RETIRED PRIVATEER HOBB: Return Hobb's colors for pride, or sell them as a novelty flag.
+- 1  RETURN THE COLORS [#hobb_colors_keep] => END
+- 2  SELL THEM [#hobb_colors_sell] => END
+
+~ graduation_choice_skull_cove
+QUINCE CROOKED-CHART: Share the true soundings with Free Captains, or hide them for a private toll.
+- 1  SHARE THE CHANNEL [#quince_chart_share] => END
+- 2  KEEP THE SECRET [#quince_chart_hide] => END
+
+~ graduation_choice_fortaleza
+PRISONER TOM COATES: Help Tom file an honest ticket, or forge a cleaner name.
+- 1  FILE IT HONEST [#coates_honest] => END
+- 2  FORGE A CLEANER NAME [#coates_forge] => END
+
+~ graduation_choice_isla_perdita
+SISTER PERPETUA: Light the vigil for the ruin, or keep the oil as trade stock.
+- 1  LIGHT THE VIGIL [#vigil_light] => END
+- 2  KEEP THE OIL [#vigil_keep] => END
+
+~ graduation_choice_mansion_isle
+JULIAN KANE: Burn Julian's note and end the scandal, or sell it to a rival clerk.
+- 1  BURN THE NOTE [#julian_burn] => END
+- 2  SELL THE SCANDAL [#julian_sell] => END
+
+~ graduation_choice_cannibal_cay
+STORYKEEPER TEM: Teach the scouts with the shell token, or trade it to a Compact archivist.
+- 1  TEACH THE SCOUTS [#tem_teach] => END
+- 2  TRADE THE TOKEN [#tem_trade] => END
+
+~ marrow_grinning_saint
+CARTOGRAPHER CELESTE MARROW: You brought back Perdita's ruby, so you can read more than an easy chart. Here is my second riddle: beneath the cove's stony grin, count seven paces from the tallest black rock.
+=> END
+
+~ marrow_grinning_saint_2
+CARTOGRAPHER CELESTE MARROW: Skull Cove keeps its relics under sharper eyes than Perdita. Take the Grinning Saint chart, watch the black rocks, and bring me whatever answers the riddle.
+=> END

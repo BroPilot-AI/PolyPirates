@@ -105,11 +105,7 @@ func _talk_smuggler() -> void:
 		var drop: int = WantedHourCatalog.apply_rest(&"cove")
 		heat_line = "Crown glass can't see this inlet. Heat falls while you sit the creek."
 		hint = "Heat -%d  •  [Enter] leave" % drop
-	dialogue_panel.show_message(
-		"RIVER SMUGGLER",
-		"Ilo's people leave this creek alone if you leave the nursery alone.\n\n%s" % heat_line,
-		hint,
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"hidden_cove_talk_smuggler", {"values": heat_line}), hint)
 
 
 func _near(node: Node3D) -> bool:

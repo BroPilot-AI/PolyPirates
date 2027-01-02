@@ -5,9 +5,9 @@ const VOSS_ID: StringName = &"clean_hands_dirty_books"
 const VALE_ID: StringName = &"powder_for_freedom"
 const KANE_ID: StringName = &"the_drowned_manifest"
 const SolidWhenVisible := preload("res://Assets/models/solid_when_visible.gd")
-const VOSS_DATA := preload("res://src/quests/data/clean_hands_dirty_books.tres")
-const VALE_DATA := preload("res://src/quests/data/powder_for_freedom.tres")
-const KANE_DATA := preload("res://src/quests/data/the_drowned_manifest.tres")
+static var VOSS_DATA := QuestManager.authored(&"clean_hands_dirty_books")
+static var VALE_DATA := QuestManager.authored(&"powder_for_freedom")
+static var KANE_DATA := QuestManager.authored(&"the_drowned_manifest")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const TRAFFIC_SHIP_SCENE := preload("res://src/ship/SeaTrafficShip.tscn")
 const TrafficCatalog := preload("res://src/ship/SeaTrafficCatalog.gd")
@@ -156,26 +156,26 @@ func _interact_with_voss() -> void:
 	var stage := GameState.campaign_state.get_quest_stage(VOSS_ID)
 	if _can_offer(VOSS_DATA):
 		dialogue_mode = &"voss_offer"
-		_show("GOVERNOR-GENERAL ADAIR VOSS", "Someone inside Fortaleza customs is selling exemptions, seizing honest cargo and signing my seal beneath both. Bring me the altered books. Then decide whether clean government requires a public stain.", "[Enter] Accept CLEAN HANDS, DIRTY BOOKS")
+		_show(VoyageDialogue.line(&"faction_chain_voss_offer"), "[Enter] Accept CLEAN HANDS, DIRTY BOOKS")
 	elif stage == &"customs_verdict":
 		dialogue_mode = &"customs_verdict"
-		_show("GOVERNOR-GENERAL ADAIR VOSS", "The collector is guilty. Publish the accounts and the Crown admits its rot, or let me remove him quietly and preserve authority. There is no clean page left.", "This choice changes morality, heat and faction standing.", ["1  EXPOSE THE COLLECTOR", "2  BURY THE SCANDAL"])
+		_show(VoyageDialogue.line(&"faction_chain_customs_verdict"), "This choice changes morality, heat and faction standing.")
 
 
 func _interact_with_vale() -> void:
 	if _can_offer(VALE_DATA):
 		dialogue_mode = &"vale_offer"
-		_show("CAPTAIN ISOLDE ‘RED WAKE’ VALE", "The Resolute Ember carries enough Crown powder to starve every free deck in these waters. Cripple her on the Fortaleza–Port Royal lane. Do not sink sailors for my convenience. What happens after she strikes is your law.", "[Enter] Accept POWDER FOR FREEDOM")
+		_show(VoyageDialogue.line(&"faction_chain_vale_offer"), "[Enter] Accept POWDER FOR FREEDOM")
 
 
 func _interact_with_kane() -> void:
 	var stage := GameState.campaign_state.get_quest_stage(KANE_ID)
 	if _can_offer(KANE_DATA):
 		dialogue_mode = &"kane_offer"
-		_show("CHIEF FACTOR ODALYS KANE", "An underwriter drowned west of this island with every legitimate loss claim for the season. Recover the sealed manifest. Publish it, and ruined crews are paid. Sell its routes, and the right buyers pay you first.", "[Enter] Accept THE DROWNED MANIFEST")
+		_show(VoyageDialogue.line(&"faction_chain_kane_offer"), "[Enter] Accept THE DROWNED MANIFEST")
 	elif stage == &"manifest_verdict":
 		dialogue_mode = &"manifest_verdict"
-		_show("CHIEF FACTOR ODALYS KANE", "The seals are intact. Sailors can recover their losses, or smugglers can inherit every route the wreck exposed. Which market do you wish to create?", "This choice changes morality, Merchant and Smuggler standing.", ["1  PUBLISH THE CLAIMS", "2  SELL THE ROUTES"])
+		_show(VoyageDialogue.line(&"faction_chain_manifest_verdict"), "This choice changes morality, Merchant and Smuggler standing.")
 
 
 func _accept_offer() -> void:
@@ -198,7 +198,7 @@ func _on_powder_ship_disabled(_ship: SeaTrafficShip) -> void:
 
 func _open_powder_fate() -> void:
 	dialogue_mode = &"powder_fate"
-	_show("HMS RESOLUTE EMBER", "Her colors are down and her magazine remains dry. Vale promised that what follows would be your law, not hers.", "The crew survives every option; the cargo and consequences do not.", ["1  CAPTURE THE POWDER", "2  DESTROY THE POWDER", "3  TAKE MANIFESTS, RELEASE CREW"])
+	_show(VoyageDialogue.line(&"faction_chain_powder_fate"), "The crew survives every option; the cargo and consequences do not.")
 
 
 func _resolve_choice(choice: StringName) -> void:
@@ -478,9 +478,9 @@ func _ground_world_position(island: Island, world_position: Vector3) -> Vector3:
 	return island.global_position + local
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

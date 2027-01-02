@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://oee6kdv27nam"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_kvew7"]
+
+[resource]
+script = ExtResource("1_kvew7")
+item_id = &"tidewatch_shrine_hoard"
+sort_order = 75
+item_type = &"quest"
+stats = {
+"name": "Stolen Tidewatch Shrine-Hoard",
+"value": 0
+}

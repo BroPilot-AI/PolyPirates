@@ -141,7 +141,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var captain := get_node_or_null("../Player") as Player if is_player_controlled else null
-	if is_player_controlled and not (captain and (captain.is_reading() or captain._is_in_dialogue())):
+	var controls := is_player_controlled
+	if controls and captain:
+		var world := get_parent() as WorldGame
+		if world and world.player_ship == self and world.player == captain:
+			controls = world.voyage_chart.sync(world) in [&"Helm", &"Anchor"]
+		else:
+			controls = not (captain.is_reading() or captain._is_in_dialogue())
+	if controls:
 		current_sail = clampf(current_sail + Input.get_axis("move_back", "move_forward") * delta * sail_adjust_rate, 0.0, 1.0)
 		helm_input = Input.get_axis("move_right", "move_left")
 		if Input.is_action_just_pressed("switch_weapon") and not (captain and captain.panel_used_press(&"switch_weapon")):
@@ -863,6 +870,7 @@ func rebuild_cannon_battery() -> void:
 		gun_visual.scale = Vector3.ONE * 0.48
 		gun_visual.rotate_y(PI)  # the model's barrel points along +Z
 		visual_root.add_child(gun_visual)
+		cannon.mount_carriage(gun_visual)
 		_disable_module_collisions(gun_visual)
 		# Leave the hull, rigging, faction flag, muzzle and actual gun
 		# intact. Fade the miniature carriage, barrel and cover together.

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://cs6jnxs26sy8i"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_egvyl"]
+
+[resource]
+script = ExtResource("1_egvyl")
+item_id = &"smuggler_pistol_02"
+sort_order = 11
+item_type = &"weapon"
+stats = {
+"category": "ranged",
+"damage": 28,
+"name": "Ledger Double-Barrel",
+"range": 16.0,
+"reload_time": 1.8,
+"value": 220
+}

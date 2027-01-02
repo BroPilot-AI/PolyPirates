@@ -34,10 +34,14 @@ func can_sprint() -> bool:
 	return _stamina_f > 1.0
 
 
+func can_spend_stamina(amount: float) -> bool:
+	return amount <= _stamina_f
+
+
 func try_spend_stamina(amount: float) -> bool:
 	if amount <= 0.0:
 		return true
-	if _stamina_f < amount:
+	if not can_spend_stamina(amount):
 		return false
 	_stamina_f = maxf(_stamina_f - amount, 0.0)
 	current_stamina = int(round(_stamina_f))

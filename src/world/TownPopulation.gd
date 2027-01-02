@@ -34,55 +34,55 @@ const ROLE_SCHEDULES: Dictionary = {
 	&"civilian": [&"home", &"market", &"tavern"],
 }
 const ROLE_DIALOGUE: Dictionary = {
-	&"dockworker": "Cargo comes in with the tide and leaves with our backs bent.",
-	&"sailor": "Watch the clouds beyond the reef. Weather turns quickly here.",
-	&"quartermaster": "A stocked hold and a loyal crew win fights before cannon smoke.",
-	&"free_captain": "No king owns the horizon, whatever his admirals claim.",
-	&"merchant": "Every island wants what another island has. That's where the gold lives.",
-	&"vendor": "Fresh fruit, dry powder, clean bandages. Sensible captains buy all three.",
-	&"guard": "Keep your steel sheathed and the harbor stays peaceful.",
-	&"officer": "The Crown records every favor—and every offense.",
-	&"civilian": "People remember what captains do when nobody can stop them.",
+	&"dockworker": &"resident_dockworker",
+	&"sailor": &"resident_sailor",
+	&"quartermaster": &"resident_quartermaster",
+	&"free_captain": &"resident_free_captain",
+	&"merchant": &"resident_merchant",
+	&"vendor": &"resident_vendor",
+	&"guard": &"resident_guard",
+	&"officer": &"resident_officer",
+	&"civilian": &"resident_civilian",
 }
 
 # Named residents make each port legible as a community. Every entry owns
 # three character-specific lines plus a state-aware payoff/breadcrumb.
 const AUTHORED_RESIDENTS: Dictionary = {
 	&"port_royal": [
-		{"name": "Bram Oswick", "character": "Character_Gentleman_01", "role": &"merchant", "lines": ["A ledger tells you what a captain bought. The dock tells you what they feared.", "I insure hulls, not consciences. Both spring leaks with age.", "Mara's foundling has become the harbor's favorite wager."], "state_line": "Your wake reaches Port Royal before your sails do, Captain."},
-		{"name": "Dockhand Sallie Vurn", "character": "Character_Female_Wench_01", "role": &"dockworker", "lines": ["I can lift a crate again. That is victory enough for one tide.", "A dock remembers every ship by the scars it leaves in the pilings.", "Finn in Tortuga says fish bite best for captains who can sit still."], "state_line": "Medicine or no, I remember who chose while the rest only watched."},
-		{"name": "Gaff Mercer", "character": "Character_Pirate_First_Mate_01", "role": &"sailor", "lines": ["I've swabbed this deck eleven years and still can't tell a nor'easter from a lie.", "Black sails west of Perdita. Too quick for a ghost, too quiet for Navy.", "The expensive ships always sink with the cheapest rope."], "state_line": "Even the gulls know whether your name means shelter or carrion."},
+		{"name": "Bram Oswick", "character": "Character_Gentleman_01", "role": &"merchant", "lines": [&"bram_oswick", &"bram_oswick_2", &"bram_oswick_3"], "state_line": &"bram_oswick_state"},
+		{"name": "Dockhand Sallie Vurn", "character": "Character_Female_Wench_01", "role": &"dockworker", "lines": [&"dockhand_sallie_vurn", &"dockhand_sallie_vurn_2", &"dockhand_sallie_vurn_3"], "state_line": &"dockhand_sallie_vurn_state"},
+		{"name": "Gaff Mercer", "character": "Character_Pirate_First_Mate_01", "role": &"sailor", "lines": [&"gaff_mercer", &"gaff_mercer_2", &"gaff_mercer_3"], "state_line": &"gaff_mercer_state"},
 	],
 	&"tortuga": [
-		{"name": "Retired Privateer Hobb", "character": "Character_Pirate_First_Mate_01", "role": &"free_captain", "lines": ["A pardon is a wanted poster signed on the other side.", "Coldwater lanterns burn where no anchorage is charted.", "I retired when the Navy started missing on purpose."], "state_line": "The room changes its story when a captain of your reputation walks in."},
-		{"name": "Quiet Grimsby", "character": "Character_Pirate_Seaman_01", "role": &"sailor", "lines": ["I don't drink. I only wait for sunrise.", "That coin? Old mint. Older debt.", "Some crews get one night forever. Best not ask which one."], "state_line": "If Kade's log found you, meet the cove after sundown."},
-		{"name": "Dicehand Miri", "character": "Character_Female_Wench_01", "role": &"vendor", "lines": ["Dice don't lie. Players lie about what the dice meant.", "Pell calls every loss a grudge and every win a debt.", "Ten gold buys a high-card hand at the center table."], "state_line": "With that much Navy heat, even your dice are trying to hide."},
+		{"name": "Retired Privateer Hobb", "character": "Character_Pirate_First_Mate_01", "role": &"free_captain", "lines": [&"retired_privateer_hobb", &"retired_privateer_hobb_2", &"retired_privateer_hobb_3"], "state_line": &"retired_privateer_hobb_state"},
+		{"name": "Quiet Grimsby", "character": "Character_Pirate_Seaman_01", "role": &"sailor", "lines": [&"quiet_grimsby", &"quiet_grimsby_2", &"quiet_grimsby_3"], "state_line": &"quiet_grimsby_state"},
+		{"name": "Dicehand Miri", "character": "Character_Female_Wench_01", "role": &"vendor", "lines": [&"dicehand_miri", &"dicehand_miri_2", &"dicehand_miri_3"], "state_line": &"dicehand_miri_state"},
 	],
 	&"skull_cove": [
-		{"name": "Gunner Ossery", "character": "Character_Pirate_First_Mate_01", "role": &"quartermaster", "lines": ["Dry powder has no politics. Wet powder has excuses.", "Vale's lieutenants are arguing over one wreck and two sets of salvage papers.", "Quince sells maps with honest ink and dishonest coastlines."], "state_line": "Free Captains count deeds, not flags; yours have been counted."},
-		{"name": "Quince Crooked-Chart", "character": "Character_Gentleman_01", "role": &"merchant", "lines": ["My maps are accurate wherever the world cooperates.", "A sapphire mansion cache needs two older riddles solved first.", "Never trust an island that fits neatly on parchment."], "state_line": "Celeste's marks on your chart make my lies much harder to sell."},
-		{"name": "Lieutenant Harker", "character": "Character_Pirate_Seaman_01", "role": &"sailor", "lines": ["Sable claimed the north half of a wreck that points south.", "Vale said settle it. She did not say how politely.", "Salvage law is whatever survives the argument."], "state_line": "A captain trusted here could settle our claim without blood."},
-		{"name": "Lieutenant Sable", "character": "Character_Female_Wench_01", "role": &"sailor", "lines": ["Harker's papers name a ship that never existed.", "I found the wreck first; the tide can testify.", "Interrupt us if you brought judgment or better evidence."], "state_line": "Your standing with the Free Captains decides whether I hear counsel or insult."},
+		{"name": "Gunner Ossery", "character": "Character_Pirate_First_Mate_01", "role": &"quartermaster", "lines": [&"gunner_ossery", &"gunner_ossery_2", &"gunner_ossery_3"], "state_line": &"gunner_ossery_state"},
+		{"name": "Quince Crooked-Chart", "character": "Character_Gentleman_01", "role": &"merchant", "lines": [&"quince_crooked_chart", &"quince_crooked_chart_2", &"quince_crooked_chart_3"], "state_line": &"quince_crooked_chart_state"},
+		{"name": "Lieutenant Harker", "character": "Character_Pirate_Seaman_01", "role": &"sailor", "lines": [&"lieutenant_harker", &"lieutenant_harker_2", &"lieutenant_harker_3"], "state_line": &"lieutenant_harker_state"},
+		{"name": "Lieutenant Sable", "character": "Character_Female_Wench_01", "role": &"sailor", "lines": [&"lieutenant_sable", &"lieutenant_sable_2", &"lieutenant_sable_3"], "state_line": &"lieutenant_sable_state"},
 	],
 	&"fortaleza": [
-		{"name": "Corporal Ana Rook", "character": "Character_English_Soldier_01", "role": &"guard", "lines": ["Third drill before breakfast. The cannon still refuses to salute.", "Ashcroft calls patrol routes a net. Sailors know nets tear.", "A prisoner below knows who sold the Navy the Ring's routes."], "state_line": "Your Navy heat decides whether I see a visitor or a target."},
-		{"name": "Voss's Aide Mercer", "character": "Character_English_Soldier_01", "role": &"officer", "lines": ["Orders travel down. Blame travels sideways.", "The admiral's patrol boats overlap at dusk—usually.", "A clean uniform hides the same salt as any pirate coat."], "state_line": "The Crown has a very specific file for captains of your standing."},
-		{"name": "Prisoner Tom Coates", "character": "Character_Pirate_Seaman_01", "role": &"civilian", "lines": ["I deserted an empty galley, not a battle.", "My children ate the last biscuit before the warrant arrived.", "A bounty board tells the law's version. Mine costs only listening."], "state_line": "Merciful captains ask why a wanted man ran before asking where."},
-		{"name": "Drummer Leo Shaw", "character": "Character_English_Soldier_01", "role": &"guard", "lines": ["Left boot, right boot, pretend the walls are listening.", "The fourth gun crew can load faster than the third can count.", "Patrol cutters change watch when the bell misses a beat."], "state_line": "When the Crown hunts you, every drumbeat sounds like footsteps."},
+		{"name": "Corporal Ana Rook", "character": "Character_English_Soldier_01", "role": &"guard", "lines": [&"corporal_ana_rook", &"corporal_ana_rook_2", &"corporal_ana_rook_3"], "state_line": &"corporal_ana_rook_state"},
+		{"name": "Voss's Aide Mercer", "character": "Character_English_Soldier_01", "role": &"officer", "lines": [&"voss_s_aide_mercer", &"voss_s_aide_mercer_2", &"voss_s_aide_mercer_3"], "state_line": &"voss_s_aide_mercer_state"},
+		{"name": "Prisoner Tom Coates", "character": "Character_Pirate_Seaman_01", "role": &"civilian", "lines": [&"prisoner_tom_coates", &"prisoner_tom_coates_2", &"prisoner_tom_coates_3"], "state_line": &"prisoner_tom_coates_state"},
+		{"name": "Drummer Leo Shaw", "character": "Character_English_Soldier_01", "role": &"guard", "lines": [&"drummer_leo_shaw", &"drummer_leo_shaw_2", &"drummer_leo_shaw_3"], "state_line": &"drummer_leo_shaw_state"},
 	],
 	&"isla_perdita": [
-		{"name": "Sister Perpetua", "character": "Character_Governors_Daughter_01", "role": &"civilian", "lines": ["The skeletons spare those who arrive without hunger.", "My reliquary waits deeper in the ruins, where faith becomes heavier.", "Coldwater Cove is not empty. It is merely waiting for night."], "state_line": "Kade's crew knows the difference between a pilgrim and a plunderer."},
-		{"name": "Ezra Thorn", "character": "Character_Pirate_First_Mate_01", "role": &"sailor", "lines": ["Marrow's ghost ship throws a very living wake.", "Coldwater shows lanterns where no ship is logged—and no footprints past the tide.", "Every treasure hunter says the next hole is the honest one."], "state_line": "Your solved charts have turned my best rumors into old news."},
+		{"name": "Sister Perpetua", "character": "Character_Governors_Daughter_01", "role": &"civilian", "lines": [&"sister_perpetua", &"sister_perpetua_2", &"sister_perpetua_3"], "state_line": &"sister_perpetua_state"},
+		{"name": "Ezra Thorn", "character": "Character_Pirate_First_Mate_01", "role": &"sailor", "lines": [&"ezra_thorn", &"ezra_thorn_2", &"ezra_thorn_3"], "state_line": &"ezra_thorn_state"},
 	],
 	&"mansion_isle": [
-		{"name": "Gardener Petrel", "character": "Character_Pirate_Seaman_01", "role": &"civilian", "lines": ["Rich soil and rich men both need turning.", "The west hedge hides more keys than flowers.", "Kane's nephew visits the servants when he wants honest news."], "state_line": "The house has heard whether you return what you find."},
-		{"name": "Julian Kane", "character": "Character_Gentleman_01", "role": &"merchant", "lines": ["My uncle collects ships he never sails and maps he never reads.", "A sapphire vanished before the servants were searched. Convenient timing.", "Fortunes are family stories with the ugly verbs removed."], "state_line": "Your morality is discussed at dinner more than the weather."},
-		{"name": "Housekeeper Corra Bell", "character": "Character_Female_Wench_01", "role": &"vendor", "lines": ["Silver counts itself. Staff count who touches it.", "The west rooms stay locked when Chief Factor Kane is ashore.", "A polite thief is still easier to clean after than a rich guest."], "state_line": "The household remembers captains who treat servants like witnesses, not furniture."},
+		{"name": "Gardener Petrel", "character": "Character_Pirate_Seaman_01", "role": &"civilian", "lines": [&"gardener_petrel", &"gardener_petrel_2", &"gardener_petrel_3"], "state_line": &"gardener_petrel_state"},
+		{"name": "Julian Kane", "character": "Character_Gentleman_01", "role": &"merchant", "lines": [&"julian_kane", &"julian_kane_2", &"julian_kane_3"], "state_line": &"julian_kane_state"},
+		{"name": "Housekeeper Corra Bell", "character": "Character_Female_Wench_01", "role": &"vendor", "lines": [&"housekeeper_corra_bell", &"housekeeper_corra_bell_2", &"housekeeper_corra_bell_3"], "state_line": &"housekeeper_corra_bell_state"},
 	],
 	&"cannibal_cay": [
-		{"name": "Scout Nali", "character": "Islander_Scout", "role": &"guard", "lines": ["We watch the reef because outsiders only watch the shore.", "A nursery can be killed by one net and a patient liar.", "Ilo measures captains by what they leave untouched."], "state_line": "The Clan greets you according to the standing you earned, not the flag you wear."},
-		{"name": "Storykeeper Tem", "character": "Islander_Storykeeper", "role": &"civilian", "lines": ["The sea remembers in circles. People insist on straight lines.", "A stolen shrine-hoard has been absent for seven generations.", "Coldwater's dead cannot rest until the reef receives what was taken."], "state_line": "Your choices have entered the story; the ending is still yours."},
-		{"name": "Scout Oro", "character": "Islander_Spearwarden", "role": &"guard", "lines": ["Your wake crossed the nursery boundary. I was counting.", "Nali watches sails; I watch what comes over the side.", "Trust here is built in tides and lost in one net."], "state_line": "At your current Islander standing, my spear is greeting, warning, or promise."},
+		{"name": "Scout Nali", "character": "Islander_Scout", "role": &"guard", "lines": [&"scout_nali", &"scout_nali_2", &"scout_nali_3"], "state_line": &"scout_nali_state"},
+		{"name": "Storykeeper Tem", "character": "Islander_Storykeeper", "role": &"civilian", "lines": [&"storykeeper_tem", &"storykeeper_tem_2", &"storykeeper_tem_3"], "state_line": &"storykeeper_tem_state"},
+		{"name": "Scout Oro", "character": "Islander_Spearwarden", "role": &"guard", "lines": [&"scout_oro", &"scout_oro_2", &"scout_oro_3"], "state_line": &"scout_oro_state"},
 	],
 }
 
@@ -520,8 +520,11 @@ func _spawn_person(island: Island, island_id: StringName, faction: StringName, e
 	if display_name.is_empty():
 		display_name = _next_name(island_id, faction, is_female(character_name))
 	person.set_meta("display_name", display_name)
-	person.set_meta("ambient_lines", entry.get("lines", []))
-	person.set_meta("state_line", String(entry.get("state_line", "")))
+	var greetings: Array[String] = []
+	for cue: StringName in entry.get("lines", []):
+		greetings.append(VoyageDialogue.line(cue).text)
+	person.set_meta("ambient_lines", greetings)
+	person.set_meta("state_line", VoyageDialogue.line(entry.state_line).text if entry.has("state_line") else "")
 	person.set_meta("dialogue_index", 0)
 	# Initiative 9: seed-stable variant index + live material tint by island palette.
 	var SyntyCat = load("res://src/world/SyntySandboxCatalog.gd")
@@ -1245,23 +1248,23 @@ func get_ambient_dialogue(person: Node3D) -> String:
 	var port := StringName(person.get_meta("island_id", &""))
 	var warning := preload("res://src/turf/DistrictWatch.gd").warning()
 	if warning != &"" and TurfCatalog.town_of(warning) == port:
-		return "They've been watching %s. Your people are waiting at the flag." % TurfCatalog.DISTRICTS[warning].name
+		return VoyageDialogue.line(&"town_they_ve_been_watching").text % TurfCatalog.DISTRICTS[warning].name
 	var need := MarketStallCatalog.Ledger.need(port)
 	var relief := String(GameState.story_state.get_flag(StringName("relief_" + String(port)), ""))
 	if relief != "" and MarketStallCatalog.Ledger.quote(port, relief).get("incident", "") == "Relief landed":
-		return "Those crates of %s you brought kept the stalls open. Thank you, Captain." % relief
+		return VoyageDialogue.line(&"town_those_crates_of_s").text % relief
 	if need != "":
-		return "The market's short of %s. Bring some ashore and they'll pay well." % need
+		return VoyageDialogue.line(&"town_the_market_s_short").text % need
 	var faction := StringName(person.get_meta("faction", &"merchants"))
 	var role := StringName(person.get_meta("role", &"civilian"))
 	var reputation := GameState.campaign_state.get_reputation(faction)
 	var disposition := GameState.story_state.get_npc_disposition()
 	if reputation <= -75 or disposition == &"hostile":
-		return "I've heard what you do when no law is watching. Keep your distance."
+		return VoyageDialogue.line(&"town_i_ve_heard_what").text
 	if reputation <= -30 or disposition == &"wary":
-		return "Trouble follows your wake. Don't bring it to our door."
+		return VoyageDialogue.line(&"town_trouble_follows_your_wake").text
 	if reputation >= 30 or disposition in [&"warm", &"devoted"]:
-		return "Good to see you, Captain. Folk here remember the help you've given."
+		return VoyageDialogue.line(&"town_good_to_see_you").text
 	var lines: Array = person.get_meta("ambient_lines", [])
 	if not lines.is_empty():
 		var line_index := int(person.get_meta("dialogue_index", 0))
@@ -1273,7 +1276,7 @@ func get_ambient_dialogue(person: Node3D) -> String:
 		if line_index % cycle_size == cycle_size - 1:
 			return String(person.get_meta("state_line", lines[0]))
 		return String(lines[line_index % lines.size()])
-	return String(ROLE_DIALOGUE.get(role, "Fair winds, Captain."))
+	return VoyageDialogue.line(ROLE_DIALOGUE.get(role, &"street_fair_winds")).text
 
 
 static func get_contextual_aftermath(island_id: StringName, flags: Dictionary) -> String:
@@ -1293,29 +1296,29 @@ static func get_contextual_aftermath(island_id: StringName, flags: Dictionary) -
 			return war_line
 	if island_id == &"port_royal":
 		if int(flags.get(&"livestock_harmed", 0)) > 0:
-			return "The herd still panics at a captain's footfall. Folk here know who bloodied the pasture."
+			return VoyageDialogue.line(&"town_the_herd_still_panics").text
 		if int(flags.get(&"wolf_culls", 0)) > 0:
-			return "The wolves have kept their distance since your hunts; lambs are reaching the market again."
+			return VoyageDialogue.line(&"town_the_wolves_have_kept").text
 		if int(flags.get(&"posters_torn", 0)) > 0:
-			return "Someone's been tearing the Crown's posters. The ink still smells of rebellion."
+			return VoyageDialogue.line(&"town_someone_s_been_tearing").text
 	if island_id == &"fortaleza":
 		if int(flags.get(&"navy_recovery_attempts", 0)) > 0:
-			return "The recovery squadron returned with empty davits. The admiralty has doubled every watch."
+			return VoyageDialogue.line(&"town_the_recovery_squadron_returned").text
 		if bool(flags.get(&"crown_martial_corridor", false)):
-			return "The Crown corridor is quiet, but every quiet deck now carries an inspection party."
+			return VoyageDialogue.line(&"town_the_crown_corridor_is").text
 		if String(flags.get(&"fort_owner_fortaleza_citadel", "")) == "player":
-			return "The citadel flies strange colors. Drills continue — for whose admiral is another matter."
+			return VoyageDialogue.line(&"town_the_citadel_flies_strange").text
 	if island_id == &"skull_cove" and bool(flags.get(&"free_captain_raider_accord", false)):
-		return "The raider accord fills the tavern and empties merchant berths. Vale calls that prosperity."
+		return VoyageDialogue.line(&"town_the_raider_accord_fills").text
 	if island_id == &"mansion_isle":
 		if bool(flags.get(&"merchant_open_charter", false)):
-			return "Open-charter hulls crowd the roadstead, and ordinary prices are finally falling."
+			return VoyageDialogue.line(&"town_open_charter_hulls_crowd").text
 		if bool(flags.get(&"merchant_monopoly", false)):
-			return "The Compact has the market by the throat; members feast while every other stall counts coppers."
+			return VoyageDialogue.line(&"town_the_compact_has_the").text
 	if island_id == &"cannibal_cay" and String(flags.get(&"coldwater_ending", "")) == "restitution":
-		return "Since the hoard came home, the reef nursery has brightened and the old songs carry farther."
+		return VoyageDialogue.line(&"town_since_the_hoard_came").text
 	if String(flags.get(&"pirate_hunter_stage", "")) in ["ambush", "showdown", "setback"]:
-		return "They say Commodore Vane is measuring wakes again. Captains with heat should sleep light."
+		return VoyageDialogue.line(&"town_they_say_commodore_vane").text
 	return ""
 
 
@@ -1332,19 +1335,19 @@ static func ownership_comment_for_island(island_id: StringName, flags: Dictionar
 			if entry is Dictionary and String(entry.get("kind", "")) == "territory" \
 					and String(entry.get("island", "")) == String(island_id):
 				var to_name := String(entry.get("to", owner))
-				return "Did you hear? Colors changed overnight — %s claims this shore now." % _owner_street_name(StringName(to_name))
+				return VoyageDialogue.line(&"town_did_you_hear_colors").text % _owner_street_name(StringName(to_name))
 	if owner == &"player":
-		return "These streets answer to your banner. Collectors smile; rivals watch the mast."
+		return VoyageDialogue.line(&"town_these_streets_answer_to").text
 	if owner == &"navy":
-		return "English colors still fly here. Mind your papers and your heat."
+		return VoyageDialogue.line(&"town_english_colors_still_fly").text
 	if owner == &"french":
-		return "French colonial blue over the roofs. Rival crowns make for careful markets."
+		return VoyageDialogue.line(&"town_french_colonial_blue_over").text
 	if owner == &"pirates":
-		return "Free Captain colors. The taverns are louder and the watch is thinner."
+		return VoyageDialogue.line(&"town_free_captain_colors_the").text
 	if owner == &"merchants":
-		return "Merchant Compact ledgers run this quay — prices have opinions about you."
+		return VoyageDialogue.line(&"town_merchant_compact_ledgers_run").text
 	if owner == &"islanders":
-		return "Clan banners mark the reef-road. Leave the nets alone if you want a welcome."
+		return VoyageDialogue.line(&"town_clan_banners_mark_the").text
 	return ""
 
 

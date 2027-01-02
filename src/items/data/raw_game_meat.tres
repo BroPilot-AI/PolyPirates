@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://bxd0n3ixcta61"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_oodfx"]
+
+[resource]
+script = ExtResource("1_oodfx")
+item_id = &"raw_game_meat"
+sort_order = 52
+item_type = &"harvest"
+stats = {
+"base_price": 14,
+"category": "ingredient",
+"name": "Raw Game Meat"
+}

@@ -44,15 +44,15 @@ const TAVERN_HANGOUTS: Dictionary = {
 }
 
 const ROLE_DAY_LINES: Dictionary = {
-	&"vendor": "Sugar's cheap off Kane's cane. Fortaleza pays for it like spice.",
-	&"merchant": "Buy rum in Tortuga. Sell it under a Crown flag. That's the whole trick.",
-	&"sailor": "Wind's got opinions today. So do the docks.",
-	&"dockworker": "Mind the crates. Tide don't wait on anyone.",
-	&"guard": "Keep moving. This quay has eyes.",
-	&"officer": "Papers in order, or find another street.",
-	&"civilian": "Fair winds if you're here to spend, not to start trouble.",
-	&"quartermaster": "A stocked hold beats a loud flag.",
-	&"free_captain": "No king owns this horizon. Act like you know it.",
+	&"vendor": &"street_vendor",
+	&"merchant": &"street_merchant",
+	&"sailor": &"street_sailor",
+	&"dockworker": &"street_dockworker",
+	&"guard": &"street_guard",
+	&"officer": &"street_officer",
+	&"civilian": &"street_civilian",
+	&"quartermaster": &"street_quartermaster",
+	&"free_captain": &"street_free_captain",
 }
 
 
@@ -118,26 +118,26 @@ static func passerby_pool(ctx: Dictionary) -> Array[String]:
 	var hour := int(ctx.get("hour", 12))
 	var drawn := bool(ctx.get("drawn_weapon", false))
 	var pool: Array[String] = [
-		String(ROLE_DAY_LINES.get(role, "Fair winds, Captain.")),
+		VoyageDialogue.line(ROLE_DAY_LINES.get(role, &"street_fair_winds")).text,
 	]
 	if heat_stars >= 3:
-		pool.append("That's the wanted one — I've seen the poster.")
-		pool.append("Three stars and climbing. Don't stand next to them.")
-		pool.append("Crown paper names that wanted face. Walk away.")
+		pool.append(VoyageDialogue.line(&"passerby_that_s_the_wanted").text)
+		pool.append(VoyageDialogue.line(&"passerby_three_stars_and_climbing").text)
+		pool.append(VoyageDialogue.line(&"passerby_crown_paper_names_that").text)
 	elif heat_stars >= 2:
-		pool.append("I've seen that face on a wanted poster.")
-		pool.append("Keep your voice down. Heat follows that captain.")
+		pool.append(VoyageDialogue.line(&"passerby_i_ve_seen_that").text)
+		pool.append(VoyageDialogue.line(&"passerby_keep_your_voice_down").text)
 	if drawn:
-		pool.append("Put that steel away, Captain.")
-		pool.append("A drawn blade on this street is a statement.")
+		pool.append(VoyageDialogue.line(&"passerby_put_that_steel_away").text)
+		pool.append(VoyageDialogue.line(&"passerby_a_drawn_blade_on").text)
 	if hour >= 22 or hour < 6:
-		pool.append("Late for honest work.")
-		pool.append("The docks get quieter after dark. You shouldn't.")
+		pool.append(VoyageDialogue.line(&"passerby_late_for_honest_work").text)
+		pool.append(VoyageDialogue.line(&"passerby_the_docks_get_quieter").text)
 	if tier == &"virtuous" or tier == &"honorable":
-		pool.append("Fair winds, Captain. Folk here remember mercy.")
+		pool.append(VoyageDialogue.line(&"passerby_fair_winds_captain_folk").text)
 	if tier == &"ruthless" or tier == &"dreaded":
-		pool.append("Not in front of the children.")
-		pool.append("Your wake has a smell. People here know it.")
+		pool.append(VoyageDialogue.line(&"passerby_not_in_front_of").text)
+		pool.append(VoyageDialogue.line(&"passerby_your_wake_has_a").text)
 	return pool
 
 

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://bejparvbcc3lr"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_igdg4"]
+
+[resource]
+script = ExtResource("1_igdg4")
+item_id = &"navy_signal_cannonball"
+sort_order = 72
+item_type = &"quest"
+stats = {
+"name": "Coral-Encrusted Navy Signal Shot",
+"value": 0
+}

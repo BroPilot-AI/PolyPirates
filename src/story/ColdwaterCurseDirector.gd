@@ -4,7 +4,7 @@ extends Node
 const SHIP_DISPLAY_OFFSET := Vector3(14.0, 0.25, 6.0)
 const SHRINE_HOARD_OFFSET := Vector3(-2.4, 0.3, -4.2)
 
-const QUEST_DATA := preload("res://src/quests/data/coldwaters_curse.tres")
+static var QUEST_DATA := QuestManager.authored(&"coldwaters_curse")
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const REQUIEM_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_Shipwreck_01.tscn")
@@ -75,11 +75,11 @@ func try_interact() -> bool:
 	if stage == &"kades_log" and _near(captains_log):
 		GameState.add_item("kades_saltwarped_log", 1)
 		quest_manager.progress_objective("coldwaters_curse", "interact", "kades_log")
-		_show("CAPTAIN ABSALOM KADE'S LOG", "The entries repeat across two hundred years: Kade stole a Tidewatch shrine-hoard; young Wick begged him to return it; Grimsby killed the boy to silence him. Every sunset the crime begins again.", "Return to the Sable Requiem after nightfall.")
+		_show(VoyageDialogue.line(&"coldwater_curse_try_interact"), "Return to the Sable Requiem after nightfall.")
 		return true
 	if stage == &"wick_parley" and _is_night() and _near(wick_night):
 		dialogue_mode = &"parley"
-		_show("WICK", "We do not need another blade. We need a witness who can still choose differently. Kade will surrender the hoard. Hear him before the night makes murderers of us again.", "[Enter] Hear Captain Kade")
+		_show(VoyageDialogue.line(&"coldwater_curse_parley"), "[Enter] Hear Captain Kade")
 		return true
 	var returning := bool(GameState.story_state.get_flag(&"coldwater_return_to_ilo", false))
 	var fencing := bool(GameState.story_state.get_flag(&"coldwater_fence_pending", false))
@@ -93,12 +93,7 @@ func try_interact() -> bool:
 		return true
 	if stage == &"shrine_hoard_choice" and not hoard_fight_active and not returning and not fencing and _near(shrine_hoard):
 		dialogue_mode = &"ending_choice"
-		_show(
-			"THE SHRINE-HOARD",
-			"Kade lays down his cutlass. ‘Take it to the reef it came from, and perhaps we stop reliving this. Or take it for yourself, knowing exactly what you choose. There is a third road—the Ledger in Tortuga will buy anything cursed if the price is high enough.’",
-			"This choice permanently changes morality and faction standing.",
-			["1  RETURN IT THROUGH ILO", "2  KEEP THE CURSED HOARD", "3  FENCE IT THROUGH THE LEDGER"]
-		)
+		_show(VoyageDialogue.line(&"coldwater_curse_ending_choice"), "This choice permanently changes morality and faction standing.")
 		return true
 	return false
 
@@ -174,9 +169,9 @@ func _choose_restitution() -> void:
 	GameState.story_state.set_flag(&"coldwater_return_to_ilo", true)
 	GameState.story_state.set_flag(&"coldwater_fence_pending", false)
 	if GameState.campaign_state.is_quest_complete(&"kin_beneath_the_waves"):
-		_show("RETURN WHAT WAS STOLEN", "Ilo can perform the rite at Tidewatch's shrine. Carry the hoard to her.", "She waits on Tidewatch Isle.")
+		_show(VoyageDialogue.line(&"coldwater_curse_choose_restitution"), "She waits on Tidewatch Isle.")
 	else:
-		_show("FIND MATRIARCH ILO TANOA", "The reef has kept this story for generations. Carry the hoard to her, and she will know it.", "She waits on Tidewatch Isle.")
+		_show(VoyageDialogue.line(&"coldwater_curse_choose_restitution_2"), "She waits on Tidewatch Isle.")
 	dialogue_mode = &""
 
 
@@ -184,7 +179,7 @@ func _choose_ledger_fence() -> void:
 	GameState.add_item("tidewatch_shrine_hoard", 1)
 	GameState.story_state.set_flag(&"coldwater_fence_pending", true)
 	GameState.story_state.set_flag(&"coldwater_return_to_ilo", false)
-	_show("FENCE THE HOARD", "The Ledger in Tortuga will buy a curse if the gold is heavy enough. Carry the shrine-hoard to their back room.", "Tortuga tavern — the Ledger.")
+	_show(VoyageDialogue.line(&"coldwater_curse_choose_ledger_fence"), "Tortuga tavern — the Ledger.")
 	dialogue_mode = &""
 
 
@@ -212,12 +207,12 @@ func _resolve_ending(ending: StringName) -> void:
 	if ending == &"restitution":
 		GameState.story_state.set_flag(&"coldwater_release_cycle", world.day_night.completed_cycles)
 	quest_manager.progress_objective("coldwaters_curse", "choice", "shrine_hoard_choice")
-	var closer := "At the next dawn, the Sable Requiem is silent. Wick's last voice is grateful."
+	var closer := &"coldwater_ending_at_the_next_dawn"
 	if ending == &"hoard":
-		closer = "The hoard is yours. Behind you, the doomed crew begins the same terrible night again."
+		closer = &"coldwater_ending_the_hoard_is_yours"
 	elif ending == &"ledger_fence":
-		closer = "The Ledger weighs the curse like any other cargo. Gold changes hands. The cove does not forgive."
-	_show("THE CURSE IS ENDED", closer, "Coldwater's Curse complete.")
+		closer = &"coldwater_ending_the_ledger_weighs_the"
+	_show(VoyageDialogue.line(closer), "Coldwater's Curse complete.")
 	dialogue_mode = &""
 
 
@@ -363,9 +358,9 @@ func _build_dialogue() -> void:
 	)
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -379,7 +374,7 @@ func _close_dialogue() -> void:
 func _hear_kade() -> void:
 	quest_manager.progress_objective("coldwaters_curse", "talk", "wick_parley")
 	dialogue_mode = &""
-	_show("CAPTAIN ABSALOM KADE", "You've read my hand, so you know the shape of it. A boy asked me to give back what wasn't ours and I answered him with a blade instead of an argument.", "The Shrine-Hoard waits beside the mast.")
+	_show(VoyageDialogue.line(&"coldwater_curse_hear_kade"), "The Shrine-Hoard waits beside the mast.")
 
 
 func _on_dialogue_continued() -> void:

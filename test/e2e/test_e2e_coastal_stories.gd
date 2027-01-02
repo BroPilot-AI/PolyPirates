@@ -145,6 +145,8 @@ func _nursery() -> void:
 	await _press("TELL ILO")
 	driver.expect(coast._done(coast.REEF) and coast.panel.body.text.contains("factor"), "Ilo acknowledges restraint")
 	await driver.tap_key(KEY_ENTER)
+	var journal: String = world.get_node("PirateLogbook")._journal_text()
+	driver.expect("free passage" in journal and "let the netter go" in journal, "journal remembers both choices")
 	driver.milestone("declined, returned, cut three nets across a reload and reported to Ilo")
 
 

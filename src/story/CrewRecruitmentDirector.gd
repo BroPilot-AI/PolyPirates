@@ -5,9 +5,9 @@ const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const WRIT_SCENE := preload("res://Assets/models/props/sealed_papers.tscn")
 const TOKEN_SCENE := preload("res://Assets/models/props/oath_token.tscn")
-const NELL_DATA := preload("res://src/quests/data/nells_debt.tres")
-const COOP_DATA := preload("res://src/quests/data/a_cooks_share.tres")
-const NYX_DATA := preload("res://src/quests/data/nyxs_captains_oath.tres")
+static var NELL_DATA := QuestManager.authored(&"nells_debt")
+static var COOP_DATA := QuestManager.authored(&"a_cooks_share")
+static var NYX_DATA := QuestManager.authored(&"nyxs_captains_oath")
 const INTERACT_RANGE := 4.25
 
 const RECRUIT_MISSIONS: Dictionary = {
@@ -46,22 +46,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func request_recruitment(recruit_id: StringName) -> String:
 	if not RECRUIT_MISSIONS.has(recruit_id):
-		return "That notice is no longer on the board."
+		return VoyageDialogue.line(&"recruit_that_notice_is_no").text
 	var entry: Dictionary = RECRUIT_MISSIONS[recruit_id]
 	if bool(GameState.story_state.get_flag(StringName("crew_%s" % recruit_id), false)):
-		return "%s is already in your company." % entry.name
+		return VoyageDialogue.line(&"recruit_s_is_already_in").text % entry.name
 	if recruit_id == &"nell_finch" and GameState.story_state.get_morality_tier() == &"dreaded":
-		return "Nell will not bind her family to a captain the ports call Dreaded."
+		return VoyageDialogue.line(&"recruit_nell_will_not_bind").text
 	if recruit_id == &"nyx_marrow" and PrizeCaptainOutcomes.is_nyx_lost():
-		return "Nyx Marrow's notice is torn down. You settled her fate aboard the Mourning Star."
+		return VoyageDialogue.line(&"recruit_nyx_marrow_s_notice").text
 	if recruit_id == &"nyx_marrow" and not _nyx_is_eligible():
-		return "Nyx's private notice appears only after you tell her the wreck's truth and offer redemption."
+		return VoyageDialogue.line(&"recruit_nyx_s_private_notice").text
 	var quest_id := StringName(entry.quest_id)
 	if GameState.campaign_state.is_quest_active(quest_id):
-		return "%s's personal mission is already in your log." % entry.name
+		return VoyageDialogue.line(&"recruit_s_s_personal_mission").text % entry.name
 	var data := _quest_data(recruit_id)
 	if not quest_manager.accept_quest(data):
-		return "%s is not ready to sign beneath your flag." % entry.name
+		return VoyageDialogue.line(&"recruit_s_is_not_ready").text % entry.name
 	quest_manager.progress_objective(String(quest_id), "interact", "%s_notice" % recruit_id.trim_suffix("_finch").trim_suffix("_barrett").trim_suffix("_marrow"))
 	return _mission_start_text(recruit_id)
 
@@ -89,10 +89,10 @@ func try_interact() -> bool:
 	if dialogue_open:
 		return true
 	if _try_mission_prop(&"nell_debt_writ", &"nells_debt"):
-		_show("CANCELLED INDENTURE", "The debt roll bears Nell's wages, her mother's cottage, and a blank space for interest. You take the original before another number can be added.", "Return it to Nell in Tortuga.")
+		_show(VoyageDialogue.line(&"crew_recruitment_try_interact"), "Return it to Nell in Tortuga.")
 		return true
 	if _try_mission_prop(&"nyx_oath_token", &"nyxs_captains_oath"):
-		_show("THE OLD CAPTAIN'S TOKEN", "Salt has blackened the token, but both names remain: yours and Nyx's, struck at equal depth.", "Bring it to Nyx in Tortuga.")
+		_show(VoyageDialogue.line(&"crew_recruitment_try_interact_2"), "Bring it to Nyx in Tortuga.")
 		return true
 	match _get_nearest_recruit():
 		&"nell_finch": return _interact_nell()
@@ -133,9 +133,9 @@ func _interact_nell() -> bool:
 	if stage == &"nell_return":
 		quest_manager.progress_objective("nells_debt", "talk", "nell_return")
 		_recruit(&"nell_finch")
-		_show("NELL FINCH — MASTER GUNNER", "Nell burns the writ without reading the total. ‘My aim is yours when the guns run out. My family remains mine.’", "Nell joins with 55 loyalty and a 35g wage.")
+		_show(VoyageDialogue.line(&"crew_recruitment_interact_nell"), "Nell joins with 55 loyalty and a 35g wage.")
 		return true
-	_show("NELL FINCH", "The Crown owns every coin I have not earned yet. Bring me the original indenture and I can choose which flag receives my guns.", "Read Nell's notice on the Tortuga crew board.")
+	_show(VoyageDialogue.line(&"crew_recruitment_interact_nell_2"), "Read Nell's notice on the Tortuga crew board.")
 	return true
 
 
@@ -143,18 +143,18 @@ func _interact_coop() -> bool:
 	var stage := GameState.campaign_state.get_quest_stage(&"a_cooks_share")
 	if stage == &"find_coop":
 		quest_manager.progress_objective("a_cooks_share", "talk", "find_coop")
-		_show("COOP BARRETT", "‘Three captains promised wages. None left food. Share one ration—or one fish you caught—and I will believe your galley has room for people.’", "Bring Coop food or a fresh catch.")
+		_show(VoyageDialogue.line(&"crew_recruitment_interact_coop"), "Bring Coop food or a fresh catch.")
 		return true
 	if stage == &"coop_rations":
 		var ration := _take_ration()
 		if ration.is_empty():
-			_show("COOP BARRETT", "‘Gold does not simmer. Bring food from a port or catch something from the sea.’", "Any food ration or edible fish will do.")
+			_show(VoyageDialogue.line(&"crew_recruitment_interact_coop_2"), "Any food ration or edible fish will do.")
 			return true
 		quest_manager.progress_objective("a_cooks_share", "give", "coop_rations")
 		_recruit(&"coop_barrett")
-		_show("COOP BARRETT — SHIP'S COOK", "Coop divides the meal in half before taking a bite. ‘A captain who shares before bargaining gets my best pot.’", "Coop joins with 65 loyalty and a 20g wage.")
+		_show(VoyageDialogue.line(&"crew_recruitment_interact_coop_3"), "Coop joins with 65 loyalty and a 20g wage.")
 		return true
-	_show("COOP BARRETT", "‘If you found my name on a board, somebody still remembers I can turn hardtack into supper.’", "His personal mission begins at Tortuga's crew board.")
+	_show(VoyageDialogue.line(&"crew_recruitment_interact_coop_4"), "His personal mission begins at Tortuga's crew board.")
 	return true
 
 
@@ -163,9 +163,9 @@ func _interact_nyx() -> bool:
 	if stage == &"nyx_return":
 		quest_manager.progress_objective("nyxs_captains_oath", "talk", "nyx_return")
 		_recruit(&"nyx_marrow")
-		_show("NYX MARROW — FIRST CAPTAIN", "Nyx closes her hand over the old token. ‘Beside you, then. My ship, my judgment, your fleet—and no more useful lies.’", "Nyx joins with 70 loyalty and a 50g wage.")
+		_show(VoyageDialogue.line(&"crew_recruitment_interact_nyx"), "Nyx joins with 70 loyalty and a 50g wage.")
 		return true
-	_show("NYX MARROW", "‘Truth made conversation possible. It did not make me anyone's subordinate. Find the token we struck before the wreck.’", "Search the first wreck for the token, then bring it to Nyx.")
+	_show(VoyageDialogue.line(&"crew_recruitment_interact_nyx_2"), "Search the first wreck for the token, then bring it to Nyx.")
 	return true
 
 
@@ -278,10 +278,10 @@ func _quest_data(recruit_id: StringName) -> QuestData:
 
 func _mission_start_text(recruit_id: StringName) -> String:
 	match recruit_id:
-		&"nell_finch": return "Nell's notice names a Navy indenture office at Fortaleza. Recover the original debt writ."
-		&"coop_barrett": return "A cook named Coop Barrett was left starving in Isla Perdita's ruins. Find him—and bring food, not a hiring purse."
-		&"nyx_marrow": return "Nyx asks for the old captain's token still lying near the original wreck at Port Royal."
-	return "Personal mission added to the Captain's Log."
+		&"nell_finch": return VoyageDialogue.line(&"recruit_nell_s_notice_names").text
+		&"coop_barrett": return VoyageDialogue.line(&"recruit_a_cook_named_coop").text
+		&"nyx_marrow": return VoyageDialogue.line(&"recruit_nyx_asks_for_the").text
+	return VoyageDialogue.line(&"recruit_personal_mission_added_to").text
 
 
 func _ground_point(island_id: StringName, offset: Vector3) -> Vector3:
@@ -303,9 +303,9 @@ func _build_dialogue() -> void:
 	dialogue_panel.continued.connect(_close_dialogue)
 
 
-func _show(title: String, body: String, hint: String) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

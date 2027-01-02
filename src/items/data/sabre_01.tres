@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://fiyeo8kf14qp"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_dwg74"]
+
+[resource]
+script = ExtResource("1_dwg74")
+item_id = &"sabre_01"
+sort_order = 3
+item_type = &"weapon"
+stats = {
+"category": "melee",
+"damage": 12,
+"name": "Cavalry Sabre",
+"speed": 1.2,
+"value": 100
+}

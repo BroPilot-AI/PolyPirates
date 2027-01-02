@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://c4wx16isogpmk"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_g31eu"]
+
+[resource]
+script = ExtResource("1_g31eu")
+item_id = &"treasure_map"
+sort_order = 68
+item_type = &"quest"
+stats = {
+"name": "Treasure Map"
+}

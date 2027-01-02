@@ -1,0 +1,344 @@
+~ land_back_alley_toll_open
+Speaker: Three men, three knives, and no lamp. "There's a toll on this street after dark. It goes up when people argue."
+- PAY THE TOLL  ({cost}G) [#pay] => END
+- DRAW STEEL [#fight] => END
+- STARE THEM DOWN [#stare] => END
+
+~ land_back_alley_toll_open_pay
+Speaker: Pleasure. Mind the step.
+=> END
+
+~ land_back_alley_toll_open_fight
+Speaker: Cheaper to pay. Always was.
+=> END
+
+~ land_back_alley_toll_open_stare
+Speaker: Wrong captain, lads. Walk. Don't run.
+=> END
+
+~ land_back_alley_toll_open_broke
+Speaker: The tall one weighs your purse and hands it back. "I've robbed beggars who were better set. Here. Get something hot."
+- TAKE THE COIN [#pity] => END
+- DRAW STEEL [#fight] => END
+
+~ land_back_alley_toll_open_broke_pity
+Speaker: Tell nobody.
+=> END
+
+~ land_back_alley_toll_open_broke_fight
+Speaker: For five coins? Fine.
+=> END
+
+~ land_back_alley_toll_hail
+Speaker: You. Stand where you are.
+=> END
+
+~ land_cutpurse_run_caught
+Speaker: Tib Larkin folds over his knees and holds the purse out at arm's length. "It's heavier than it looked. So are you."
+- RETURN THE PURSE [#return] => END
+- KEEP IT [#keep] => END
+- LET HIM GO [#let_go] => END
+
+~ land_cutpurse_run_caught_return
+Speaker: Honest. I'll warn the others.
+=> END
+
+~ land_cutpurse_run_caught_keep
+Speaker: And they call me the thief.
+=> END
+
+~ land_cutpurse_run_caught_let_go
+Speaker: I pay what I owe. Ask anyone I haven't robbed.
+=> END
+
+~ land_cutpurse_run_caught_yours
+Speaker: The purse in Tib Larkin's hand has your knot in the string. "Ah," he says. "I wondered whose that was."
+- TAKE IT BACK [#take_back] => END
+- TAKE IT BACK AND LET HIM GO [#let_go] => END
+
+~ land_cutpurse_run_caught_yours_take_back
+Speaker: All there. I only counted it.
+=> END
+
+~ land_cutpurse_run_caught_yours_let_go
+Speaker: I pay what I owe. Ask anyone I haven't robbed.
+=> END
+
+~ land_cutpurse_run_hail
+Speaker: Thief! The thin one! Stop that man!
+=> END
+
+~ land_colors_check_open
+Speaker: Two of them step off the wall. "{island_name} answers to {faction}. We like to know who's walking on it."
+- SPEAK WELL OF THEM [#praise] => END
+- I SAIL FOR MYSELF [#own_flag] => END
+- TELL THEM TO MOVE [#fight] => END
+
+~ land_colors_check_open_praise
+Speaker: Good answer. Even if you practiced it.
+=> END
+
+~ land_colors_check_open_own_flag
+Speaker: Everyone does. Until the bill comes.
+=> END
+
+~ land_colors_check_open_fight
+Speaker: Wrong street to say that on.
+=> END
+
+~ land_colors_check_open_hostile
+Speaker: They know your face, and not from church. "{faction_cap} have a price for you walking here. It's forty, today."
+- PAY  ({cost}G) [#pay] => END
+- FIGHT [#fight] => END
+- TURN BACK [#turn_back] => END
+
+~ land_colors_check_open_hostile_pay
+Speaker: Until tomorrow, then.
+=> END
+
+~ land_colors_check_open_hostile_fight
+Speaker: Hoped you'd say that.
+=> END
+
+~ land_colors_check_open_hostile_turn_back
+Speaker: Clever. Keep walking till I can't see you.
+=> END
+
+~ land_colors_check_open_friend
+Speaker: "Captain." The older one straightens. "{island_name} is quiet, and {faction} would like it known you had a hand in that."
+- TAKE THE BOTTLE [#drink] => END
+- ASK WHO IS LOOKING FOR YOU [#tip] => END
+
+~ land_colors_check_open_friend_drink
+Speaker: It fell off a ledger.
+=> END
+
+~ land_colors_check_open_friend_tip
+Speaker: Fewer than yesterday. We had a word.
+=> END
+
+~ land_colors_check_open_own
+Speaker: They touch their hats before you reach them. "Your street, Captain. The stalls paid up. Here's what's yours."
+- COLLECT YOUR SHARE [#collect] => END
+- BUY THE WATCH A DRINK [#leave_it] => END
+
+~ land_colors_check_open_own_collect
+Speaker: Same again tomorrow.
+=> END
+
+~ land_colors_check_open_own_leave_it
+Speaker: To the captain. The living one.
+=> END
+
+~ land_colors_check_hail
+Speaker: Hold there. Whose colors?
+=> END
+
+~ land_colors_check_line
+Speaker: Captain! A word, if you've time.
+=> END
+
+~ land_colors_check_line_2
+Speaker: There. That's the one off the bill.
+=> END
+
+~ land_colors_check_line_3
+Speaker: Captain! A word, if you've time.
+=> END
+
+~ land_colors_check_struck_own
+Speaker: Easy, Captain! Easy. It's us.
+=> END
+
+~ land_sealed_letter_open
+Speaker: "This has to reach Ansel Reeve before he sails. He pays on delivery. The seal is not a suggestion."
+- TAKE THE LETTER [#take] => END
+- TAKE IT, THEN BREAK THE SEAL [#read] => END
+- NOT TODAY [#refuse] => END
+
+~ land_sealed_letter_open_take
+Speaker: Three minutes, Captain. The tide won't wait and nor will he.
+=> END
+
+~ land_sealed_letter_open_refuse
+Speaker: Then I'll find someone with shorter excuses.
+=> END
+
+~ land_sealed_letter_read_love
+Speaker: It is four pages long and mentions his hands twice. You fold it back along the same lines.
+- FIND ANSEL REEVE [#go] => END
+
+~ land_sealed_letter_read_ambush
+Speaker: "He'll come alone if you ask him kindly. Bring four men and no lamps." It is not signed.
+- FIND ANSEL REEVE [#go] => END
+
+~ land_sealed_letter_read_debt
+Speaker: He owes ninety, and has until Friday. The last line describes his front door very exactly.
+- FIND ANSEL REEVE [#go] => END
+
+~ land_sealed_letter_deliver
+Speaker: Ansel Reeve checks the seal before he checks your face. "Unbroken. You'd be surprised how rare that is."
+- HAND IT OVER [#deliver] => END
+
+~ land_sealed_letter_deliver_deliver
+Speaker: Paid as promised.
+=> END
+
+~ land_sealed_letter_deliver_love
+Speaker: Ansel Reeve sees the broken seal and goes the color of brick. "You read it." A pause. "Was it kind?"
+- HAND IT OVER [#deliver] => END
+- TELL HIM TO GO BACK TO HER [#kind] => END
+
+~ land_sealed_letter_deliver_love_deliver
+Speaker: Less the price of the wax.
+=> END
+
+~ land_sealed_letter_deliver_love_kind
+Speaker: The ship can sail without me. Ships do.
+=> END
+
+~ land_sealed_letter_deliver_ambush
+Speaker: Ansel Reeve holds out his hand. "An invitation, is it? I've been hoping they'd come round."
+- HAND IT OVER [#deliver] => END
+- WARN HIM [#warn] => END
+
+~ land_sealed_letter_deliver_ambush_deliver
+Speaker: Tonight, then. How civil of them.
+=> END
+
+~ land_sealed_letter_deliver_ambush_warn
+Speaker: Four men? I'm almost flattered. Take this, and I was never here.
+=> END
+
+~ land_sealed_letter_deliver_debt
+Speaker: Ansel Reeve looks at the paper, not at you. "Whatever that says, I can explain it."
+- HAND IT OVER [#deliver] => END
+- SELL HIM YOUR SILENCE [#sell] => END
+
+~ land_sealed_letter_deliver_debt_deliver
+Speaker: Friday. Of course it's Friday.
+=> END
+
+~ land_sealed_letter_deliver_debt_sell
+Speaker: You and she would get along.
+=> END
+
+~ land_sealed_letter_hail
+Speaker: Captain? You look like someone who can walk quickly.
+=> END
+
+~ land_old_tam_open
+Speaker: An old sailor stops beside you, palm up. "Nineteen ships. Only one of them sank. Guess which one they remember."
+- GIVE HIM {cost}G [#give] => END
+- SHARE YOUR FOOD [#food] => END
+- KNOCK HIS HAND AWAY [#kick] => END
+- WALK ON [#pass] => END
+
+~ land_old_tam_open_give
+Speaker: I don't forget a face. It's most of what I've got.
+=> END
+
+~ land_old_tam_open_food
+Speaker: Still warm. You're either kind or lost.
+=> END
+
+~ land_old_tam_open_kick
+Speaker: I know people who'd pay to hear where you walk.
+=> END
+
+~ land_old_tam_open_known
+Speaker: "You again." Old Tam shuffles over to make room beside him. "Most only stop the once."
+- GIVE HIM {cost}G [#give] => END
+- SHARE YOUR FOOD [#food] => END
+- WALK ON [#pass] => END
+
+~ land_old_tam_open_known_give
+Speaker: I'm keeping count, you know.
+=> END
+
+~ land_old_tam_open_known_food
+Speaker: Sit. It's bad manners to eat standing.
+=> END
+
+~ land_old_tam_open_known_pass
+Speaker: Tomorrow, then.
+=> END
+
+~ land_old_tam_open_repaid
+Speaker: Old Tam picks at the lining of his coat until something heavy drops out. "From the ship that sank. I was saving it for somebody who stopped three times."
+- TAKE IT [#cache] => END
+
+~ land_old_tam_open_repaid_cache
+Speaker: Now we're both square with the sea.
+=> END
+
+~ land_old_tam_open_sour
+Speaker: Old Tam puts his hands in his pockets. "I told them which street. I'd do it again."
+- MAKE IT RIGHT  ({cost}G) [#amends] => END
+- WALK ON [#pass] => END
+
+~ land_old_tam_open_sour_amends
+Speaker: Then I never saw you. Either time.
+=> END
+
+~ land_old_tam_hail
+Speaker: Spare a coin for a man the sea sent back?
+=> END
+
+~ land_poster_amateur_open
+Speaker: Rafe Cully is holding your poster upside down and his sword by nearly the right end. "It says you're dangerous. It doesn't say how dangerous."
+- LAUGH HIM OFF [#laugh] => END
+- BUY HIM A PASSAGE HOME  ({cost}G) [#passage] => END
+- SIGN IT [#sign] => END
+- DRAW [#fight] => END
+
+~ land_poster_amateur_open_laugh
+Speaker: I'll just. I'll put it back on the wall.
+=> END
+
+~ land_poster_amateur_open_passage
+Speaker: My mother will want your name. For the right reasons.
+=> END
+
+~ land_poster_amateur_open_sign
+Speaker: It's worth more now. Isn't it?
+=> END
+
+~ land_poster_amateur_open_fight
+Speaker: Oh. Oh no.
+=> END
+
+~ land_poster_amateur_hail
+Speaker: Don't move! I have, I have a warrant!
+=> END
+
+~ land_bad_coat_open
+Speaker: A marine without a musket. "Corwin Stroud. I walked away from a firing party. I was meant to be firing. They'll know the coat before they know me."
+- GIVE HIM CLOTH TO COVER IT [#cloth] => END
+- PAY HIS PASSAGE  ({cost}G) [#passage] => END
+- TURN HIM IN [#turn_in] => END
+- YOU NEVER SAW HIM [#pass] => END
+
+~ land_bad_coat_open_cloth
+Speaker: It's a sail. It's a very good sail. Thank you.
+=> END
+
+~ land_bad_coat_open_passage
+Speaker: Any boat. I'm not particular about the direction.
+=> END
+
+~ land_bad_coat_open_turn_in
+Speaker: I should have fired. That's what I'll be thinking.
+=> END
+
+~ land_bad_coat_open_pass
+Speaker: That's more than most would do.
+=> END
+
+~ land_bad_coat_hail
+Speaker: Please. Keep your voice down.
+=> END
+
+~ land_tib_warning
+Tib Larkin: Not down there, Captain. Three men, three knives. That's us even.
+=> END

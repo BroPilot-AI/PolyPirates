@@ -1,0 +1,4 @@
+render(frames=45,fps=30)
+carriage = box(0.5,0.9,0.42,z0=0.08)
+drop(carriage,speed=(0,-1.8,0),mass=120,gravity=0.001)
+slider(carriage,axis=y,limits=(-0.24,0),target=0,force=950,stiffness=2.2,damping=0.48)

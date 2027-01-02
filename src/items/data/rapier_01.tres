@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://csue1dlwb4x4s"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_wvov8"]
+
+[resource]
+script = ExtResource("1_wvov8")
+item_id = &"rapier_01"
+sort_order = 4
+item_type = &"weapon"
+stats = {
+"category": "melee",
+"damage": 8,
+"name": "Rapier",
+"speed": 1.5,
+"value": 120
+}

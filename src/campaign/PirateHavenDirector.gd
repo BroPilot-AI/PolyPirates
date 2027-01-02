@@ -9,6 +9,7 @@ const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const SolidWhenVisible := preload("res://Assets/models/solid_when_visible.gd")
 const FLAG_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Vehicles/SM_Flag_Pirate_02.tscn")
 const CAMP_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_Campfire_Pot_01.tscn")
+const ChestLid := preload("res://src/campaign/ChestLid.gd")
 const CHEST_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_Chest_01.tscn")
 const GUN_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Vehicles/SM_Veh_Extra_Gun_01_Pirate.tscn")
 const STALL_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_Stall_Cloth_01.tscn")
@@ -333,11 +334,7 @@ func _open_claim() -> void:
 	dialogue_mode = &"claim"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	dialogue_panel.show_message(
-		"DERELICT COVE — SKULL COVE",
-		"A broken pier, a cold firepit, and a staff without colors. Free Captains respect captains who plant a flag and keep it.",
-		"[Enter] Claim as your pirate haven",
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"pirate_haven_claim"), "[Enter] Claim as your pirate haven")
 
 
 func _do_claim() -> void:
@@ -349,11 +346,7 @@ func _do_claim() -> void:
 	_refresh_structures()
 	Events.checkpoint_requested.emit("Haven claimed")
 	dialogue_mode = &"message"
-	dialogue_panel.show_message(
-		"HAVEN CLAIMED",
-		"Your flag flies at Skull Cove. Rest, stash gold, and dispatch idle fleet ships from the board. Growth unlocks by deed — prizes, officers, verdicts.",
-		"[Enter] Continue",
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"pirate_haven_do_claim"), "[Enter] Continue")
 	Events.toast_requested.emit("PIRATE HAVEN", "Skull Cove is yours")
 	var Heat = load("res://src/sandbox/HeatLedger.gd")
 	if Heat:
@@ -370,7 +363,7 @@ func _rest() -> void:
 	dialogue_mode = &"message"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	dialogue_panel.show_message("HAVEN REST", "You sleep under your own flag. Health and breath restored.", "[Enter] Rise")
+	dialogue_panel.present(VoyageDialogue.line(&"pirate_haven_rest"), "[Enter] Rise")
 
 
 func _get_stash_sums() -> Vector2i:
@@ -378,33 +371,22 @@ func _get_stash_sums() -> Vector2i:
 
 
 func _install_lid() -> void:
-	var library := AnimationLibrary.new()
-	library.add_animation(&"open", preload("res://src/campaign/haven_lid.tres"))
-	_lid_player = AnimationPlayer.new()
-	_lid_player.name = "StashLid"
-	_lid_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
-	_lid_player.add_animation_library(&"", library)
-	stash_chest.add_child(_lid_player)
+	_lid_player = ChestLid.attach(stash_chest, preload("res://src/campaign/haven_lid.tres"))
 
 
 func _open_stash() -> void:
 	if _lid_player and dialogue_mode != &"stash":
-		_lid_player.play(&"open", -1.0, 1.5)
+		ChestLid.move(_lid_player, true, 1.5)
 	_stash_quote = _get_stash_sums()
 	var purse := _stash_quote.x
 	var gold := _stash_quote.y
 	dialogue_mode = &"stash"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	dialogue_panel.show_message(
-		"HAVEN STASH",
-		"Stashed: %dG  •  Purse: %dG" % [gold, purse],
-		"Deposit or withdraw.",
-		[
+	dialogue_panel.present(VoyageDialogue.render(&"pirate_haven_stash", {"values": [gold, purse], "choices": [
 			"1  DEPOSIT %dG" % mini(50, purse) if purse > 0 else "1  NO GOLD TO DEPOSIT",
 			"2  WITHDRAW %dG" % mini(50, gold) if gold > 0 else "2  NOTHING TO WITHDRAW",
-		],
-	)
+		]}), "Deposit or withdraw.")
 
 
 func _stash_deposit() -> void:
@@ -449,14 +431,14 @@ func _refresh_workbench_dialogue() -> void:
 		lines.append("Bell tower: %s." % ("bronze bell ready — press 2 to build" if Catalog.can_build(Catalog.BELL_TOWER) else "requires the bronze bell from The Bell Below"))
 	var workshop_choice := "1  REPAIR ACTIVE SHIP — 1 TIMBER" if workshop_built else "1  BUILD REPAIR WORKSHOP"
 	var bell_choice := "2  BELL TOWER BUILT" if bell_built else "2  BUILD BELL TOWER"
-	dialogue_panel.show_message("HAVEN WORKBENCH", "\n".join(lines), "1 / 2 choose  •  Esc leave", [workshop_choice, bell_choice])
+	dialogue_panel.present(VoyageDialogue.render(&"pirate_haven_refresh_workbench_dialogue", {"body": "\n".join(lines), "choices": [workshop_choice, bell_choice]}), "1 / 2 choose  •  Esc leave")
 
 
-func _workbench_message(title: String, body: String, help: String) -> void:
+func _workbench_message(entry: DialogueLine, help: String) -> void:
 	dialogue_mode = &"message"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	dialogue_panel.show_message(title, body, help)
+	dialogue_panel.present(entry, help)
 
 
 func _workbench_workshop() -> void:
@@ -464,7 +446,7 @@ func _workbench_workshop() -> void:
 		_repair_active_ship_with_timber()
 		return
 	if not Catalog.can_build(Catalog.REPAIR_WORKSHOP):
-		_workbench_message("REPAIR WORKSHOP", "Salvage the keel clamps from The Widow's Keel before building the repair workshop.", "[Enter] Back")
+		_workbench_message(VoyageDialogue.line(&"pirate_haven_workbench_workshop"), "[Enter] Back")
 		return
 	Catalog.mark_built(Catalog.REPAIR_WORKSHOP)
 	_place_structure(Catalog.REPAIR_WORKSHOP)
@@ -488,7 +470,7 @@ func _workbench_workshop() -> void:
 			Events.ship_upgraded.emit("reinforced_hull")
 		Journal.record(log_line + ".")
 		lines.append("Active ship restored to full hull." + (" Reinforced hull fitted." if fitted else " Hull slot not free — no module replaced."))
-	_workbench_message("REPAIR WORKSHOP BUILT", "\n".join(lines), "[Enter] Continue")
+	_workbench_message(VoyageDialogue.render(&"pirate_haven_workbench_workshop_2", {"body": "\n".join(lines)}), "[Enter] Continue")
 
 
 ## The workshop can go up around the captain, or load around him from an older save,
@@ -507,12 +489,12 @@ func step_out_of_workshop() -> void:
 func _workbench_bell_tower() -> void:
 	if not Catalog.can_build(Catalog.BELL_TOWER):
 		var body := "The bronze bell is already hung." if Catalog.structure_unlocked(Catalog.BELL_TOWER) else "Raise the bronze bell from The Bell Below before building the bell tower."
-		_workbench_message("BELL TOWER", body, "[Enter] Back")
+		_workbench_message(VoyageDialogue.render(&"pirate_haven_workbench_bell_tower", {"body": body}), "[Enter] Back")
 		return
 	Catalog.mark_built(Catalog.BELL_TOWER)
 	_place_structure(Catalog.BELL_TOWER)
 	Events.toast_requested.emit("HAVEN GROWS", "Bell Tower")
-	_workbench_message("BELL TOWER BUILT", "The bronze bell hangs over Skull Cove. Future fleet dispatches take 25% less time.", "[Enter] Continue")
+	_workbench_message(VoyageDialogue.line(&"pirate_haven_workbench_bell_tower_2"), "[Enter] Continue")
 
 
 func _registered_active_ship() -> Ship:
@@ -541,13 +523,13 @@ func _ship_damaged(ship: Ship) -> bool:
 func _repair_active_ship_with_timber() -> void:
 	var ship := _registered_active_ship()
 	if ship == null:
-		_workbench_message("REPAIR WORKSHOP", "No registered active ship at anchor.", "[Enter] Back")
+		_workbench_message(VoyageDialogue.line(&"pirate_haven_repair_active_ship_with_timber"), "[Enter] Back")
 		return
 	if not _ship_damaged(ship):
-		_workbench_message("REPAIR WORKSHOP", "The active ship's hull is already sound.", "[Enter] Back")
+		_workbench_message(VoyageDialogue.line(&"pirate_haven_repair_active_ship_with_timber_2"), "[Enter] Back")
 		return
 	if not GameState.has_item("timber"):
-		_workbench_message("REPAIR WORKSHOP", "Repairing the hull needs 1 timber.", "[Enter] Back")
+		_workbench_message(VoyageDialogue.line(&"pirate_haven_repair_active_ship_with_timber_3"), "[Enter] Back")
 		return
 	GameState.remove_item("timber", 1)
 	var missing_hp := ship.stats.max_hp - ship.stats.current_hp
@@ -556,7 +538,7 @@ func _repair_active_ship_with_timber() -> void:
 	var active_id: StringName = world.get_active_fleet_ship_id()
 	GameState.campaign_state.set_fleet_ship_condition(active_id, ship.stats.current_hp)
 	Journal.record("Skull Cove repair workshop restored the hull for 1 timber.")
-	_workbench_message("HULL REPAIRED", "Spent 1 timber. Active ship restored to full hull.", "[Enter] Continue")
+	_workbench_message(VoyageDialogue.line(&"pirate_haven_repair_active_ship_with_timber_4"), "[Enter] Continue")
 
 
 func _open_dispatch() -> void:
@@ -566,7 +548,7 @@ func _open_dispatch() -> void:
 		dialogue_mode = &"dispatch_collect"
 		dialogue_open = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		dialogue_panel.show_message("DISPATCH RETURNS", "\n".join(ready), "[Enter] Collect all ready runs")
+		dialogue_panel.present(VoyageDialogue.render(&"pirate_haven_dispatch", {"body": "\n".join(ready)}), "[Enter] Collect all ready runs")
 		return
 	var fleet: Array[StringName] = GameState.campaign_state.get_owned_fleet_ship_ids()
 	var active: StringName = GameState.campaign_state.active_prize_ship
@@ -601,14 +583,14 @@ func _open_dispatch() -> void:
 			body += "\n\n" + hint
 		else:
 			body = hint
-		dialogue_panel.show_message("FLEET DISPATCH", body, "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.render(&"pirate_haven_dispatch_2", {"body": body}), "[Enter] Leave")
 		return
 	# Store ship pick list in _route_ids temporarily
 	dialogue_mode = &"dispatch_pick_ship"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_dispatch_ship_options = _route_ids.duplicate()
-	dialogue_panel.show_message("FLEET DISPATCH — PICK SHIP", "\n".join(body_lines), "Choose a hull to send.", choices)
+	dialogue_panel.present(VoyageDialogue.render(&"pirate_haven_dispatch_3", {"body": "\n".join(body_lines), "choices": choices}), "Choose a hull to send.")
 
 
 var _dispatch_ship_options: Array[StringName] = []
@@ -626,12 +608,7 @@ func _pick_dispatch_ship(index: int) -> void:
 		_route_ids.append(StringName(route.id))
 		choices.append("%d  %s" % [i + 1, String(route.title)])
 	dialogue_mode = &"dispatch_pick_route"
-	dialogue_panel.show_message(
-		"DISPATCH — %s" % String(_dispatch_ship).to_upper(),
-		"Where does this hull sail?",
-		"Trade safer; raid richer; fish calmer.",
-		choices,
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"pirate_haven_dispatch_pick_route", {"speaker": "DISPATCH — %s" % String(_dispatch_ship).to_upper(), "choices": choices}), "Trade safer; raid richer; fish calmer.")
 
 
 func _send_dispatch(route_index: int) -> void:
@@ -652,11 +629,7 @@ func _send_dispatch(route_index: int) -> void:
 	GameState.story_state.set_flag(Catalog.dispatch_state_key(_dispatch_ship), payload)
 	GameState.story_state.set_flag(&"haven_dispatch_count", int(GameState.story_state.get_flag(&"haven_dispatch_count", 0)) + 1)
 	dialogue_mode = &"message"
-	dialogue_panel.show_message(
-		"SHIP SENT",
-		"%s sails the %s. Return when the board shows ready." % [String(_dispatch_ship).replace("_", " "), String(route.get("title", route_id))],
-		"[Enter] Leave",
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"pirate_haven_send_dispatch", {"values": [String(_dispatch_ship).replace("_", " "), String(route.get("title", route_id))]}), "[Enter] Leave")
 	_dispatch_ship = &""
 
 
@@ -745,7 +718,7 @@ func _collect_ready() -> void:
 		else:
 			summary.append("%s failed: %s" % [String(ship_id), String(result.get("reason", ""))])
 	dialogue_mode = &"message"
-	dialogue_panel.show_message("DISPATCH COLLECTED", "\n".join(summary) if not summary.is_empty() else "Nothing ready.", "[Enter] Leave")
+	dialogue_panel.present(VoyageDialogue.render(&"pirate_haven_collect_ready", {"body": "\n".join(summary) if not summary.is_empty() else "Nothing ready."}), "[Enter] Leave")
 
 
 func _near(node: Node3D) -> bool:
@@ -777,7 +750,7 @@ func _build_dialogue() -> void:
 
 func _close() -> void:
 	if _lid_player and dialogue_mode == &"stash":
-		_lid_player.play_backwards(&"open")
+		ChestLid.move(_lid_player, false, 1.0)
 	dialogue_open = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	dialogue_mode = &""

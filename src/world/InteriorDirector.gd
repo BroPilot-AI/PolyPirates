@@ -7,6 +7,7 @@ extends Node
 const Catalog := preload("res://src/world/InteriorCatalog.gd")
 const StallCat := preload("res://src/economy/MarketStallCatalog.gd")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
+const TavernRegular := preload("res://src/world/TavernRegular.gd")
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const BuildingFooting := preload("res://src/world/BuildingFooting.gd")
 const PROMPT_RANGE := 4.5
@@ -160,6 +161,9 @@ func _process(_delta: float) -> void:
 		return
 	if dialogue_open and _active.has("stand"):
 		var stand: Vector3 = _active["stand"]
+		if _active.get("drinking", false) and not world.player.animation_controller.drinking():
+			_close()
+			return
 		if world.player.global_position.distance_to(stand) > SERVICE_RANGE:
 			_close()
 			return
@@ -356,6 +360,8 @@ func fit_furniture(solids) -> void:
 				solids.add_tree(lantern)
 			else:
 				_discard(lantern)
+		if entry.role == &"tavern" and is_instance_valid(world):
+			TavernRegular.furnish(entry, world.player)
 
 
 func _discard(prop: Node) -> void:
@@ -589,12 +595,7 @@ func _refresh_shop(status: String) -> void:
 	for i in goods.size():
 		choices.append("%d  %s" % [i + 1, ItemDatabase.get_item_name(String(goods[i])).to_upper()])
 	choices.append("4  SELL FROM THE HOLD")
-	dialogue_panel.show_message(
-		"SHOP COUNTER",
-		"\n".join(board) + "\n\n" + status,
-		"Treasury %dG  •  %s  •  Esc leave" % [GameState.gold, ShipStats.hold_label()],
-		choices,
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"interior_refresh_shop", {"body": "\n".join(board) + "\n\n" + status, "choices": choices}), "Treasury %dG  •  %s  •  Esc leave" % [GameState.gold, ShipStats.hold_label()])
 
 
 func _buy(item_id: String) -> void:
@@ -629,21 +630,24 @@ func _open_tavern(entry: Dictionary) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if bool(result.get("ok", false)):
 		if is_instance_valid(world) and is_instance_valid(world.player) and world.player.has_method("heal"):
+			var before: int = world.player.stats.current_hp
 			world.player.heal(int(result.get("heal", 15)))
-		dialogue_panel.show_message(
-			"TAVERN",
-			"The keeper pours. Warm rum, cheap wood, a room that knows your name.",
-			"+15 health  •  %dG  •  [Enter] leave" % int(result.price),
-		)
+			result["restored"] = world.player.stats.current_hp - before
+			var stool := entry.get("stool") as Node3D
+			var seated := is_instance_valid(stool) and stool.global_position.distance_to(world.player.global_position) <= 2.0
+			var seat := TavernRegular.place(stool, entry.building) if seated else Transform3D.IDENTITY
+			world.player.animation_controller.take_drink(seat, seated)
+			_active["drinking"] = world.player.animation_controller.drinking()
+		var restored := int(result.get("restored", 0))
+		var benefit := "+%d health" % restored if restored > 0 else "Already at full health"
+		dialogue_panel.present(VoyageDialogue.line(&"interior_tavern"), "%s  •  −%dG  •  [Enter] leave" % [benefit, int(result.price)])
 	else:
-		dialogue_panel.show_message(
-			"TAVERN",
-			"Five gold for a cup. Come back when the purse rattles.",
-			"[Enter] leave",
-		)
+		dialogue_panel.present(VoyageDialogue.line(&"interior_tavern_2"), "[Enter] leave")
 
 
 func _close() -> void:
+	if _active.get("drinking", false) and is_instance_valid(world) and is_instance_valid(world.player):
+		world.player.animation_controller.finish_drink()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	dialogue_open = false
 	_active = {}

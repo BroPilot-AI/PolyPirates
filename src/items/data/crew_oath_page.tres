@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://dkvy86gashox1"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_aqndp"]
+
+[resource]
+script = ExtResource("1_aqndp")
+item_id = &"crew_oath_page"
+sort_order = 71
+item_type = &"quest"
+stats = {
+"name": "Waterlogged Crew-Oath Page",
+"value": 0
+}

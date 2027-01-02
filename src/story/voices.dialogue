@@ -1,0 +1,503 @@
+~ turf_navy
+Crown Navy: Keep your blade sheathed here.
+=> END
+
+~ turf_navy_2
+Crown Navy: The Crown is watching you.
+=> END
+
+~ turf_navy_3
+Crown Navy: Move along, sailor.
+=> END
+
+~ turf_navy_demand
+Crown Navy: Papers. Now.
+=> END
+
+~ turf_navy_reply
+Resident: Yes, sir. Here, sir.
+=> END
+
+~ turf_french
+French Colonials: These streets are ours, Captain.
+=> END
+
+~ turf_french_2
+French Colonials: Mind your manners here.
+=> END
+
+~ turf_french_3
+French Colonials: You are a long way from your ship.
+=> END
+
+~ turf_french_demand
+French Colonials: The Governor's tax is due.
+=> END
+
+~ turf_french_reply
+Resident: Again? I paid on Monday!
+=> END
+
+~ turf_pirates
+Free Captains: You're on our street now.
+=> END
+
+~ turf_pirates_2
+Free Captains: Nice boots. Shame if they walked off.
+=> END
+
+~ turf_pirates_3
+Free Captains: Seen you about. Keep walking.
+=> END
+
+~ turf_pirates_demand
+Free Captains: Purse. Slowly.
+=> END
+
+~ turf_pirates_reply
+Resident: Take it! Take it!
+=> END
+
+~ turf_merchants
+Merchant Compact: Buying? Then keep moving.
+=> END
+
+~ turf_merchants_2
+Merchant Compact: We pay good men to watch this street.
+=> END
+
+~ turf_merchants_3
+Merchant Compact: No trouble near the stalls.
+=> END
+
+~ turf_merchants_demand
+Merchant Compact: You owe the Compact, friend.
+=> END
+
+~ turf_merchants_reply
+Resident: I'll have it by Friday!
+=> END
+
+~ turf_islanders
+Islander Clans: This was ours before the flags.
+=> END
+
+~ turf_islanders_2
+Islander Clans: Walk softly here.
+=> END
+
+~ turf_islanders_3
+Islander Clans: We know your sails.
+=> END
+
+~ turf_islanders_demand
+Islander Clans: You built on our ground.
+=> END
+
+~ turf_islanders_reply
+Resident: I only rent, I swear!
+=> END
+
+~ turf_player
+Your Crew: All quiet, Captain.
+=> END
+
+~ turf_player_2
+Your Crew: Street's yours, Captain.
+=> END
+
+~ turf_player_3
+Your Crew: Nobody's tried us today.
+=> END
+
+~ turf_player_demand
+Your Crew: Morning. Anyone bothering you?
+=> END
+
+~ turf_player_reply
+Resident: Not since your captain came.
+=> END
+
+~ raid_lines
+Raider: This street's ours now!
+=> END
+
+~ raid_lines_2
+Raider: Cut that flag down!
+=> END
+
+~ raid_lines_3
+Raider: Run them into the sea!
+=> END
+
+~ taken_talk
+Resident: New flag, same trouble.
+=> END
+
+~ taken_talk_2
+Resident: Did you see that? They ran!
+=> END
+
+~ taken_talk_3
+Resident: Best learn the new names.
+=> END
+
+~ held_talk
+Resident: That showed them.
+=> END
+
+~ held_talk_2
+Resident: They'll be back. They always are.
+=> END
+
+~ held_talk_3
+Resident: Is it over? Can I come out?
+=> END
+
+~ street_friendly_fire
+Crew: Easy, Captain! It's us.
+=> END
+
+~ barks
+Crew: Right behind you, Captain.
+=> END
+
+~ barks_2
+Crew: Solid ground. I'd almost forgot it.
+=> END
+
+~ barks_3
+Crew: Say the word and we'll draw steel.
+=> END
+
+~ barks_4
+Crew: Keep an eye on the alleys, Captain.
+=> END
+
+~ generic_lines
+Town Crier: Hear ye — fair winds and full holds!
+=> END
+
+~ generic_lines_2
+Town Crier: The Crown counts every favor and every offense!
+=> END
+
+~ generic_lines_3
+Town Crier: Rumors travel faster than cutters!
+=> END
+
+~ crier_news
+Town Crier: Hear ye — %s!
+=> END
+
+~ crier_hear_ye_a_wanted
+Town Crier: Hear ye — a wanted captain walks these docks under %d stars!
+=> END
+
+~ crier_the_crown_s_net
+Town Crier: The Crown's net tightens! Report black sails to the fort!
+=> END
+
+~ crier_hear_ye_a_captain
+Town Crier: Hear ye — a captain of uncommon mercy still sails these waters!
+=> END
+
+~ crier_hear_ye_dread_follows
+Town Crier: Hear ye — dread follows a black name across the archipelago!
+=> END
+
+~ crier_hear_ye_a_fort
+Town Crier: Hear ye — a fort has changed colors! Territory is not a rumor!
+=> END
+
+~ crier_hear_ye_witnessed_crime
+Town Crier: Hear ye — witnessed crime: %s!
+=> END
+
+~ crier_hear_ye_legendary_prize
+Town Crier: Hear ye — legendary prize news: %s!
+=> END
+
+~ crier_hear_ye_a_captain_2
+Town Crier: Hear ye — a captain wears new scars: %s!
+=> END
+
+~ call_port_royal
+Lookout: Port Royal on the bow — brick, brass, and unpaid debts.
+=> END
+
+~ call_tortuga
+Lookout: Tortuga's roofs. Dice and bad poetry ahead.
+=> END
+
+~ call_fortaleza
+Lookout: Fortaleza's walls. Crown guns sleep light.
+=> END
+
+~ call_skull_cove
+Lookout: Skull Cove — no port dues, no questions, no mercy.
+=> END
+
+~ call_isla_perdita
+Lookout: Isla Perdita. The reef keeps its own ledger.
+=> END
+
+~ call_cannibal_cay
+Lookout: Tidewatch smokes green. We keep distance.
+=> END
+
+~ call_mansion_isle
+Lookout: Mansion Isle. White stone, blue coats, deep pockets.
+=> END
+
+~ call_anchor_down
+Bosun: Anchor's down. Hold the chain.
+=> END
+
+~ call_anchor_up
+Bosun: Anchor aweigh. Fill what canvas you trust.
+=> END
+
+~ call_breach
+Carpenter: Breach in the planks! Get the oakum!
+=> END
+
+~ call_prize
+Lookout: Prize is ours. Name her and keep the powder dry.
+=> END
+
+~ call_storm
+Lookout: Storm front rolling in — reef early or regret loud.
+=> END
+
+~ lookout_sandbar
+Lookout: pale water, mind the keel
+=> END
+
+~ lookout_rock
+Lookout: black teeth in the swell
+=> END
+
+~ lookout_wreck_field
+Lookout: wreck ribs, someone's warning
+=> END
+
+~ lookout_cave
+Lookout: cave mouth — lanterns first
+=> END
+
+~ lookout_cliff
+Lookout: tall stone for marks, not hulls
+=> END
+
+~ lookout_volcano
+Lookout: smoker on the horizon
+=> END
+
+~ lookout_unknown
+Lookout: uncharted mark off the bow
+=> END
+
+~ lookout_s_rising_from_the
+Lookout: %s rising from the haze.
+=> END
+
+~ lookout_s
+Lookout: %s.
+=> END
+
+~ lookout_s_s
+Lookout: %s — %s.
+=> END
+
+~ lookout_named_hull_under_strange
+Lookout: Named hull under strange colors!
+=> END
+
+~ lookout_s_on_the_horizon
+Lookout: %s on the horizon — legendary paint, real guns.
+=> END
+
+~ captain_daring
+Captain: That one stings. I'll come close and answer it myself.
+=> END
+
+~ captain_disciplined
+Captain: A fair hit. Hold the line and answer broadside for broadside.
+=> END
+
+~ captain_elusive
+Captain: You found me once. You won't find me there again.
+=> END
+
+~ captain_opportunistic
+Captain: Spend your powder. I only need your hull to tire before mine.
+=> END
+
+~ captain_resolute
+Captain: We have taken worse. The chase goes on.
+=> END
+
+~ captain_crimson_albatross
+Captain: Hold your course. I will close before your guns can answer.
+=> END
+
+~ captain_kings_ransom
+Captain: Bring her about in formation. We chase by measured broadsides.
+=> END
+
+~ captain_mourning_star
+Captain: I'll take the quiet water behind you. You won't see me coming.
+=> END
+
+~ captain_jade_corsair
+Captain: Your wake is a trail I mean to follow until the prize is mine.
+=> END
+
+~ captain_iron_penance
+Captain: No gap, no quarter. We will chase until one hull gives way.
+=> END
+
+~ finale_justice
+Mara: You swore you'd find who broke that oath.
+=> END
+
+~ finale_guilt
+Mara: You feared you broke that oath yourself, and you kept looking.
+=> END
+
+~ finale_commission_surrendered
+Mara: You handed the Crown back its commission.
+=> END
+
+~ finale_commission_burned
+Mara: You burned the King's commission.
+=> END
+
+~ finale_commission_shown_mara
+Mara: You put that commission in my hands when you could have hidden it.
+=> END
+
+~ finale_truth
+Mara: You told Nyx the truth, hard as it was.
+=> END
+
+~ finale_duel
+Mara: Nyx drew steel, and you answered her.
+=> END
+
+~ finale_silence
+Mara: You left Nyx with your silence. She won't forget it.
+=> END
+
+~ mark_drowned_scar
+Resident: That drowned scar of yours — water still claims you, doesn't it?
+=> END
+
+~ mark_drowned_scar_2
+Resident: I've seen that mark on sailors the reef spat back.
+=> END
+
+~ mark_eyepatch
+Resident: One eye is enough when the other learned the hard way.
+=> END
+
+~ mark_eyepatch_2
+Resident: That patch tells a duel story no bard can improve.
+=> END
+
+~ mark_hook_hand
+Resident: Your hook clinks like a threat and a promise.
+=> END
+
+~ mark_hook_hand_2
+Resident: Shark marks never lie. Neither do the captains who wear them.
+=> END
+
+~ mark_weathered
+Resident: You look like you swam a wreck home. Maybe you did.
+=> END
+
+~ mark_weathered_2
+Resident: Weathered captains outlast pretty ones. The sea prefers leather.
+=> END
+
+~ mark_powder_scar
+Resident: Powder scars mean you stood too close to the glory.
+=> END
+
+~ mark_powder_scar_2
+Resident: Cannon smoke leaves autographs. Yours is permanent.
+=> END
+
+~ mark_rope_burn
+Resident: Rope burns heal wrong when the noose almost did its job.
+=> END
+
+~ mark_rope_burn_2
+Resident: Folk notice wrists that remember a hanging tree.
+=> END
+
+~ site_needle_stack
+Needle Stack: A single basalt spire that pilots use when the chart fails.
+=> END
+
+~ site_glass_sandbar
+Glass Sandbar: Shallow white sand that scrapes a deep keel if you boast too loud.
+=> END
+
+~ site_broken_keel_yard
+Broken Keel Yard: Ribs of three ships stand in the shallows like black teeth.
+=> END
+
+~ site_widow_cave
+Widow's Cave: A dark mouth in the cliff where lanterns go in and fewer come out.
+=> END
+
+~ site_smolder_cone
+Smolder Cone: A squat cone that smokes on humid nights — a landmark for smugglers.
+=> END
+
+~ site_hermit_cay
+Hermit Cay: One palm, one shack, one man who refuses every name you offer.
+=> END
+
+~ site_bottle_reef
+Bottle Reef: Glass catches in the coral. Some bottles still hold paper.
+=> END
+
+~ site_cannon_teeth
+Cannon Teeth: Jagged rocks painted white by guano and old shot.
+=> END
+
+~ site_leeward_grave
+Leeward Grave: A hull on its side, half-swallowed by sand and time.
+=> END
+
+~ site_salt_mirror
+Salt Mirror: A flat bar that turns the sea to glass at noon.
+=> END
+
+~ site_whisper_arch
+Whisper Arch: A stone arch that howls when the wind sets right.
+=> END
+
+~ site_ash_vent
+Ash Vent: Warm rock and a plume that spoils clean laundry at a league.
+=> END
+
+~ site_driftwood_church
+Driftwood Church: Masts lashed into a crude cross. Someone still leaves coins.
+=> END
+
+~ site_fog_ladder
+Fog Ladder: Terraces of rock that rise like steps out of morning mist.
+=> END
+
+~ mara_final
+Mara: Then be the captain that oath deserved the first time. I'll hold you to it.
+=> END
+
+~ mara_final_2
+Mara: I pulled a stranger from that surf. I'm not sure I know what I pulled out anymore—but I did it, and that's mine to live with too.
+=> END

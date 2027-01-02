@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://dsrqdeslau5jw"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_iubxw"]
+
+[resource]
+script = ExtResource("1_iubxw")
+item_id = &"tuna"
+sort_order = 27
+item_type = &"fish"
+stats = {
+"base_price": 40,
+"category": "food",
+"name": "Tuna",
+"rarity": "uncommon"
+}

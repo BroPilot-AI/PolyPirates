@@ -9,6 +9,7 @@ extends CanvasLayer
 @onready var vbox: VBoxContainer = $SafeArea/Panel/Margin/VBox
 
 var world: WorldGame
+@onready var blade := preload("res://src/ui/BladeWarning.gd").new()
 var _queued_toast := ""
 var _danger_text := ""
 var _yielded_to_dialogue := false
@@ -50,6 +51,7 @@ func _ready() -> void:
 	_build_reward_delta()
 	_build_hurt_flash()
 	_build_toast()
+	add_child(blade)
 	get_viewport().size_changed.connect(_fit_hud)
 	panel.resized.connect(_place_notice)
 	_fit_hud()
@@ -119,17 +121,42 @@ func _place_notice() -> void:
 		toast_label.position.y = ceilf(panel.get_global_rect().end.y) + 10.0
 
 
-func _skin_panel() -> void:
+const BRASS := Color("ae834d")
+const AIR := Color("5fe2d3")
+const DANGER := Color("ff835e")
+const SAIL := Color("efc875")
+const ENERGY := Color("338cd9")
+
+
+func _glass(surface: Control, color: Color) -> StyleBoxFlat:
 	var flat := StyleBoxFlat.new()
-	flat.bg_color = Color("081c2bd9")
+	flat.bg_color = color
 	flat.set_border_width_all(1)
-	flat.border_color = Color(0.86, 0.7, 0.32, 0.45)
+	flat.border_color = BRASS.darkened(0.32)
 	flat.set_corner_radius_all(6)
+	flat.shadow_color = Color("020a1280")
+	flat.shadow_size = 4
+	flat.shadow_offset = Vector2(0, 2)
+	surface.add_theme_stylebox_override("panel", flat)
+	surface.draw.connect(_draw_rim.bind(surface))
+	return flat
+
+
+func _draw_rim(surface: Control) -> void:
+	var right := surface.size.x - 6.0
+	if right <= 12:
+		return
+	surface.draw_line(Vector2(6, 1), Vector2(right, 1), Color("ffdf94aa"), 1)
+	surface.draw_line(Vector2(7, 3), Vector2(right, 3), Color("95dcff33"), 2)
+	surface.draw_line(Vector2(6, 1), Vector2(minf(58, right), 1), Color("ffe6ad"), 2)
+
+
+func _skin_panel() -> void:
+	var flat := _glass(panel, Color("081c2be6"))
 	flat.content_margin_left = 14
 	flat.content_margin_top = 10
 	flat.content_margin_right = 14
 	flat.content_margin_bottom = 10
-	panel.add_theme_stylebox_override("panel", flat)
 	panel.set_meta("kenney_rpg_ui", true)
 
 
@@ -151,10 +178,7 @@ func _build_vitals() -> void:
 	shade.offset_right = 7
 	shade.offset_top = 7
 	shade.offset_bottom = 4
-	var ink := StyleBoxFlat.new()
-	ink.bg_color = Color("041621ad")
-	ink.set_corner_radius_all(5)
-	shade.add_theme_stylebox_override("panel", ink)
+	_glass(shade, Color("041621d6"))
 	vitals_root.add_child(shade)
 
 	var stack := VBoxContainer.new()
@@ -171,15 +195,19 @@ func _build_vitals() -> void:
 	stack.add_child(hp_bar)
 
 	_stamina_caption = _make_bar_caption("STAMINA", Color("b3eaff"))
+	_stamina_caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	stack.add_child(_stamina_caption)
 	stamina_bar = _make_bar(Color(0.2, 0.55, 0.85), Color(0.04, 0.07, 0.12, 0.72))
 	stamina_bar.name = "StaminaBar"
 	stamina_bar.custom_minimum_size = Vector2(150, 9)
 	stack.add_child(stamina_bar)
 
-	var coin_row := HBoxContainer.new()
+	# Let ammunition wrap on a second line instead of pushing the bars
+	# outside the panel when the purse and all five stars are visible.
+	var coin_row := HFlowContainer.new()
 	coin_row.name = "CoinRow"
-	coin_row.add_theme_constant_override("separation", 12)
+	coin_row.add_theme_constant_override("h_separation", 8)
+	coin_row.add_theme_constant_override("v_separation", 0)
 	stack.add_child(coin_row)
 
 	gold_label = Label.new()
@@ -239,6 +267,7 @@ func _make_bar(fill: Color, back: Color) -> ProgressBar:
 func _process(delta: float) -> void:
 	_tick_hurt_flash(delta)
 	if world and world.dialogue_covers_hud:
+		blade.clear()
 		if visible:
 			hide()
 			_yielded_to_dialogue = true
@@ -246,12 +275,13 @@ func _process(delta: float) -> void:
 	if _yielded_to_dialogue and not (world._death_panel and world._death_panel.visible):
 		show()
 		_yielded_to_dialogue = false
-	_tick_toast(delta)
 	_tick_reward_delta(delta)
 	if not world or not is_instance_valid(world.player):
 		if status and status.text != "Preparing Port Royal...":
 			status.text = "Preparing Port Royal..."
 		return
+	blade.update_warning(world, delta)
+	_tick_toast(delta)
 	panel.visible = not (world.coastal_director and world.coastal_director.dialogue_open)
 	if world.prize_confrontation_open:
 		if crosshair:
@@ -284,19 +314,43 @@ func _process(delta: float) -> void:
 
 
 func _update_vitals() -> void:
-	var stats = world.player.stats
+	var captain := world.player
+	var aboard := world.player_aboard and is_instance_valid(world.player_ship)
+	var stats = world.player_ship.stats if aboard else captain.stats
 	if stats == null:
 		return
-	if int(stats.current_hp) != _last_hp or int(stats.max_hp) != hp_bar.max_value:
+	var title := "HULL" if aboard else "HEALTH"
+	if int(stats.current_hp) != _last_hp or int(stats.max_hp) != hp_bar.max_value or not _hp_caption.text.begins_with(title):
 		_last_hp = int(stats.current_hp)
 		hp_bar.max_value = stats.max_hp
 		hp_bar.value = stats.current_hp
-		_hp_caption.text = "HEALTH   %d / %d" % [_last_hp, stats.max_hp]
-	if int(stats.current_stamina) != _last_stam or stats.max_stamina != stamina_bar.max_value:
-		_last_stam = int(stats.current_stamina)
-		stamina_bar.max_value = stats.max_stamina
-		stamina_bar.value = stats.current_stamina
-		_stamina_caption.text = "STAMINA   %d / %d" % [_last_stam, stats.max_stamina]
+		_hp_caption.text = "%s   %d / %d" % [title, _last_hp, stats.max_hp]
+	if aboard:
+		var ship := world.player_ship
+		var trim := roundi(ship.current_sail * 100.0)
+		var helm := "STEADY"
+		if ship.is_anchored or ship.is_docked:
+			helm = "ANCHORED" if ship.is_anchored else "DOCKED"
+		elif ship.current_sail <= 0.0:
+			helm = "FURLED"
+		elif absf(ship.helm_input) > 0.01:
+			helm = "TURN LEFT" if ship.helm_input > 0.0 else "TURN RIGHT"
+		_set_gauge("SAIL %d%%   %s" % [trim, helm], trim, 100, SAIL)
+	elif captain.is_submerged() or (captain.is_swimming and captain.current_breath < captain.max_breath):
+		var depth := maxi(0, roundi(-captain.global_position.y))
+		var state := "%d m" % depth
+		var low_air := captain.should_surface()
+		if low_air:
+			var rise := KeyNames.pad_text([&"jump"]) if InputBindings.using_pad else SettingsService.get_binding_text(&"jump")
+			# Long bindings remain spelled out in navigation above.
+			state = "%s RISE NOW" % rise if rise.length() <= 6 else "RISE NOW"
+		_set_gauge("AIR %ds   %s" % [ceili(captain.current_breath), state],
+			roundi(captain.get_breath_fraction() * 100), 100, DANGER if low_air else AIR)
+	else:
+		if int(stats.current_stamina) != _last_stam or stats.max_stamina != stamina_bar.max_value:
+			_set_gauge("STAMINA   %d / %d" % [stats.current_stamina, stats.max_stamina],
+				stats.current_stamina, stats.max_stamina, ENERGY)
+			_last_stam = int(stats.current_stamina)
 	if GameState.gold != _last_gold:
 		_last_gold = GameState.gold
 		gold_label.text = "%dG" % GameState.gold
@@ -307,6 +361,16 @@ func _update_vitals() -> void:
 		_last_heat_stars = stars
 		heat_label.text = "★".repeat(stars)
 		heat_label.visible = stars > 0
+
+
+func _set_gauge(caption: String, amount: int, maximum: int, tint: Color) -> void:
+	_last_stam = -1
+	stamina_bar.max_value = maximum
+	stamina_bar.value = amount
+	if _stamina_caption.text != caption:
+		_stamina_caption.text = caption
+		_stamina_caption.add_theme_color_override("font_color", tint.lightened(0.48))
+		(stamina_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = tint
 
 
 func _update_ammo() -> void:
@@ -580,12 +644,16 @@ func _on_toast(title: String, body: String) -> void:
 	_toast_timer = 3.2
 	if _danger_text.is_empty():
 		toast_label.text = _queued_toast
-		toast_label.show()
+		toast_label.visible = not _hold_notice()
 		_place_notice()
 
 
 func _on_contract_completed(_id: StringName, title: String, reward_gold: int) -> void:
 	_on_toast("POSTING COMPLETE", "%s  •  +%dG" % [title, reward_gold])
+
+
+func _hold_notice() -> bool:
+	return (blade and blade.visible) or (world and is_instance_valid(world.player) and world.player.should_surface())
 
 
 func _tick_toast(delta: float) -> void:
@@ -607,6 +675,9 @@ func _tick_toast(delta: float) -> void:
 		toast_label.visible = not danger.is_empty() or _toast_timer > 0.0
 		_place_notice()
 	if not danger.is_empty() or _toast_timer <= 0.0:
+		return
+	toast_label.visible = not _hold_notice()
+	if not toast_label.visible:
 		return
 	_toast_timer = maxf(_toast_timer - delta, 0.0)
 	if _toast_timer <= 0.0:

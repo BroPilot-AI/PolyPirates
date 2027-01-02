@@ -48,12 +48,7 @@ const CHEST := Vector3.UP * 1.2
 const BODY_SECONDS := 3.0
 const BARK_SECONDS := 60.0
 const BARK_SPREAD := 60.0
-const BARKS: Array[String] = [
-	"Right behind you, Captain.",
-	"Solid ground. I'd almost forgot it.",
-	"Say the word and we'll draw steel.",
-	"Keep an eye on the alleys, Captain.",
-]
+const BARKS: Array[StringName] = [&"barks", &"barks_2", &"barks_3", &"barks_4"]
 
 ## The first landing of a session is announced.
 static var _greeted := false
@@ -435,4 +430,4 @@ func _bark() -> void:
 	_bark_at = _clock + BARK_SECONDS + _rng.randf_range(0.0, BARK_SPREAD)
 	var mate = standing[_rng.randi_range(0, standing.size() - 1)]
 	var speaker := (mate.get_node("NameLabel") as Label3D).text
-	Events.toast_requested.emit(speaker.to_upper(), BARKS[_rng.randi_range(0, BARKS.size() - 1)])
+	Events.toast_requested.emit(speaker.to_upper(), VoyageDialogue.line(BARKS[_rng.randi_range(0, BARKS.size() - 1)]).text)

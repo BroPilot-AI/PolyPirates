@@ -162,7 +162,7 @@ func _process(delta: float) -> void:
 			boat.global_position.y = 0.15 + Ocean.surface_at(boat, boat.global_position)
 	if not is_instance_valid(aboard):
 		return
-	var reading: bool = is_instance_valid(world.player) and world.player.is_reading()
+	var reading := world.voyage_chart.sync(world) != &"Launch"
 	var throttle := 0.0 if reading else Input.get_axis("move_back", "move_forward")
 	var steer := 0.0 if reading else Input.get_axis("move_right", "move_left")
 	var target_speed := throttle * ROW_SPEED

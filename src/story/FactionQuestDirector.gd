@@ -3,8 +3,8 @@ extends Node
 
 const KIN_ID: StringName = &"kin_beneath_the_waves"
 const TOLL_ID: StringName = &"the_smugglers_toll"
-const KIN_DATA := preload("res://src/quests/data/kin_beneath_the_waves.tres")
-const TOLL_DATA := preload("res://src/quests/data/the_smugglers_toll.tres")
+static var KIN_DATA := QuestManager.authored(&"kin_beneath_the_waves")
+static var TOLL_DATA := QuestManager.authored(&"the_smugglers_toll")
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const TAVERN_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Buildings/SM_Bld_Shanty_Preset_Bar_01.tscn")
@@ -218,12 +218,12 @@ func _near(node: Node3D) -> bool:
 
 func _open_ilo_offer() -> void:
 	dialogue_mode = &"ilo_offer"
-	_show("MATRIARCH ILO TANOA", "Every flag that lands here comes to take. I am not asking whether you can apologize. I am asking whether you can be taught: leave a nursery reef whole, recover the Crown's old shot, and choose our waters over a poacher's coin.", "[Enter] Accept the three Tidewatch trials")
+	_show(VoyageDialogue.line(&"faction_quest_ilo_offer"), "[Enter] Accept the three Tidewatch trials")
 
 
 func _open_ledger_offer() -> void:
 	dialogue_mode = &"ledger_offer"
-	_show("THE LEDGER", "Selling fish like an honest soul. I deal in what the Compact taxes and the Navy confiscates. No blood unless someone else brings it first. Collect one sealed crate from the dock and decide how curious you can afford to be.", "[Enter] Accept the Ring's first run")
+	_show(VoyageDialogue.line(&"faction_quest_ledger_offer"), "[Enter] Accept the Ring's first run")
 
 
 func _accept_current_offer() -> void:
@@ -236,7 +236,7 @@ func _accept_current_offer() -> void:
 
 func _open_bribe() -> void:
 	dialogue_mode = &"bribe"
-	_show("REEF POACHER", "Look away while my nets work this nursery and twenty clean coins become yours. Ilo need never know which fish vanished.", "This choice changes both morality and faction standing.", ["1  REFUSE THE BRIBE", "2  TAKE THE BRIBE"])
+	_show(VoyageDialogue.line(&"faction_quest_bribe"), "This choice changes both morality and faction standing.")
 
 
 func _resolve_bribe(refuse: bool) -> void:
@@ -257,7 +257,7 @@ func _resolve_bribe(refuse: bool) -> void:
 
 func _open_inspection() -> void:
 	dialogue_mode = &"inspect"
-	_show("SEALED RING CRATE", "The manifest says only ‘salvage rights.’ The lid is loose enough to open without leaving an obvious mark.", "Knowing what is inside makes the next choice deliberate.", ["1  DO NOT LOOK", "2  OPEN THE CRATE"])
+	_show(VoyageDialogue.line(&"faction_quest_inspect"), "Knowing what is inside makes the next choice deliberate.")
 
 
 func _choose_inspection(inspect: bool) -> void:
@@ -279,7 +279,7 @@ func _delivery_is_undecided() -> bool:
 
 func _open_delivery_choice() -> void:
 	dialogue_mode = &"delivery_choice"
-	_show("TIDEWATCH CEREMONIAL GOODS", "The crate holds Clan offerings taken without consent. Delivering now is no longer innocent ignorance.", "Choose who gets the crate.", ["1  DELIVER TO THE LEDGER", "2  REDIRECT TO ILO"])
+	_show(VoyageDialogue.line(&"faction_quest_delivery_choice"), "Choose who gets the crate.")
 
 
 func _choose_delivery(redirect_to_ilo: bool) -> void:
@@ -315,9 +315,9 @@ func _change_morality(amount: int, reason: String) -> void:
 	Events.morality_changed.emit(GameState.story_state.morality, GameState.story_state.get_morality_tier(), reason)
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

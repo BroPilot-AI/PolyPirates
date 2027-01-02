@@ -6,12 +6,12 @@ const TABLE_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop_
 const SIGN_SCENE := preload("res://Assets/models/props/notice_board.tscn")
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const BOUNTY_TARGET_SCENE := preload("res://src/enemies/CutlassPirate.tscn")
-const BOUNTY_DATA := preload("res://src/quests/data/black_gull_bounty.tres")
+static var BOUNTY_DATA := QuestManager.authored(&"black_gull_bounty")
 const RotatingContractSystemScript := preload("res://src/sandbox/RotatingContractSystem.gd")
 
 const RUMOR_HOOKS: Dictionary = {
-	&"coldwater_cove": "Lanterns burn past Perdita where no anchorage is charted. Find Ezra Thorn—or the quiet man who leaves before sunrise.",
-	&"mansion_sapphire": "Quince swears Kane's sapphire cache can only be read by a captain who solved both of Celeste Marrow's charts.",
+	&"coldwater_cove": &"rumor_coldwater_cove",
+	&"mansion_sapphire": &"rumor_mansion_sapphire",
 }
 const RECRUIT_ROSTER: Dictionary = {
 	&"nell_finch": {"name": "Nell Finch", "requirement": "Cancel the Navy debt binding her wages and family home."},
@@ -144,15 +144,15 @@ func try_interact() -> bool:
 	if station == &"rumors":
 		_open_rumor_myth_hook()
 		dialogue_mode = &"rumors"
-		_show("TORTUGA RUMOR BOARD", "Two fresh leads are pinned beneath a rusted knife.\n\nWhispers also mention singing sandbars, a coin that returns, and a second lantern.", "Quince swears both are true. Pick one.", ["1  COLDWATER LANTERNS", "2  KANE'S SAPPHIRE CACHE"])
+		_show(VoyageDialogue.line(&"tortuga_hub_rumors"), "Quince swears both are true. Pick one.")
 		return true
 	if station == &"cards":
 		dialogue_mode = &"cards"
-		_show("HIGH CARD", "Ten gold buys one fast hand. High card wins twenty. No marked decks, no drawn steel.", "[Enter] Deal a hand", ["DEAL A HAND", "LEAVE THE TABLE"])
+		_show(VoyageDialogue.line(&"tortuga_hub_cards"), "[Enter] Deal a hand")
 		return true
 	if station == &"crew":
 		dialogue_mode = &"crew"
-		_show("CREW WANTED", _crew_status(), "Choose a recruit, or press P to settle all wage arrears.", ["1  NELL FINCH", "2  COOP BARRETT", "3  NYX MARROW", "4  SETTLE ARREARS"])
+		_show(VoyageDialogue.render(&"tortuga_hub_crew", {"body": _crew_status()}), "Choose a recruit, or press P to settle all wage arrears.")
 		return true
 	if station == &"dice":
 		_open_dice_round()
@@ -252,10 +252,10 @@ static func get_liars_dice_result(player_dice: Array[int], house_dice: Array[int
 
 static func get_dealer_greeting(morality_tier: StringName) -> String:
 	if morality_tier == &"dreaded":
-		return "The dealer keeps both hands above the table. ‘Twenty gold, Captain. No surprises.’"
+		return VoyageDialogue.line(&"dealer_greeting").text
 	if morality_tier == &"virtuous":
-		return "The dealer smiles too quickly. ‘A fair hand for an honest friend.’"
-	return "The dealer rattles ten dice beneath two weathered cups. ‘Truth is whatever survives the call.’"
+		return VoyageDialogue.line(&"dealer_greeting_2").text
+	return VoyageDialogue.line(&"dealer_greeting_3").text
 
 
 static func deal_liars_dice(rng: RandomNumberGenerator) -> Dictionary:
@@ -278,7 +278,7 @@ static func deal_liars_dice(rng: RandomNumberGenerator) -> Dictionary:
 func _open_dice_round() -> void:
 	if GameState.gold < DICE_STAKE:
 		dialogue_mode = &""
-		_show("LIAR'S DICE", "Twenty gold buys a seat. Your purse does not.", "[Enter] Leave")
+		_show(VoyageDialogue.line(&"tortuga_hub_dice_round"), "[Enter] Leave")
 		return
 	GameState.gold -= DICE_STAKE
 	var deal := deal_liars_dice(_rng)
@@ -287,7 +287,7 @@ func _open_dice_round() -> void:
 	_current_bid_quantity = deal.quantity
 	_current_bid_face = deal.face
 	dialogue_mode = &"dice"
-	_show("LIAR'S DICE", "%s\n\nYour dice: %s\nThe house bids %d dice showing %d (ones are wild)." % [get_dealer_greeting(GameState.story_state.get_morality_tier()), _current_player_dice, _current_bid_quantity, _current_bid_face], "Call the claim, raise it by one, or name the exact count. An exact count pays %dG, the rest %dG. Your %dG are down: leaving forfeits them." % [DICE_EXACT_PAY, DICE_WIN_PAY, DICE_STAKE], ["1  CALL LIAR", "2  RAISE", "3  EXACT"])
+	_show(VoyageDialogue.render(&"tortuga_hub_dice", {"values": [get_dealer_greeting(GameState.story_state.get_morality_tier()), _current_player_dice, _current_bid_quantity, _current_bid_face]}), "Call the claim, raise it by one, or name the exact count. An exact count pays %dG, the rest %dG. Your %dG are down: leaving forfeits them." % [DICE_EXACT_PAY, DICE_WIN_PAY, DICE_STAKE])
 
 
 ## Blades are out: the talk at a table ends, and a stake already down comes back.
@@ -307,10 +307,10 @@ func _resolve_dice_round(response: StringName) -> void:
 		Events.gold_changed.emit(pay)
 		if not bool(GameState.story_state.get_flag(&"pell_grudge_resolved", false)):
 			dialogue_mode = &"pell_choice"
-			_show("ONE-EYED PELL", "%s\n\nA weighted die rolls from Pell's sleeve. The whole table sees where it stops." % result, "Choose what Tortuga remembers.", ["1  EXPOSE PELL PUBLICLY", "2  TAKE A CUT TO STAY QUIET"])
+			_show(VoyageDialogue.render(&"tortuga_hub_pell_choice", {"values": result}), "Choose what Tortuga remembers.")
 			return
 	dialogue_mode = &""
-	_show("LIAR'S DICE", "%s\n\nHouse dice: %s" % [result, _current_house_dice], "[Enter] Leave the table")
+	_show(VoyageDialogue.render(&"tortuga_hub_resolve_dice_round", {"values": [result, _current_house_dice]}), "[Enter] Leave the table")
 
 
 func _resolve_pell(expose: bool) -> void:
@@ -324,7 +324,7 @@ func _resolve_pell(expose: bool) -> void:
 		GameState.gold += PELL_CUT
 		Events.gold_changed.emit(PELL_CUT)
 	dialogue_mode = &""
-	_show("PELL'S GRUDGE", "Pell is thrown from the table." if expose else "Pell slides eighty gold beneath your cup. The table remembers your silence.", "[Enter] Leave")
+	_show(VoyageDialogue.line(&"tortuga_hub_resolve_pell_yes" if expose else &"tortuga_hub_resolve_pell_no"), "[Enter] Leave")
 
 
 func _open_rumor_myth_hook() -> void:
@@ -347,11 +347,11 @@ func _open_contract_board() -> void:
 	if stage == &"claim_bounty":
 		quest_manager.progress_objective("black_gull_bounty", "interact", "claim_bounty")
 		dialogue_mode = &""
-		_show("CONTRACT PAID", "Black Gull's mark is crossed out. Two hundred twenty-five gold waits beneath the pin.", "[Enter] Leave")
+		_show(VoyageDialogue.line(&"tortuga_hub_contract_board"), "[Enter] Leave")
 		return
 	if GameState.campaign_state.is_quest_active(&"black_gull_bounty"):
 		dialogue_mode = &""
-		_show("ACTIVE CONTRACT", "Black Gull Marlow was last seen outside Fortaleza's outer ward.", "[Enter] Leave")
+		_show(VoyageDialogue.line(&"tortuga_hub_contract_board_2"), "[Enter] Leave")
 		return
 	if GameState.campaign_state.is_quest_complete(&"black_gull_bounty"):
 		if rotating_contracts.get_active_id() != &"":
@@ -367,15 +367,15 @@ func _open_contract_board() -> void:
 			body_lines.append("• %s" % String(entry.summary))
 			_posted.append(StringName(entry.id))
 		dialogue_mode = &"contracts_rotating"
-		_show("TORTUGA ROTATING CONTRACTS", "\n".join(body_lines), "Take one. Pay when the work is done.", choices)
+		_show(VoyageDialogue.render(&"tortuga_hub_contracts_rotating", {"body": "\n".join(body_lines), "choices": choices}), "Take one. Pay when the work is done.")
 		return
 	dialogue_mode = &"contracts"
-	_show("TORTUGA CONTRACT BOARD", "Named work, posted terms, paid in coin.", "One name is inked in red.", ["1  BLACK GULL — 225 GOLD"])
+	_show(VoyageDialogue.line(&"tortuga_hub_contracts"), "One name is inked in red.")
 
 
 func _open_active_posting() -> void:
 	dialogue_mode = &"contract_active"
-	_show("ACTIVE POSTING", rotating_contracts.get_active_text(), "Abandoning it forfeits the pay.", ["1  ABANDON THIS POSTING", "2  KEEP IT"])
+	_show(VoyageDialogue.render(&"tortuga_hub_contract_active", {"body": rotating_contracts.get_active_text()}), "Abandoning it forfeits the pay.")
 
 
 func _answer_active_posting(abandon: bool) -> void:
@@ -384,7 +384,7 @@ func _answer_active_posting(abandon: bool) -> void:
 		return
 	rotating_contracts.abandon()
 	dialogue_mode = &""
-	_show("POSTING ABANDONED", "You tear your name off the board. Nobody pays for half a job.", "[Enter] Leave")
+	_show(VoyageDialogue.line(&"tortuga_hub_answer_active_posting"), "[Enter] Leave")
 
 
 func _accept_black_gull_bounty() -> void:
@@ -423,21 +423,21 @@ func _on_bounty_defeated(_enemy: CutlassPirate) -> void:
 func _open_bard() -> void:
 	if not GameState.campaign_state.is_quest_complete(&"the_mourning_star"):
 		dialogue_mode = &""
-		_show("TORTUGA BARD", "I have half a song about a ship that did not sink. Bring me the ending and I may find the last verse.", "[Enter] Leave")
+		_show(VoyageDialogue.line(&"tortuga_hub_bard"), "[Enter] Leave")
 		return
 	var version := String(GameState.story_state.get_flag(&"tortuga_shanty_version", ""))
 	if not version.is_empty():
 		dialogue_mode = &""
-		_show("TORTUGA BARD", "The tavern sings the %s version of the Mourning Star." % version, "[Enter] Leave")
+		_show(VoyageDialogue.render(&"tortuga_hub_bard_2", {"values": version}), "[Enter] Leave")
 		return
 	dialogue_mode = &"bard_choice"
-	_show("THE SHIP THAT DIDN'T SINK", "The bard knows the storm and the broken line, but not whether the captain returned for the crew.", "Choose the story Tortuga keeps.", ["1  SING THE TRUE WRECK", "2  LET THE MYTH STAND"])
+	_show(VoyageDialogue.line(&"tortuga_hub_bard_choice"), "Choose the story Tortuga keeps.")
 
 
 func _resolve_bard_choice(tell_truth: bool) -> void:
 	GameState.story_state.set_flag(&"tortuga_shanty_version", "truth" if tell_truth else "myth")
 	dialogue_mode = &""
-	_show("A NEW LAST VERSE", "The room learns the captain entered the storm." if tell_truth else "The room keeps the darker, louder legend.", "[Enter] Leave")
+	_show(VoyageDialogue.line(&"tortuga_hub_resolve_bard_choice_yes" if tell_truth else &"tortuga_hub_resolve_bard_choice_no"), "[Enter] Leave")
 
 
 func _choose_rumor(index: int) -> void:
@@ -446,21 +446,21 @@ func _choose_rumor(index: int) -> void:
 		var coldwater := world.get_node_or_null("ColdwaterCurseDirector")
 		if coldwater and coldwater.has_method("begin_from_rumor"):
 			coldwater.begin_from_rumor()
-		_show("COLDWATER COVE", RUMOR_HOOKS[&"coldwater_cove"], "Coldwater Cove is now marked beyond Isla Perdita.")
+		_show(VoyageDialogue.render(&"tortuga_hub_choose_rumor", {"body": VoyageDialogue.line(RUMOR_HOOKS[&"coldwater_cove"]).text}), "Coldwater Cove is now marked beyond Isla Perdita.")
 	else:
 		var ready := GameState.campaign_state.is_treasure_complete(&"perdita_cache") and GameState.campaign_state.is_treasure_complete(&"skull_cove_relic")
 		if ready and GameState.campaign_state.active_treasure_map == &"":
 			var started: bool = world.treasure_director.start_map(&"mansion_sapphire")
 			var note := "A new treasure map has been added to the Captain's Log." if started else ""
-			_show("THE MANSION SAPPHIRE", RUMOR_HOOKS[&"mansion_sapphire"], note)
+			_show(VoyageDialogue.render(&"tortuga_hub_choose_rumor_2", {"body": VoyageDialogue.line(RUMOR_HOOKS[&"mansion_sapphire"]).text}), note)
 		else:
-			_show("QUINCE'S CONDITION", RUMOR_HOOKS[&"mansion_sapphire"], "Solve Celeste's Perdita and Skull Cove charts first.")
+			_show(VoyageDialogue.render(&"tortuga_hub_choose_rumor_3", {"body": VoyageDialogue.line(RUMOR_HOOKS[&"mansion_sapphire"]).text}), "Solve Celeste's Perdita and Skull Cove charts first.")
 
 
 func _play_card_round() -> void:
 	if GameState.gold < 10:
 		dialogue_mode = &""
-		_show("HIGH CARD", "The dealer taps the table. ‘Come back with ten gold and the courage to lose it.’", "[Enter] Leave the table")
+		_show(VoyageDialogue.line(&"tortuga_hub_play_card_round"), "[Enter] Leave the table")
 		return
 	GameState.gold -= 10
 	# Saved with the voyage: a load must not deal the same winning hand again.
@@ -474,7 +474,7 @@ func _play_card_round() -> void:
 	elif result.begins_with("DRAW"):
 		GameState.gold += 10
 	Events.gold_changed.emit(0)
-	_show("HIGH CARD", "You draw %d. The house shows %d.\n\n%s" % [player_card, house_card, result], "[Enter] Deal another hand", ["DEAL A HAND", "LEAVE THE TABLE"])
+	_show(VoyageDialogue.render(&"tortuga_hub_play_card_round_2", {"values": [player_card, house_card, result]}), "[Enter] Deal another hand")
 
 
 func _choose_recruit(index: int) -> void:
@@ -482,11 +482,11 @@ func _choose_recruit(index: int) -> void:
 	var recruit_id := ids[index]
 	var recruitment := world.get_node_or_null("CrewRecruitmentDirector")
 	if recruitment == null or not recruitment.has_method("request_recruitment"):
-		_show("BOARD ERROR", "The harbormaster has not posted the personal terms yet.", "Return later.")
+		_show(VoyageDialogue.line(&"tortuga_hub_choose_recruit"), "Return later.")
 		return
 	var response := String(recruitment.request_recruitment(recruit_id))
 	dialogue_mode = &""
-	_show("PERSONAL MISSION — %s" % String(RECRUIT_ROSTER[recruit_id].name).to_upper(), response, "Track the mission in the Captain's Log.")
+	_show(VoyageDialogue.live("PERSONAL MISSION — %s" % String(RECRUIT_ROSTER[recruit_id].name).to_upper(), response), "Track the mission in the Captain's Log.")
 
 
 func _crew_status() -> String:
@@ -501,9 +501,9 @@ func _settle_crew_arrears() -> void:
 	var duty_system := world.get_node_or_null("CrewDutySystem")
 	if duty_system and duty_system.has_method("pay_arrears") and duty_system.pay_arrears():
 		dialogue_mode = &""
-		_show("PAYROLL SETTLED", "Every outstanding wage is paid. The crew notices that your promises eventually become coin.", "Loyalty rises across the named crew.")
+		_show(VoyageDialogue.line(&"tortuga_hub_settle_crew_arrears"), "Loyalty rises across the named crew.")
 	else:
-		_show("PAYROLL OUTSTANDING", "There is no payable arrears balance—or your purse cannot cover it in full.", "Earn gold and return to this board.")
+		_show(VoyageDialogue.line(&"tortuga_hub_settle_crew_arrears_2"), "Earn gold and return to this board.")
 
 
 func _spawn_hub_stations() -> void:
@@ -562,12 +562,12 @@ func _set_prompt(node: Node3D, visible: bool) -> void:
 		(node.get_node_or_null("Prompt") as Label3D).visible = visible
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
 	# A message without choices ends the question it answers.
-	if choices.is_empty():
+	if entry.responses.is_empty():
 		dialogue_mode = &""
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

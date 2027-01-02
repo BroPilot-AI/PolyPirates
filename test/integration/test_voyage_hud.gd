@@ -145,7 +145,12 @@ func _run() -> void:
 	bracket.physical_keycode = KEY_BRACKETRIGHT
 	_check(settings.rebind_action(&"toggle_map", bracket), "change chart shortcut")
 	await _settle()
-	_check(button.text == "Chart" and "BracketRight" in button.tooltip_text, "long shortcut hides chart action")
+	_check("]" in button.text and "]" in button.tooltip_text, "chart shows printed bracket")
+	bracket.keycode = KEY_BACKSPACE
+	bracket.physical_keycode = KEY_BACKSPACE
+	_check(settings.rebind_action(&"toggle_map", bracket), "long chart shortcut")
+	await _settle()
+	_check(button.text == "Chart" and "Backspace" in button.tooltip_text, "long shortcut hides chart action")
 	settings.reset_bindings_to_defaults()
 	await _settle()
 	_check(map._alt_available, "Alt guidance returns after reset")

@@ -136,12 +136,7 @@ func _open_hanging_choices() -> void:
 	var name := String(_active_condemned.get("name", "the condemned"))
 	var crime := String(_active_condemned.get("crime", "piracy"))
 	_bounty = maxi(40, GameState.campaign_state.navy_heat)
-	dialogue_panel.show_message(
-		"PUBLIC HANGING",
-		"%s stands for %s. The rope is ready. Pay the bounty (%dG), cut them free by force, or watch." % [name, crime, _bounty],
-		"The crowd is waiting for your answer.",
-		["1  WATCH", "2  PAY BOUNTY %dG" % _bounty, "3  CUT THEM DOWN"],
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"justice_hanging_choices", {"values": [name, crime, _bounty], "choices": ["1  WATCH", "2  PAY BOUNTY %dG" % _bounty, "3  CUT THEM DOWN"]}), "The crowd is waiting for your answer.")
 
 
 func _resolve_hanging(choice: StringName) -> void:
@@ -151,11 +146,11 @@ func _resolve_hanging(choice: StringName) -> void:
 			GameState.story_state.set_flag(&"hanging_last_outcome", "watched")
 			GameState.story_state.adjust_morality(-2, "Watched a hanging")
 			dialogue_mode = &"message"
-			dialogue_panel.show_message("HANGING", "The crowd is quiet. %s swings." % name, "[Enter] Leave")
+			dialogue_panel.present(VoyageDialogue.render(&"justice_resolve_hanging", {"values": name}), "[Enter] Leave")
 		&"pay":
 			if GameState.gold < _bounty:
 				dialogue_mode = &"message"
-				dialogue_panel.show_message("NO COIN", "The Crown wants gold, not promises.", "[Enter] Leave")
+				dialogue_panel.present(VoyageDialogue.line(&"justice_resolve_hanging_2"), "[Enter] Leave")
 				return
 			GameState.gold -= _bounty
 			Events.gold_changed.emit(-_bounty)
@@ -164,14 +159,14 @@ func _resolve_hanging(choice: StringName) -> void:
 			GameState.story_state.set_flag(&"hanging_last_outcome", "paid")
 			GameState.story_state.set_flag(&"hanging_recruit_lead", String(_active_condemned.get("id", "")))
 			dialogue_mode = &"message"
-			dialogue_panel.show_message("PARDON BOUGHT", "%s walks free and loses no time about it." % name, "[Enter] Leave")
+			dialogue_panel.present(VoyageDialogue.render(&"justice_resolve_hanging_3", {"values": name}), "[Enter] Leave")
 		&"cut":
 			Heat.add_heat_with_crime(25, &"rescue", "Cut down a condemned prisoner at a Crown hanging")
 			GameState.story_state.adjust_morality(4, "Cut down the condemned by force")
 			GameState.story_state.set_flag(&"hanging_last_outcome", "cut_free")
 			GameState.story_state.set_flag(&"hanging_recruit_lead", String(_active_condemned.get("id", "")))
 			dialogue_mode = &"message"
-			dialogue_panel.show_message("RESCUE", "Steel and chaos. %s flees into the alleys. Crown heat rises hard." % name, "[Enter] Leave")
+			dialogue_panel.present(VoyageDialogue.render(&"justice_resolve_hanging_4", {"values": name}), "[Enter] Leave")
 	GameState.story_state.set_flag(&"hanging_event_active", false)
 	if is_instance_valid(condemned_npc):
 		condemned_npc.queue_free()
@@ -230,7 +225,7 @@ func _rescue_prisoner(cage: Node3D) -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"message"
-	dialogue_panel.show_message("CAGE OPENED", "A half-starved sailor stumbles free. Word will travel of your mercy — or your mutiny.", "[Enter] Leave")
+	dialogue_panel.present(VoyageDialogue.line(&"justice_rescue_prisoner"), "[Enter] Leave")
 
 
 func _refresh_dread_cage() -> void:

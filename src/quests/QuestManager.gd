@@ -9,6 +9,14 @@ const CATALOG: Registry = preload("res://src/quests/catalog.tres")
 var _definitions: Dictionary = {}
 
 
+static func authored(id: StringName) -> QuestData:
+	var data := CATALOG.load_entry(id) as QuestData
+	if not data or data.quest_id != String(id):
+		push_error("Missing or mismatched quest catalog entry: " + String(id))
+		return null
+	return data
+
+
 func register_quest(quest_data: QuestData) -> bool:
 	if quest_data == null or quest_data.quest_id.is_empty():
 		return false
@@ -119,8 +127,8 @@ func has_completed(quest_id: String) -> bool:
 func get_quest_data(quest_id: StringName) -> QuestData:
 	# Logbook and restore can ask for an objective before its director spawns.
 	if not _definitions.has(quest_id) and CATALOG.has_string_id(quest_id):
-		var quest := CATALOG.load_entry(quest_id) as QuestData
-		if quest and quest.quest_id == String(quest_id):
+		var quest := authored(quest_id)
+		if quest:
 			_definitions[quest_id] = quest
 	return _definitions.get(quest_id) as QuestData
 

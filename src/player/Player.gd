@@ -19,6 +19,9 @@ const PARRY_WINDOW := 0.2
 ## A press this soon after the last one only blocks, so mashing never parries.
 const PARRY_REARM_SECONDS := 0.5
 const PARRY_STUN_SECONDS := 1.2
+const COUNTER_WINDOW := 0.82
+const CUTLASS_RADIUS := 1.35
+const CUTLASS_REACH := 1.25
 ## Where the guarding blade sits from the player's feet, for the sparks.
 const GUARD_REACH := 0.5
 const GUARD_HEIGHT := 1.5
@@ -90,6 +93,9 @@ var _still_at := Vector3.INF
 var _push := Vector3.ZERO
 var _push_time: float = 0.0
 var _blocked_ways: Array[Vector3] = []
+var _counter_target: Node3D
+var _counter_left := 0.0
+var _guard_held := false
 var _block_press_age: float = PARRY_REARM_SECONDS
 var _parry_armed: bool = false
 
@@ -205,11 +211,21 @@ func _process_land_movement(delta: float) -> void:
 	var target_velocity := direction * speed
 	velocity.x = lerpf(velocity.x, target_velocity.x, acceleration * delta)
 	velocity.z = lerpf(velocity.z, target_velocity.z, acceleration * delta)
-	# On guard, face where the camera looks so backing away keeps the blade in front.
-	# Shooting, face it too: that is where the ball goes.
-	var shooting := animation_controller != null and animation_controller.is_shooting()
-	_face_movement(-camera_pivot.global_basis.z if (blocking or shooting) and camera_pivot else direction,
-			delta, aim_turn_speed if shooting else turn_speed)
+	# Both a block and a parry keep the cued facing, including the first
+	# held tick before the input edge. A longer guard follows the camera.
+	var committing := blocking and (not _guard_held or _block_press_age <= PARRY_WINDOW)
+	_guard_held = blocking
+	# Settle a stationary parry toward the crossed blades, even for a glancing
+	# blow at the edge of the guard. A movement command takes control back.
+	if moving or not _has_opening() or not animation_controller.sword_equipped:
+		_counter_target = null
+	# A second blade can still land on the opposite edge of the same guard.
+	if _counter_target and not committing:
+		_face_movement((_counter_target.global_position - global_position).slide(Vector3.UP), delta)
+	elif not committing:
+		var shooting := animation_controller != null and animation_controller.is_shooting()
+		_face_movement(-camera_pivot.global_basis.z if (blocking or shooting) and camera_pivot else direction,
+				delta, aim_turn_speed if shooting else turn_speed)
 	stats.advance_stamina(delta, wants_sprint, moving)
 
 	if Input.is_action_just_pressed("jump") and not panel_used_press(&"jump") and is_on_floor() and not is_reading():
@@ -451,6 +467,8 @@ func can_climb_out_nearby() -> bool:
 
 ## Screen controls should not move the captain or use his weapons.
 func is_reading() -> bool:
+	if animation_controller and animation_controller.drinking():
+		return true
 	var crew := get_node_or_null("../CrewDutySystem") as CrewDutySystem
 	if crew and crew.is_management_open():
 		return true
@@ -563,6 +581,14 @@ func can_reach_air() -> bool:
 	return seconds_left > REACTION_TIME - global_position.y / swim_speed
 
 
+## Reserve the time to turn upward and reach breathing depth from a dive.
+func should_surface() -> bool:
+	if not is_submerged():
+		return false
+	var ascent := maxf(0.0, -1.45 - global_position.y) / maxf(swim_vertical_speed, 0.1)
+	return current_breath <= maxf(max_breath * 0.25, ascent + REACTION_TIME)
+
+
 func get_breath_fraction() -> float:
 	return current_breath / maxf(max_breath, 0.001)
 
@@ -572,6 +598,8 @@ func take_damage(amount: int, attacker: Node) -> void:
 	# re-fire death: stacking the death sting and re-arming the earned-mark offer.
 	if _is_dead:
 		return
+	if animation_controller:
+		animation_controller.finish_drink()
 	stats.take_damage(amount)
 	Events.player_damaged.emit(amount, attacker)
 	if stats.current_hp <= 0:
@@ -580,11 +608,22 @@ func take_damage(amount: int, attacker: Node) -> void:
 		died.emit()
 
 
+func can_parry_on_press() -> bool:
+	return _block_press_age >= PARRY_REARM_SECONDS
+
+
+func can_stop_blade(in_seconds: float) -> bool:
+	return stats.can_spend_stamina(BLOCK_STAMINA_COST) or (_parry_armed and _block_press_age + in_seconds <= PARRY_WINDOW)
+
+
+func has_guard_weapon() -> bool:
+	return animation_controller.sword_equipped and equipped_weapon_id != &"bomb_01"
+
+
 func is_blocking() -> bool:
 	return (
 		Input.is_action_pressed("block")
-		and animation_controller.sword_equipped
-		and equipped_weapon_id != &"bomb_01"
+		and has_guard_weapon()
 		and not animation_controller.is_sword_hit_pending()
 		and not is_swimming
 		and not _is_dead
@@ -607,19 +646,24 @@ func take_melee_hit(amount: int, attacker: Node3D) -> void:
 		return
 	var blade := global_position + get_facing() * GUARD_REACH + Vector3.UP * GUARD_HEIGHT
 	SHOT_EFFECTS.sparks(get_tree().root, blade, get_facing())
+	_counter_target = attacker if parried else null
+	_counter_left = COUNTER_WINDOW if parried else 0.0
 	Events.player_blocked.emit(parried)
 	if not parried:
 		take_damage(ceili(amount * BLOCK_DAMAGE_SHARE), attacker)
 		return
+	animation_controller.play_parry()
 	FeelPass.pulse_parry()
 	if attacker.has_method("apply_stun"):
 		attacker.apply_stun(PARRY_STUN_SECONDS, self)
 
 
 func _track_block_press(delta: float) -> void:
+	_counter_left = maxf(0.0, _counter_left - delta)
 	_block_press_age += delta
 	if Input.is_action_just_pressed("block") and not panel_used_press(&"block"):
-		_parry_armed = _block_press_age >= PARRY_REARM_SECONDS
+		_counter_target = null
+		_parry_armed = can_parry_on_press()
 		_block_press_age = 0.0
 
 
@@ -631,12 +675,15 @@ func _is_in_guard_arc(attacker: Node3D) -> bool:
 
 func _is_in_dialogue() -> bool:
 	var world := get_parent()
+	if world is WorldGame and world.player == self:
+		return world.voyage_chart.sync(world) in [&"Dialogue", &"Prize", &"Down", &"Pause"]
 	return world.has_method("get_open_dialogue_directors") and not world.get_open_dialogue_directors().is_empty()
 
 
 func revive() -> void:
 	## Clears the death latch and restores vitals. Must be called by any path that
 	## puts the player back in play, or take_damage stays latched shut forever.
+	_counter_target = null
 	_is_dead = false
 	stats.current_hp = stats.max_hp
 	current_breath = max_breath
@@ -758,8 +805,23 @@ func get_shot_damage() -> int:
 	return roundi(equipped_weapon_damage * CaptainProgress.get_multiplier(&"marksmanship"))
 
 
+func _has_opening() -> bool:
+	return _counter_left > 0.0 and is_instance_valid(_counter_target) and _counter_target.is_inside_tree() \
+			and not _counter_target.is_queued_for_deletion() and _counter_target.has_method("is_stunned") and _counter_target.is_stunned()
+
+
+func can_counter() -> bool:
+	if not _has_opening() or not animation_controller.sword_equipped or animation_controller.is_sword_hit_pending():
+		return false
+	for hit in _melee_contacts(CUTLASS_RADIUS, CUTLASS_REACH):
+		if hit.collider == _counter_target:
+			return not _counter_target.is_in_group(CutlassPirate.CREW_GROUP) and CutlassPirate.blade_path_open(self, _counter_target)
+	return false
+
+
 func _resolve_cutlass_hit() -> void:
-	_resolve_melee_sphere(1.35, 1.25, get_blade_damage(), 0.0, &"cutlass")
+	_counter_target = null
+	_resolve_melee_sphere(CUTLASS_RADIUS, CUTLASS_REACH, get_blade_damage(), 0.0, &"cutlass")
 
 
 func _resolve_gun_bash(kind: StringName) -> void:
@@ -790,7 +852,7 @@ func _melee_sphere_center(reach: float) -> Vector3:
 	return global_position + get_facing() * reach + Vector3.UP * 1.05
 
 
-func _resolve_melee_sphere(radius: float, reach: float, damage: int, stun_seconds: float, kind: StringName) -> void:
+func _melee_contacts(radius: float, reach: float) -> Array[Dictionary]:
 	var shape := SphereShape3D.new()
 	shape.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -798,11 +860,17 @@ func _resolve_melee_sphere(radius: float, reach: float, damage: int, stun_second
 	query.transform = Transform3D(Basis.IDENTITY, _melee_sphere_center(reach))
 	query.collision_mask = 2
 	query.exclude = [get_rid()]
-	var hits := get_world_3d().direct_space_state.intersect_shape(query, 8)
+	return get_world_3d().direct_space_state.intersect_shape(query, 8)
+
+
+func _resolve_melee_sphere(radius: float, reach: float, damage: int, stun_seconds: float, kind: StringName) -> void:
+	var hits := _melee_contacts(radius, reach)
 	var damaged: Dictionary = {}
 	for hit in hits:
 		var target: Node = hit.get("collider")
 		if target == null or damaged.has(target) or target.is_in_group(CutlassPirate.CREW_GROUP):
+			continue
+		if target is CharacterBody3D and not CutlassPirate.blade_path_open(self, target):
 			continue
 		if target.has_method("take_damage"):
 			target.take_damage(damage, self)

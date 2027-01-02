@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://ds7dr5sqspw0m"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_5ga5t"]
+
+[resource]
+script = ExtResource("1_5ga5t")
+item_id = &"musket_01"
+sort_order = 8
+item_type = &"weapon"
+stats = {
+"category": "ranged",
+"damage": 35,
+"name": "Musket",
+"range": 30.0,
+"reload_time": 3.5,
+"value": 200
+}

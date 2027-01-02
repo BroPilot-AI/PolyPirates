@@ -130,7 +130,7 @@ func _open_shop(shop_id: StringName) -> void:
 		lines.append("%s — %s" % [String(entry.get("name", item_id)), String(entry.get("desc", ""))])
 	dialogue_mode = &"shop"
 	dialogue_open = true
-	dialogue_panel.show_message(String(def.title), "\n".join(lines), "1–6 select  •  Esc leave  •  purse %dG" % GameState.gold, choices)
+	dialogue_panel.present(VoyageDialogue.live(String(def.title), "\n".join(lines), choices), "1–6 select  •  Esc leave  •  purse %dG" % GameState.gold)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -194,7 +194,7 @@ func _choose_item(index: int) -> void:
 	var price := int(entry.get("price", 0))
 	if not Appearance.owns(item_id):
 		if GameState.gold < price:
-			_show_msg("NOT ENOUGH GOLD", "That look costs %dG. Come back heavier." % price, "Purse %dG" % GameState.gold)
+			_show_msg(VoyageDialogue.render(&"appearance_shop_choose_item", {"values": price}), "Purse %dG" % GameState.gold)
 			return
 		if price > 0:
 			GameState.gold -= price
@@ -218,10 +218,10 @@ func _slot_for_item(item_id: StringName) -> String:
 	return "jewel"
 
 
-func _show_msg(title: String, body: String, hint: String) -> void:
+func _show_msg(entry: DialogueLine, hint: String) -> void:
 	dialogue_mode = &"message"
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

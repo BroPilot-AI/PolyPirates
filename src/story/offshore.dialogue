@@ -1,0 +1,84 @@
+~ sea_drifting_survivor
+DRIFTING SURVIVOR: A half-swamped dinghy holds one sailor with a scrap of the past.\n\nHe whispers that a black sail still hunts the leeward lanes.
+- HAUL ABOARD [#haul_aboard] => END
+- TAKE THE SCRAP, LEAVE HIM [#take_scrap] => END
+
+~ sea_burning_merchant
+BURNING MERCHANT: A merchant hull smokes. Screams and cargo both still float.\n\nThe smoke smells of sugar and powder.
+- RESCUE THE CREW [#rescue_crew] => END
+- LOOT THE HOLDS [#loot_holds] => END
+
+~ sea_navy_pirate_skirmish
+SKIRMISH ON THE HORIZON: Navy cutters and Free Captain sails trade shot mid-lane.\n\nWhoever you back will remember the silhouette of your flag.
+- AID THE NAVY [#aid_navy] => END
+- AID THE FREE CAPTAINS [#aid_pirates] => END
+- PASS BY [#pass_by] => END
+
+~ sea_cargo_field
+FLOATING CARGO FIELD: Crates bob from a wreck that never made port.\n\nSome crates still bear the Merchant Compact seal.
+- LASH BOTH CRATES • TWO HOLD SPACES [#salvage] => END
+- MARK FOR THE HARBOR [#mark_chart] => END
+
+~ sea_becalmed_rival
+BECALMED RIVAL: A named rival lies still in a windless pocket and challenges a race.\n\nCaptain Redwake points to the gold gate on your chart. Race east through three blue gates for a pennant.
+- MEET AT THE NARROWS [#accept_race] => END
+- DECLINE [#decline] => END
+
+~ sea_shark_frenzy
+SHARK FRENZY: Fins circle a floating carcass. The water is not safe for a man overboard.\n\nThe carcass might have been a sailor yesterday.
+- STEER CLEAR [#steer_clear] => END
+- HARVEST WHAT YOU CAN [#harvest_fins] => END
+
+~ sea_message_bottle
+MESSAGE IN A BOTTLE: A sealed bottle knocks against the hull with paper inside.\n\nThe scrap points east of a sandbar no chart names.
+- READ THE CHART [#read_chart] => END
+- TOSS IT BACK [#toss_back] => END
+
+~ sea_pirate_hunter_probe
+HUNTER'S PROBE: A lean black cutter cuts your wake and signals with one cold gun.\n\nSomeone is measuring you for a noose.
+- SHOW GUNS [#show_guns] => END
+- RUN SILENT [#run_silent] => END
+
+~ recruit_that_notice_is_no
+Crew: That notice is no longer on the board.
+=> END
+
+~ recruit_s_is_already_in
+Crew: %s is already in your company.
+=> END
+
+~ recruit_nell_will_not_bind
+Crew: Nell will not bind her family to a captain the ports call Dreaded.
+=> END
+
+~ recruit_nyx_marrow_s_notice
+Crew: Nyx Marrow's notice is torn down. You settled her fate aboard the Mourning Star.
+=> END
+
+~ recruit_nyx_s_private_notice
+Crew: Nyx's private notice appears only after you tell her the wreck's truth and offer redemption.
+=> END
+
+~ recruit_s_s_personal_mission
+Crew: %s's personal mission is already in your log.
+=> END
+
+~ recruit_s_is_not_ready
+Crew: %s is not ready to sign beneath your flag.
+=> END
+
+~ recruit_nell_s_notice_names
+Crew: Nell's notice names a Navy indenture office at Fortaleza. Recover the original debt writ.
+=> END
+
+~ recruit_a_cook_named_coop
+Crew: A cook named Coop Barrett was left starving in Isla Perdita's ruins. Find him—and bring food, not a hiring purse.
+=> END
+
+~ recruit_nyx_asks_for_the
+Crew: Nyx asks for the old captain's token still lying near the original wreck at Port Royal.
+=> END
+
+~ recruit_personal_mission_added_to
+Crew: Personal mission added to the Captain's Log.
+=> END

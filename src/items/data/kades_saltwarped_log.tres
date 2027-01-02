@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://cxuvxutiysfrv"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_mai44"]
+
+[resource]
+script = ExtResource("1_mai44")
+item_id = &"kades_saltwarped_log"
+sort_order = 74
+item_type = &"quest"
+stats = {
+"name": "Kade's Salt-Warped Log",
+"value": 0
+}

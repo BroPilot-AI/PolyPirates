@@ -152,15 +152,10 @@ func _offer(trigger: StringName) -> void:
 	dialogue_mode = &"offer"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	dialogue_panel.show_message(
-		"A MARK EARNED",
-		"Near death leaves a story on the body.\n\n%s\n\n%s" % [
+	dialogue_panel.present(VoyageDialogue.render(&"earned_marks_offer", {"values": [
 			String(entry.get("name", "Mark")),
 			String(entry.get("desc", "")),
-		],
-		"Ink and scar tell your story. You may refuse.",
-		["1  KEEP THE MARK", "2  REFUSE"],
-	)
+		]}), "Ink and scar tell your story. You may refuse.")
 
 
 func _accept() -> void:
@@ -170,11 +165,7 @@ func _accept() -> void:
 			PlayerAppearance.apply_to_player(world.player)
 		var entry := Catalog.get_mark(mark_id)
 		dialogue_mode = &"message"
-		dialogue_panel.show_message(
-			"MARK KEPT",
-			"%s is yours. Ports will notice." % String(entry.get("name", "The mark")),
-			"[Enter] Continue",
-		)
+		dialogue_panel.present(VoyageDialogue.render(&"earned_marks_accept", {"values": String(entry.get("name", "The mark"))}), "[Enter] Continue")
 	else:
 		_close()
 	_pending_mark = &""

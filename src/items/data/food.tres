@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://bojm0n0uo5smr"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_r5cn0"]
+
+[resource]
+script = ExtResource("1_r5cn0")
+item_id = &"food"
+sort_order = 49
+item_type = &"consumable"
+stats = {
+"name": "Ship's Rations",
+"value": 4
+}

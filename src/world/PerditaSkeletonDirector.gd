@@ -74,13 +74,13 @@ func try_interact() -> bool:
 		dialogue_open = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		dialogue_mode = &"message"
-		dialogue_panel.show_message("SKELETON VAULT", "The chest is empty bone-dust and silence.", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.line(&"perdita_skeleton_try_interact"), "[Enter] Leave")
 		return true
 	if not bool(GameState.story_state.get_flag(&"skeleton_lord_defeated", false)):
 		dialogue_open = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		dialogue_mode = &"message"
-		dialogue_panel.show_message("SKELETON VAULT", "The Skeleton Lord holds this vault. He walks at night, and it stays shut until he falls.", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.line(&"perdita_skeleton_try_interact_2"), "[Enter] Leave")
 		return true
 	_loot_vault()
 	return true
@@ -244,11 +244,7 @@ func _loot_vault() -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"message"
-	dialogue_panel.show_message(
-		"SKELETON VAULT",
-		"Bone dust and old gold. +%dG, and a relic wrapped in sailcloth." % VAULT_GOLD,
-		"[Enter] Leave",
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"perdita_skeleton_loot_vault", {"values": VAULT_GOLD}), "[Enter] Leave")
 
 
 func _despawn_combatants() -> void:

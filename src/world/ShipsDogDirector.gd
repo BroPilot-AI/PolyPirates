@@ -122,30 +122,25 @@ func _offer_dog() -> void:
 		dialogue_open = true
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		dialogue_mode = &"message"
-		dialogue_panel.show_message("TAVERN DOG", "The husky thumps its tail. Your own dog already claims the deck.", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.line(&"ships_dog_offer_dog"), "[Enter] Leave")
 		return
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"offer"
-	dialogue_panel.show_message(
-		"A DOG BY THE HEARTH",
-		"A shiba-eyed mutt has been living off kitchen scraps. Forty gold buys loyalty, a deck patrol and company.",
-		"Charm only.",
-		["1  TAKE THE DOG 40G", "2  LEAVE IT"],
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"ships_dog_offer"), "Charm only.")
 
 
 func _take_dog() -> void:
 	if GameState.gold < 40:
 		dialogue_mode = &"message"
-		dialogue_panel.show_message("TOO POOR", "The dog knows cheap captains.", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.line(&"ships_dog_take_dog"), "[Enter] Leave")
 		return
 	GameState.gold -= 40
 	Events.gold_changed.emit(-40)
 	GameState.story_state.set_flag(&"has_ships_dog", true)
 	_spawn_deck_dog()
 	dialogue_mode = &"message"
-	dialogue_panel.show_message("SHIP'S DOG", "It bounds for the pier. The deck just got less lonely.", "[Enter] Leave")
+	dialogue_panel.present(VoyageDialogue.line(&"ships_dog_take_dog_2"), "[Enter] Leave")
 
 
 func _build_dialogue() -> void:

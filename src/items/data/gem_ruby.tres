@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://xkaswhwx3nem"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_sa6yk"]
+
+[resource]
+script = ExtResource("1_sa6yk")
+item_id = &"gem_ruby"
+sort_order = 37
+item_type = &"treasure"
+stats = {
+"name": "Ruby",
+"value": 250
+}

@@ -3,6 +3,12 @@ extends Node3D
 
 signal cannon_fired(projectile: Node)
 
+const RECOIL := preload("res://src/ship/cannon_recoil.tres")
+var _carriage: Node3D
+var _seat: Vector3
+var _inboard: Vector3
+var _kick: Tween
+
 const SHOT_EFFECTS := preload("res://src/combat/ShotEffects.gd")
 
 ## Keeps a shot above the water for about 45 m and below the rail of its target.
@@ -40,6 +46,19 @@ func aim_down(delta: float) -> void:
 	rotation.x = deg_to_rad(current_elevation)
 
 
+## The rendered carriage slides in ship-local space. The firing solution
+## and the ship's interpolation anchor never follow the visual kick.
+func mount_carriage(visual: Node3D) -> void:
+	_carriage = visual
+	_seat = visual.position
+	_inboard = -visual.basis.z.normalized()
+
+
+func _recoil(time: float) -> void:
+	if is_instance_valid(_carriage):
+		_carriage.position = _seat + _inboard * RECOIL.sample(time)
+
+
 func fire() -> Node:
 	if is_reloading or projectile_scene == null:
 		return null
@@ -66,6 +85,11 @@ func fire() -> Node:
 		projectile.launch(direction, owner_ship, shot_damage, inherited_velocity)
 	SHOT_EFFECTS.muzzle(scene_root, aim.origin, direction)
 
+	if is_instance_valid(_carriage):
+		if _kick and _kick.is_valid():
+			_kick.kill()
+		_kick = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		_kick.tween_method(_recoil, 0.0, 0.55, 0.55)
 	Events.cannon_fired.emit(owner_ship, cannon_index)
 	cannon_fired.emit(projectile)
 	return projectile

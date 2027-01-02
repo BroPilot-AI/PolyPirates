@@ -45,12 +45,12 @@ const VISIBLE_DUTIES: Dictionary = {
 	&"galley": {"station": Vector3(0.8, 1.45, -1.25), "gesture": &"galley", "label": "Working the galley"},
 }
 const RECURRING_AFTERMATH: Array[Dictionary] = [
-	{"id": &"powder_ration", "title": "Powder on Account", "crew": [&"nell_finch", &"nyx_marrow"], "summary": "Nell wants fresh powder charged against tomorrow's wages; Nyx refuses debt aboard her command."},
-	{"id": &"last_lime", "title": "The Last Lime", "crew": [&"coop_barrett", &"nyx_marrow"], "summary": "Coop saves the last citrus for an injured hand while Nyx argues the helm watch must remain strongest."},
-	{"id": &"captured_sailor", "title": "A Place in the Boat", "crew": [&"nell_finch", &"coop_barrett"], "summary": "A captured gunner asks to sign the articles. Nell sees talent; Coop sees another mouth."},
-	{"id": &"quiet_watch", "title": "The Quiet Watch", "crew": [&"nell_finch", &"nyx_marrow"], "summary": "Nell finds Nyx awake over the old wreck chart and asks whether memory is becoming command."},
-	{"id": &"spoiled_cask", "title": "The Spoiled Cask", "crew": [&"coop_barrett", &"nell_finch"], "summary": "A water cask has turned. Coop blames poor stowage; Nell blames a hurried departure under fire."},
-	{"id": &"shore_leave", "title": "One Night Ashore", "crew": [&"coop_barrett", &"nyx_marrow"], "summary": "The company asks for shore leave while Nyx warns that a recovery squadron is already hunting the flag."},
+	{"id": &"powder_ration", "title": "Powder on Account", "crew": [&"nell_finch", &"nyx_marrow"], "cue": &"quarrel_powder_ration"},
+	{"id": &"last_lime", "title": "The Last Lime", "crew": [&"coop_barrett", &"nyx_marrow"], "cue": &"quarrel_last_lime"},
+	{"id": &"captured_sailor", "title": "A Place in the Boat", "crew": [&"nell_finch", &"coop_barrett"], "cue": &"quarrel_captured_sailor"},
+	{"id": &"quiet_watch", "title": "The Quiet Watch", "crew": [&"nell_finch", &"nyx_marrow"], "cue": &"quarrel_quiet_watch"},
+	{"id": &"spoiled_cask", "title": "The Spoiled Cask", "crew": [&"coop_barrett", &"nell_finch"], "cue": &"quarrel_spoiled_cask"},
+	{"id": &"shore_leave", "title": "One Night Ashore", "crew": [&"coop_barrett", &"nyx_marrow"], "cue": &"quarrel_shore_leave"},
 ]
 
 var world: WorldGame
@@ -165,7 +165,7 @@ static func choose_recurring_aftermath(recruit_ids: Array[StringName], cycle: in
 static func get_aftermath_entry(event_id: StringName) -> Dictionary:
 	for event: Dictionary in RECURRING_AFTERMATH:
 		if event.id == event_id:
-			return event.duplicate(true)
+			return event.merged({"summary": VoyageDialogue.line(event.cue).text}, true).duplicate(true)
 	return {}
 
 
@@ -225,28 +225,17 @@ func hear_quarrel() -> void:
 	_shown_quarrel = event_id
 	dialogue_open = true
 	if event_id == &"guns_or_command":
-		dialogue_panel.show_message(
-			"GUNS OR COMMAND",
-			"Nell wants to answer a Crown patrol's warning shot. Nyx orders discipline: save powder, protect the fleet, and let the insult pass. Both insist this is about what kind of crew you are building.",
-			"The decision changes personal loyalty and faction standing.",
-			["1  BACK NELL — ANSWER THE SHOT", "2  BACK NYX — HOLD FORMATION"]
-		)
+		dialogue_panel.present(VoyageDialogue.line(&"crew_duty_system_hear_quarrel"), "The decision changes personal loyalty and faction standing.")
 	elif event_id == &"stores_or_mercy":
-		dialogue_panel.show_message(
-			"STORES OR MERCY",
-			"Coop wants to feed castaways found on a broken launch. Nyx warns that the next crossing is long and every ration belongs first to this crew.",
-			"Choose what your stores—and your flag—are for.",
-			["1  FEED THE CASTAWAYS", "2  HOLD THE STORES"]
-		)
+		dialogue_panel.present(VoyageDialogue.line(&"crew_duty_system_hear_quarrel_2"), "Choose what your stores—and your flag—are for.")
 	else:
 		var entry := get_aftermath_entry(event_id)
 		var involved := entry.crew as Array
-		dialogue_panel.show_message(
-			String(entry.title).to_upper(),
-			String(entry.summary),
-			"The one you back grows more loyal, the other less.",
-			["1  BACK %s" % _crew_name(StringName(involved[0])).to_upper(), "2  BACK %s" % _crew_name(StringName(involved[1])).to_upper()]
-		)
+		var answers := [
+			"1  BACK %s" % _crew_name(StringName(involved[0])).to_upper(),
+			"2  BACK %s" % _crew_name(StringName(involved[1])).to_upper(),
+		]
+		dialogue_panel.present(VoyageDialogue.render(entry.cue, {"choices": answers}), "The one you back grows more loyal, the other less.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
@@ -349,11 +338,7 @@ func resolve_loyalty_event(index: int) -> void:
 		var favored := StringName(involved[clampi(index, 0, 1)])
 		if resolve_recurring_aftermath(index):
 			dialogue_open = true
-			dialogue_panel.show_message(
-				"THE WATCH SETTLES",
-				"You back %s. The matter ends, but the other watch remembers it." % _crew_name(favored),
-				"Another quarrel may come after a later payday."
-			)
+			dialogue_panel.present(VoyageDialogue.render(&"crew_duty_system_resolve_loyalty_event", {"values": _crew_name(favored)}), "Another quarrel may come after a later payday.")
 			_refresh_management_ui()
 		return
 	var choice_id := (&"back_nell" if index == 0 else &"back_nyx") if event_id == &"guns_or_command" else (&"feed_castaways" if index == 0 else &"hold_stores")
@@ -378,11 +363,7 @@ func resolve_loyalty_event(index: int) -> void:
 		GameState.story_state.set_flag(&"loyalty_event_stores_or_mercy_choice", choice_id)
 	GameState.sync_campaign_views()
 	dialogue_open = true
-	dialogue_panel.show_message(
-		"CREW MEDIATED" if event_id == &"guns_or_command" else "THE STORES ARE COUNTED",
-		("Nell grins and Nyx goes cold." if choice_id == &"back_nell" else "Nyx nods once. Nell spends the next watch cleaning an already-clean gun.") if event_id == &"guns_or_command" else ("Coop serves three careful bowls. Nyx records every spoonful." if choice_id == &"feed_castaways" else "The launch falls astern. Coop does not speak through the next watch."),
-		"Both officers will remember it."
-	)
+	dialogue_panel.present(VoyageDialogue.line("quarrel_%s" % choice_id), "Both officers will remember it.")
 	_refresh_management_ui()
 
 

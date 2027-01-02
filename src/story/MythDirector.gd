@@ -123,24 +123,19 @@ func _hermit_visit() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"hermit"
 	var bodies := {
-		&"visit_1": "The hermit does not ask your name. He already used one you do not remember.",
-		&"visit_2": "‘You left a chart under the wreck-bunk. The sea kept the rest.’",
-		&"visit_3": "‘When the storm took the brig, you ordered the boats away first. Remember that, if nothing else.’",
-		&"resolved": "The memory settles, soft, and yours to keep. The hermit turns back to the tide.",
+		&"visit_1": &"myth_hermit_visit_visit_1",
+		&"visit_2": &"myth_hermit_visit_visit_2",
+		&"visit_3": &"myth_hermit_visit_visit_3",
+		&"resolved": &"myth_hermit_visit_resolved",
 	}
-	dialogue_panel.show_message("HERMIT CAY", String(bodies.get(stage, "…")), "[Enter] Leave")
+	dialogue_panel.present(VoyageDialogue.line(bodies.get(stage, &"myth_hermit_visit_fallback")), "[Enter] Leave")
 
 
 func _open_siren() -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"siren"
-	dialogue_panel.show_message(
-		"SIREN COVE",
-		"The sandbar sings in a voice that knows every captain's empty berth. Approach, or hold the helm.",
-		"Crew loyalty risks on approach.",
-		["1  HOLD DISTANCE", "2  FOLLOW THE SONG"],
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"myth_siren"), "Crew loyalty risks on approach.")
 
 
 func _resolve_siren(hold: bool) -> void:
@@ -153,7 +148,7 @@ func _resolve_siren(hold: bool) -> void:
 				world.crew_duty_system._adjust_loyalty(recruit_id, int(result.loyalty))
 		GameState.story_state.set_flag(&"myth_siren_pearl", true)
 	dialogue_mode = &"message"
-	dialogue_panel.show_message("SIREN RESOLVED", "A pearl of cold light remains. The song stops." if hold else "You take the pearl. The crew whispers afterward.", "[Enter] Leave")
+	dialogue_panel.present(VoyageDialogue.line(&"myth_resolve_siren_yes" if hold else &"myth_resolve_siren_no"), "[Enter] Leave")
 
 
 func _trace_doubloon() -> void:
@@ -161,30 +156,21 @@ func _trace_doubloon() -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"message"
-	dialogue_panel.show_message(
-		"BOTTLE REEF",
-		"Glass catches a twin of your coin — etched with a name from the wreck. Return it to the reef, or banish it with powder and prayer.",
-		"[Enter] Continue",
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"myth_trace_doubloon"), "[Enter] Continue")
 
 
 func _resolve_doubloon_menu() -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"doubloon"
-	dialogue_panel.show_message(
-		"CURSED DOUBLOON",
-		"The coin will not leave unless you finish the rite.",
-		"Choose.",
-		["1  RETURN TO THE REEF", "2  BANISH WITH POWDER"],
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"myth_doubloon"), "Choose.")
 
 
 func _banish_doubloon(return_it: bool) -> void:
 	var result := Catalog.banish_doubloon(return_it)
 	Events.gold_changed.emit(0)
 	dialogue_mode = &"message"
-	dialogue_panel.show_message("DOUBLOON ENDED", "Returned. The purse stays empty of curses." if return_it else "Banished in smoke. A cheaper peace.", "[Enter] Leave")
+	dialogue_panel.present(VoyageDialogue.line(&"myth_banish_doubloon_yes" if return_it else &"myth_banish_doubloon_no"), "[Enter] Leave")
 
 
 func _near_site(site_id: StringName, radius: float = 36.0) -> bool:

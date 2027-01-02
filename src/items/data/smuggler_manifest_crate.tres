@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://dyncdq2itkii6"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_apr65"]
+
+[resource]
+script = ExtResource("1_apr65")
+item_id = &"smuggler_manifest_crate"
+sort_order = 73
+item_type = &"quest"
+stats = {
+"name": "Sealed Smuggler Crate",
+"value": 0
+}

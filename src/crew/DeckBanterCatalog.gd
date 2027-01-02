@@ -5,69 +5,37 @@ extends RefCounted
 ## Selection is pure so loyalty/event keys are unit-testable.
 
 const EXCHANGES: Array[Dictionary] = [
-	{"id": &"nell_nyx_powder", "a": &"nell_finch", "b": &"nyx_marrow", "min_loyalty": 0, "requires_flag": &"", "lines": [
-		"Nell: Battery's dry as a sermon. Next prize, I want the powder first.",
-		"Nyx: Next prize, you keep the gun deck. I keep the helm.",
-	]},
-	{"id": &"nell_nyx_quiet", "a": &"nell_finch", "b": &"nyx_marrow", "min_loyalty": 30, "requires_flag": &"", "lines": [
-		"Nell: You stare at empty water like it owes you a name.",
-		"Nyx: It does. And it still won't pay.",
-	]},
-	{"id": &"coop_nell_stores", "a": &"coop_barrett", "b": &"nell_finch", "min_loyalty": 0, "requires_flag": &"", "lines": [
-		"Coop: If Nell keeps firing for sport, we'll eat hardtack and pride.",
-		"Nell: Pride keeps better than spoiled pork, cook.",
-	]},
-	{"id": &"coop_nyx_lime", "a": &"coop_barrett", "b": &"nyx_marrow", "min_loyalty": 20, "requires_flag": &"", "lines": [
-		"Coop: Last lime's for the sick berth.",
-		"Nyx: Last lime's for whoever stands the midnight watch. Choose.",
-	]},
-	{"id": &"nell_coop_mutiny_near", "a": &"nell_finch", "b": &"coop_barrett", "min_loyalty": 0, "requires_flag": &"crew_mutiny_pending", "lines": [
-		"Nell: Hands are whispering. I can hear powder in it.",
-		"Coop: Feed them or fight them. Empty bellies make brave fools.",
-	]},
-	{"id": &"nyx_coop_prize", "a": &"nyx_marrow", "b": &"coop_barrett", "min_loyalty": 0, "requires_flag": &"prize_registered", "lines": [
-		"Nyx: That prize still smells of someone else's flag.",
-		"Coop: So will the stew if I cook their salt beef. Waste not.",
-	]},
-	{"id": &"nell_nyx_heat", "a": &"nell_finch", "b": &"nyx_marrow", "min_loyalty": 0, "requires_flag": &"high_heat", "lines": [
-		"Nell: Navy glass is on us. I can feel the range.",
-		"Nyx: Then load quiet and sail crooked.",
-	]},
-	{"id": &"coop_nell_good", "a": &"coop_barrett", "b": &"nell_finch", "min_loyalty": 40, "requires_flag": &"high_morality", "lines": [
-		"Coop: Ports still tip their hats. Don't spend that cheaply.",
-		"Nell: Hats don't stop grapeshot. But I'll take the wine.",
-	]},
-	{"id": &"nyx_nell_evil", "a": &"nyx_marrow", "b": &"nell_finch", "min_loyalty": 0, "requires_flag": &"low_morality", "lines": [
-		"Nyx: They'll hang us with the same rope we sold them.",
-		"Nell: Then we sell the rope thrice and keep the gold.",
-	]},
-	{"id": &"cutter_nyx_wind", "a": &"cutter_sails", "b": &"nyx_marrow", "min_loyalty": 0, "requires_flag": &"", "lines": [
-		"Cutter: Wind's a liar today. She smiles and shears.",
-		"Nyx: So do captains. Hold your course.",
-	]},
-	{"id": &"cutter_coop_galley", "a": &"cutter_sails", "b": &"coop_barrett", "min_loyalty": 10, "requires_flag": &"", "lines": [
-		"Cutter: If the cook burns the fish again, the lookout will mutiny for flavor.",
-		"Coop: Lookout can jump. I'll fry his boots.",
-	]},
-	{"id": &"nell_cutter_guns", "a": &"nell_finch", "b": &"cutter_sails", "min_loyalty": 0, "requires_flag": &"", "lines": [
-		"Nell: Give me a beam wind and I'll give you a broadside poem.",
-		"Cutter: Give me silence and I'll keep us off the reef.",
-	]},
-	{"id": &"coop_nyx_home", "a": &"coop_barrett", "b": &"nyx_marrow", "min_loyalty": 50, "requires_flag": &"", "lines": [
-		"Coop: This deck's starting to feel like a kitchen that floats.",
-		"Nyx: Don't get soft. Homes burn same as ships.",
-	]},
-	{"id": &"nyx_nell_memory", "a": &"nyx_marrow", "b": &"nell_finch", "min_loyalty": 25, "requires_flag": &"storm_brig", "lines": [
-		"Nyx: When you remember the wreck, remember who held the line.",
-		"Nell: I remember powder. The rest is still fog.",
-	]},
+	{"id": &"nell_nyx_powder", "a": &"nell_finch", "b": &"nyx_marrow", "min_loyalty": 0, "requires_flag": &"", "cues": [&"deck_nell_nyx_powder", &"deck_nell_nyx_powder_2"]},
+	{"id": &"nell_nyx_quiet", "a": &"nell_finch", "b": &"nyx_marrow", "min_loyalty": 30, "requires_flag": &"", "cues": [&"deck_nell_nyx_quiet", &"deck_nell_nyx_quiet_2"]},
+	{"id": &"coop_nell_stores", "a": &"coop_barrett", "b": &"nell_finch", "min_loyalty": 0, "requires_flag": &"", "cues": [&"deck_coop_nell_stores", &"deck_coop_nell_stores_2"]},
+	{"id": &"coop_nyx_lime", "a": &"coop_barrett", "b": &"nyx_marrow", "min_loyalty": 20, "requires_flag": &"", "cues": [&"deck_coop_nyx_lime", &"deck_coop_nyx_lime_2"]},
+	{"id": &"nell_coop_mutiny_near", "a": &"nell_finch", "b": &"coop_barrett", "min_loyalty": 0, "requires_flag": &"crew_mutiny_pending", "cues": [&"deck_nell_coop_mutiny_near", &"deck_nell_coop_mutiny_near_2"]},
+	{"id": &"nyx_coop_prize", "a": &"nyx_marrow", "b": &"coop_barrett", "min_loyalty": 0, "requires_flag": &"prize_registered", "cues": [&"deck_nyx_coop_prize", &"deck_nyx_coop_prize_2"]},
+	{"id": &"nell_nyx_heat", "a": &"nell_finch", "b": &"nyx_marrow", "min_loyalty": 0, "requires_flag": &"high_heat", "cues": [&"deck_nell_nyx_heat", &"deck_nell_nyx_heat_2"]},
+	{"id": &"coop_nell_good", "a": &"coop_barrett", "b": &"nell_finch", "min_loyalty": 40, "requires_flag": &"high_morality", "cues": [&"deck_coop_nell_good", &"deck_coop_nell_good_2"]},
+	{"id": &"nyx_nell_evil", "a": &"nyx_marrow", "b": &"nell_finch", "min_loyalty": 0, "requires_flag": &"low_morality", "cues": [&"deck_nyx_nell_evil", &"deck_nyx_nell_evil_2"]},
+	{"id": &"cutter_nyx_wind", "a": &"cutter_sails", "b": &"nyx_marrow", "min_loyalty": 0, "requires_flag": &"", "cues": [&"deck_cutter_nyx_wind", &"deck_cutter_nyx_wind_2"]},
+	{"id": &"cutter_coop_galley", "a": &"cutter_sails", "b": &"coop_barrett", "min_loyalty": 10, "requires_flag": &"", "cues": [&"deck_cutter_coop_galley", &"deck_cutter_coop_galley_2"]},
+	{"id": &"nell_cutter_guns", "a": &"nell_finch", "b": &"cutter_sails", "min_loyalty": 0, "requires_flag": &"", "cues": [&"deck_nell_cutter_guns", &"deck_nell_cutter_guns_2"]},
+	{"id": &"coop_nyx_home", "a": &"coop_barrett", "b": &"nyx_marrow", "min_loyalty": 50, "requires_flag": &"", "cues": [&"deck_coop_nyx_home", &"deck_coop_nyx_home_2"]},
+	{"id": &"nyx_nell_memory", "a": &"nyx_marrow", "b": &"nell_finch", "min_loyalty": 25, "requires_flag": &"storm_brig", "cues": [&"deck_nyx_nell_memory", &"deck_nyx_nell_memory_2"]},
 ]
+
+
+static func _spoken(entry: Dictionary) -> Dictionary:
+	var copy := entry.duplicate(true)
+	var lines: Array[String] = []
+	for cue: StringName in entry.cues:
+		var line := VoyageDialogue.line(cue)
+		lines.append("%s: %s" % [line.character, line.text])
+	copy.lines = lines
+	return copy
 
 
 static func get_all() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry in EXCHANGES:
-		result.append(entry.duplicate(true))
+		result.append(_spoken(entry))
 	return result
 
 
@@ -108,7 +76,7 @@ static func choose_exchange(
 static func get_exchange(exchange_id: StringName) -> Dictionary:
 	for entry in EXCHANGES:
 		if entry.id == exchange_id:
-			return entry.duplicate(true)
+			return _spoken(entry)
 	return {}
 
 

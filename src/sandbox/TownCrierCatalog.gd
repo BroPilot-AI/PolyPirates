@@ -3,11 +3,7 @@ extends RefCounted
 
 ## Pure line selection for Port Royal and Tortuga town criers.
 
-const GENERIC_LINES: Array[String] = [
-	"Hear ye — fair winds and full holds!",
-	"The Crown counts every favor and every offense!",
-	"Rumors travel faster than cutters!",
-]
+const GENERIC_LINES: Array[StringName] = [&"generic_lines", &"generic_lines_2", &"generic_lines_3"]
 
 
 static func choose_line(
@@ -18,17 +14,18 @@ static func choose_line(
 	seed_value: int,
 ) -> String:
 	var pool: Array[String] = []
-	pool.append_array(GENERIC_LINES)
+	for cue in GENERIC_LINES:
+		pool.append(VoyageDialogue.line(cue).text)
 	if heat_stars >= 2:
-		pool.append("Hear ye — a wanted captain walks these docks under %d stars!" % heat_stars)
+		pool.append(VoyageDialogue.line(&"crier_hear_ye_a_wanted").text % heat_stars)
 	if heat_stars >= 4:
-		pool.append("The Crown's net tightens! Report black sails to the fort!")
+		pool.append(VoyageDialogue.line(&"crier_the_crown_s_net").text)
 	if morality_tier == &"virtuous" or morality_tier == &"honorable":
-		pool.append("Hear ye — a captain of uncommon mercy still sails these waters!")
+		pool.append(VoyageDialogue.line(&"crier_hear_ye_a_captain").text)
 	if morality_tier == &"ruthless" or morality_tier == &"dreaded":
-		pool.append("Hear ye — dread follows a black name across the archipelago!")
+		pool.append(VoyageDialogue.line(&"crier_hear_ye_dread_follows").text)
 	if held_forts > 0:
-		pool.append("Hear ye — a fort has changed colors! Territory is not a rumor!")
+		pool.append(VoyageDialogue.line(&"crier_hear_ye_a_fort").text)
 	for event in score_events:
 		if not (event is Dictionary):
 			continue
@@ -38,19 +35,19 @@ static func choose_line(
 			continue
 		match kind:
 			"crime":
-				pool.append("Hear ye — witnessed crime: %s!" % line)
+				pool.append(VoyageDialogue.line(&"crier_hear_ye_witnessed_crime").text % line)
 			"fort":
-				pool.append("Hear ye — %s!" % line)
+				pool.append(VoyageDialogue.line(&"crier_news").text % line)
 			"prize":
-				pool.append("Hear ye — legendary prize news: %s!" % line)
+				pool.append(VoyageDialogue.line(&"crier_hear_ye_legendary_prize").text % line)
 			"mark":
-				pool.append("Hear ye — a captain wears new scars: %s!" % line)
+				pool.append(VoyageDialogue.line(&"crier_hear_ye_a_captain_2").text % line)
 			"hunter":
-				pool.append("Hear ye — %s!" % line)
+				pool.append(VoyageDialogue.line(&"crier_news").text % line)
 			_:
-				pool.append("Hear ye — %s!" % line)
+				pool.append(VoyageDialogue.line(&"crier_news").text % line)
 	if pool.is_empty():
-		return GENERIC_LINES[0]
+		return VoyageDialogue.line(GENERIC_LINES[0]).text
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	return pool[rng.randi_range(0, pool.size() - 1)]

@@ -291,7 +291,7 @@ func _report_personal_rival_damage(effective_damage: int, player_attack: bool) -
 		return
 	_personal_rival_damage_reported = true
 	var captain_name := String(LegendaryShipCatalog.get_ship(StringName(get_meta("personal_rival_prize_id"))).captain_name)
-	var line: String = String(Captains.HIT_LINES[temper])
+	var line: String = VoyageDialogue.line(Captains.HIT_LINES[temper]).text
 	Events.toast_requested.emit(captain_name.to_upper(), line)
 
 

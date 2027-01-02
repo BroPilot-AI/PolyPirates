@@ -423,12 +423,7 @@ func _open_garrison_management(fort_id: StringName) -> void:
 	dialogue_mode = &"fort_garrison_staff"
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	dialogue_panel.show_message(
-		"FORT GARRISON",
-		_garrison_text(fort_id),
-		"Signing a new guard costs 25G. [Esc] closes.",
-		["1  HIRE ONE GUARD", "2  RELEASE ONE GUARD"],
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"fort_capture_garrison_management", {"body": _garrison_text(fort_id)}), "Signing a new guard costs 25G. [Esc] closes.")
 
 
 func _offer_assault(fort_id: StringName) -> void:
@@ -438,15 +433,11 @@ func _offer_assault(fort_id: StringName) -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_active_fort = fort_id
-	dialogue_panel.show_message(
-		String(def.get("display_name", "FORT")).to_upper(),
-		"The %s still flies over %s. Its guns fire on your ship. Cut through the garrison, then face %s." % [
+	dialogue_panel.present(VoyageDialogue.render(&"fort_capture_offer_assault", {"speaker": String(def.get("display_name", "FORT")).to_upper(), "values": [
 			String(owner),
 			String(def.get("display_name", "this fort")),
 			String(def.get("commandant", "the commandant")),
-		],
-		"[Enter] Begin the assault  •  [Esc] Leave",
-	)
+		]}), "[Enter] Begin the assault  •  [Esc] Leave")
 
 
 func _on_keg_breach(fort_id: StringName) -> void:
@@ -621,12 +612,7 @@ func _open_commandant(fort_id: StringName) -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_active_fort = fort_id
-	dialogue_panel.show_message(
-		String(def.get("commandant", "COMMANDANT")).to_upper(),
-		"Steel rings on the courtyard stones. ‘Take the fort if you can hold it. Surrender costs less blood than a duel — for both of us.’",
-		"Choose the ending this stronghold remembers.",
-		["1  DEMAND SURRENDER", "2  DUEL TO THE YARDARM"],
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"fort_capture_commandant", {"speaker": String(def.get("commandant", "COMMANDANT")).to_upper()}), "Choose the ending this stronghold remembers.")
 
 
 func _win_duel(fort_id: StringName) -> void:
@@ -657,12 +643,7 @@ func _open_banner_choice(fort_id: StringName) -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_active_fort = fort_id
-	dialogue_panel.show_message(
-		"RAISE THE FLAG — %s" % String(def.get("display_name", "")).to_upper(),
-		"The courtyard is yours. Which colors climb the staff?",
-		"Territory flips traffic, heat, and prices.",
-		["1  FREE CAPTAINS (PIRATE)", "2  CROWN COLORS (NAVY LEAN)", "3  YOUR OWN BANNER"],
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"fort_capture_banner_choice", {"speaker": "RAISE THE FLAG — %s" % String(def.get("display_name", "")).to_upper()}), "Territory flips traffic, heat, and prices.")
 
 
 func _raise_flag(fort_id: StringName, banner: StringName) -> void:
@@ -680,11 +661,7 @@ func _raise_flag(fort_id: StringName, banner: StringName) -> void:
 	if is_instance_valid(world.sea_traffic) and world.sea_traffic.has_method("refresh_campaign_outcomes"):
 		world.sea_traffic.refresh_campaign_outcomes()
 	dialogue_mode = &"message"
-	dialogue_panel.show_message(
-		"FORT TAKEN",
-		"%s flies new colors. Lanes and ledgers will notice.\n\nHold the fort — the old owners will try the walls again." % String(Catalog.get_fort(fort_id).get("display_name", "The fort")),
-		"[Enter] Continue",
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"fort_capture_raise_flag", {"values": String(Catalog.get_fort(fort_id).get("display_name", "The fort"))}), "[Enter] Continue")
 	Events.toast_requested.emit("TERRITORY FLIPPED", String(Catalog.get_fort(fort_id).get("display_name", "Fort")))
 	Events.checkpoint_requested.emit("Took %s" % String(Catalog.get_fort(fort_id).get("display_name", "a fort")))
 	var Heat = load("res://src/sandbox/HeatLedger.gd")
@@ -875,7 +852,7 @@ func _close() -> void:
 		dialogue_panel.close_panel()
 
 
-func _show(title: String, body: String, help: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, help: String) -> void:
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	dialogue_panel.show_message(title, body, help, choices)
+	dialogue_panel.present(entry, help)

@@ -12,6 +12,7 @@ const SHORT_LIST := 4
 signal continued()
 signal choice_selected(index: int)
 
+var current_line: DialogueLine
 var panel: PanelContainer
 var speaker: Label
 var body: Label
@@ -76,13 +77,20 @@ func _ready() -> void:
 	hide()
 
 
-func show_message(title: String, message: String, help: String, choice_labels: Array[String] = []) -> void:
+func present(entry: DialogueLine, help: String) -> void:
+	current_line = entry
+	var title := entry.character
+	var choice_labels: Array[String] = []
+	for response: DialogueResponse in entry.responses:
+		choice_labels.append(response.text)
 	var same_answers := choices.get_children().map(func(button: Button) -> String: return button.text) == Array(choice_labels)
 	var chosen := get_chosen(choices) if speaker.text == title else ""
 	speaker.text = title
-	body.text = message
+	body.text = entry.text
 	hint.text = help
 	for child in choices.get_children():
+		# Purse updates and consecutive pages can replace answers in one tick.
+		choices.remove_child(child)
 		child.queue_free()
 	for index in choice_labels.size():
 		var button := Button.new()
@@ -92,7 +100,9 @@ func show_message(title: String, message: String, help: String, choice_labels: A
 		# these mouse buttons out of keyboard focus prevents a hidden old focus
 		# owner from swallowing the authored shortcut before the director sees it.
 		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(_press_choice.bind(index))
+		var reply: DialogueResponse = entry.responses[index]
+		var slot := int(reply.get_tag_value("slot")) - 1 if reply.has_tag("slot") else index
+		button.pressed.connect(_press_choice.bind(slot))
 		choices.add_child(button)
 	choices.visible = not choice_labels.is_empty()
 	continue_button.visible = choice_labels.is_empty()
@@ -134,6 +144,7 @@ static func send_key(key: Key) -> void:
 
 
 func close_panel() -> void:
+	current_line = null
 	hide()
 
 

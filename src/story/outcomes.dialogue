@@ -1,0 +1,199 @@
+~ side_story_resolve_letter_reveal_yes
+LETTER DELIVERED: Mara folds the paper twice. "Tell him—no. He already knows I know."
+=> END
+
+~ side_story_resolve_letter_reveal_no
+LETTER DELIVERED: Mara folds the paper twice. "You will not say. Then you did one decent thing for someone who is not you."
+=> END
+
+~ tortuga_hub_resolve_pell_yes
+PELL'S GRUDGE: Pell is thrown from the table.
+=> END
+
+~ tortuga_hub_resolve_pell_no
+PELL'S GRUDGE: Pell slides eighty gold beneath your cup. The table remembers your silence.
+=> END
+
+~ tortuga_hub_resolve_bard_choice_yes
+A NEW LAST VERSE: The room learns the captain entered the storm.
+=> END
+
+~ tortuga_hub_resolve_bard_choice_no
+A NEW LAST VERSE: The room keeps the darker, louder legend.
+=> END
+
+~ myth_resolve_siren_yes
+SIREN RESOLVED: A pearl of cold light remains. The song stops.
+=> END
+
+~ myth_resolve_siren_no
+SIREN RESOLVED: You take the pearl. The crew whispers afterward.
+=> END
+
+~ myth_banish_doubloon_yes
+DOUBLOON ENDED: Returned. The purse stays empty of curses.
+=> END
+
+~ myth_banish_doubloon_no
+DOUBLOON ENDED: Banished in smoke. A cheaper peace.
+=> END
+
+~ sandbox_reaction_system_resolve_customs_3_yes
+BOUNTY OFFICE: Your bounty is cleared.
+=> END
+
+~ sandbox_reaction_system_resolve_customs_3_no
+BOUNTY OFFICE: You cannot settle that bounty.
+=> END
+
+~ sandbox_reaction_system_resolve_customs_4_yes
+CUSTOMS WINDOW: The officer pockets the coins and misfiles one page.
+=> END
+
+~ sandbox_reaction_system_resolve_customs_4_no
+CUSTOMS WINDOW: No arrangement is made. You leave the window.
+=> END
+
+~ myth_hermit_visit_visit_1
+HERMIT CAY: The hermit does not ask your name. He already used one you do not remember.
+=> END
+
+~ myth_hermit_visit_visit_2
+HERMIT CAY: ‘You left a chart under the wreck-bunk. The sea kept the rest.’
+=> END
+
+~ myth_hermit_visit_visit_3
+HERMIT CAY: ‘When the storm took the brig, you ordered the boats away first. Remember that, if nothing else.’
+=> END
+
+~ myth_hermit_visit_resolved
+HERMIT CAY: The memory settles, soft, and yours to keep. The hermit turns back to the tide.
+=> END
+
+~ myth_hermit_visit_fallback
+HERMIT CAY: …
+=> END
+
+~ pirate_hunter_resolve_spare
+HUNTER ARC: Vane lives. He will not thank you — but the ports will whisper mercy.
+=> END
+
+~ pirate_hunter_resolve_kill
+HUNTER ARC: Vane falls. The Reckoning is a prize of silence and blood gold.
+=> END
+
+~ pirate_hunter_resolve_turn
+HUNTER ARC: Vane is chained for the Crown. Heat falls; Free Captains spit.
+=> END
+
+~ pirate_hunter_resolve_fallback
+HUNTER ARC: Done.
+=> END
+
+~ coldwater_ending_at_the_next_dawn
+THE CURSE IS ENDED: At the next dawn, the Sable Requiem is silent. Wick's last voice is grateful.
+=> END
+
+~ coldwater_ending_the_hoard_is_yours
+THE CURSE IS ENDED: The hoard is yours. Behind you, the doomed crew begins the same terrible night again.
+=> END
+
+~ coldwater_ending_the_ledger_weighs_the
+THE CURSE IS ENDED: The Ledger weighs the curse like any other cargo. Gold changes hands. The cove does not forgive.
+=> END
+
+~ dealer_greeting
+Dealer: The dealer keeps both hands above the table. ‘Twenty gold, Captain. No surprises.’
+=> END
+
+~ dealer_greeting_2
+Dealer: The dealer smiles too quickly. ‘A fair hand for an honest friend.’
+=> END
+
+~ dealer_greeting_3
+Dealer: The dealer rattles ten dice beneath two weathered cups. ‘Truth is whatever survives the call.’
+=> END
+
+~ rumor_coldwater_cove
+Bard: Lanterns burn past Perdita where no anchorage is charted. Find Ezra Thorn—or the quiet man who leaves before sunrise.
+=> END
+
+~ rumor_mansion_sapphire
+Bard: Quince swears Kane's sapphire cache can only be read by a captain who solved both of Celeste Marrow's charts.
+=> END
+
+~ faction_work_smuggling_offer
+THE LEDGER: %s. No seal, no questions, no blood. Take it from my dock crate to %s at %s. The route changes every run; reliability raises the fee.
+=> END
+
+~ quarrel_powder_ration
+POWDER ON ACCOUNT: Nell wants fresh powder charged against tomorrow's wages; Nyx refuses debt aboard her command.
+=> END
+
+~ quarrel_last_lime
+THE LAST LIME: Coop saves the last citrus for an injured hand while Nyx argues the helm watch must remain strongest.
+=> END
+
+~ quarrel_captured_sailor
+A PLACE IN THE BOAT: A captured gunner asks to sign the articles. Nell sees talent; Coop sees another mouth.
+=> END
+
+~ quarrel_quiet_watch
+THE QUIET WATCH: Nell finds Nyx awake over the old wreck chart and asks whether memory is becoming command.
+=> END
+
+~ quarrel_spoiled_cask
+THE SPOILED CASK: A water cask has turned. Coop blames poor stowage; Nell blames a hurried departure under fire.
+=> END
+
+~ quarrel_shore_leave
+ONE NIGHT ASHORE: The company asks for shore leave while Nyx warns that a recovery squadron is already hunting the flag.
+=> END
+
+~ quarrel_back_nell
+CREW MEDIATED: Nell grins and Nyx goes cold.
+=> END
+
+~ quarrel_back_nyx
+CREW MEDIATED: Nyx nods once. Nell spends the next watch cleaning an already-clean gun.
+=> END
+
+~ quarrel_feed_castaways
+THE STORES ARE COUNTED: Coop serves three careful bowls. Nyx records every spoonful.
+=> END
+
+~ quarrel_hold_stores
+THE STORES ARE COUNTED: The launch falls astern. Coop does not speak through the next watch.
+=> END
+
+~ customs_inspection
+Officer: Customs has ordered a search. %d illegal goods found.
+=> END
+
+~ customs_inspection_2
+Officer: Your papers are in order. You may still settle any Crown bounty.
+=> END
+
+~ mutiny_end
+Crew: The confrontation ends: %s.
+=> END
+
+~ narrows_start
+Redwake: The Narrows. Sail east through gold, then three blue gates within 100 seconds. Beat Redwake for a gold pennant. X retires a run. Reloading resets the clock and gates.
+=> END
+
+~ drinking_result
+Tavern: You win! +%dG. The table cheers your name.
+=> END
+
+~ drinking_result_2
+Tavern: You lose the stake and the horizon. Legs disagree with the deck.
+=> END
+
+~ wreck_dive
+Wreck: You dive the wreck's ribs and cut free a strongbox and sound timber.
+=> END
+
+~ wreck_dive_2
+Wreck: A builder's mark points to the green lantern south of Widow's Cave.
+=> END

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://b1owhg54sv1sh"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_61865"]
+
+[resource]
+script = ExtResource("1_61865")
+item_id = &"boarding_axe_01"
+sort_order = 6
+item_type = &"weapon"
+stats = {
+"category": "melee",
+"damage": 18,
+"name": "Boarding Axe",
+"speed": 0.7,
+"value": 80
+}

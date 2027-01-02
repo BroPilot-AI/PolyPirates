@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://dts2g3f1d45bf"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_6h8wv"]
+
+[resource]
+script = ExtResource("1_6h8wv")
+item_id = &"requiem_bell"
+sort_order = 76
+item_type = &"treasure"
+stats = {
+"name": "Bell of the Sable Requiem",
+"value": 400
+}

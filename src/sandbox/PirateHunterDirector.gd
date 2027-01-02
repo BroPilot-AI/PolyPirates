@@ -227,12 +227,7 @@ func _open_showdown() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"showdown"
 	var setbacks := int(GameState.story_state.get_flag(&"pirate_hunter_setbacks", 0))
-	dialogue_panel.show_message(
-		Catalog.HUNTER_NAME.to_upper(),
-		Catalog.showdown_intro(setbacks),
-		"Spare him, end him, or turn him to the Crown.",
-		["1  SPARE", "2  KILL", "3  TURN TO CROWN"],
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"pirate_hunter_showdown", {"speaker": Catalog.HUNTER_NAME.to_upper(), "body": Catalog.showdown_intro(setbacks)}), "Spare him, end him, or turn him to the Crown.")
 
 
 func _resolve(outcome: StringName) -> void:
@@ -268,11 +263,11 @@ func _resolve(outcome: StringName) -> void:
 	_showdown_ready = false
 	dialogue_mode = &"message"
 	var lines := {
-		&"spare": "Vane lives. He will not thank you — but the ports will whisper mercy.",
-		&"kill": "Vane falls. The Reckoning is a prize of silence and blood gold.",
-		&"turn": "Vane is chained for the Crown. Heat falls; Free Captains spit.",
+		&"spare": &"pirate_hunter_resolve_spare",
+		&"kill": &"pirate_hunter_resolve_kill",
+		&"turn": &"pirate_hunter_resolve_turn",
 	}
-	dialogue_panel.show_message("HUNTER ARC", String(lines.get(outcome, "Done.")), "[Enter] Continue")
+	dialogue_panel.present(VoyageDialogue.line(lines.get(outcome, &"pirate_hunter_resolve_fallback")), "[Enter] Continue")
 
 
 func _build_dialogue() -> void:

@@ -228,7 +228,12 @@ func _draw() -> void:
 	# Outer bearing marks stay clear of the contacts.
 	draw_circle(center, radius + 3.0, Color(0.04, 0.08, 0.1, 0.75))
 	draw_circle(center, radius, Color(0.02, 0.16, 0.22, 0.78))
-	draw_arc(center, radius, 0.0, TAU, 48, Color(0.86, 0.7, 0.32, 0.8), 2.0, true)
+	# Brushed rim, lit from port. The glass reflection ends before the contact rings.
+	draw_arc(center, radius, 0.0, TAU, 64, Color("ab8049"), 3.0, true)
+	draw_arc(center, radius + 0.5, -2.98, -0.74, 32, Color("ffe5a9"), 1.5, true)
+	draw_arc(center, radius - 1.0, 0.32, 2.13, 24, Color("634528"), 1.5, true)
+	draw_arc(center, radius - 6.0, -2.81, -1.27, 24, Color("9aeeff25"), 6.0, true)
+	draw_arc(center, radius - 4.0, -2.58, -1.87, 16, Color("c1f7ff77"), 1.3, true)
 
 	for tick in 24:
 		var ray := Vector2.UP.rotated(tick * TAU / 24.0)

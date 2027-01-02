@@ -192,12 +192,7 @@ func _refresh(status: String) -> void:
 	_active["wanted"] = wanted
 	if wanted != "":
 		choices.append("5  SELL " + wanted.to_upper())
-	dialogue_panel.show_message(
-		String(_active.get("name", "STALL")).to_upper(),
-		"\n".join(board.slice(0, -1)) + "\n\n" + status + "\n" + board[-1],
-		"Treasury %dG  •  %s  •  Esc leave" % [GameState.gold, ShipStats.hold_label()],
-		choices,
-	)
+	dialogue_panel.present(VoyageDialogue.live(String(_active.get("name", "STALL")).to_upper(), "\n".join(board.slice(0, -1)) + "\n\n" + status + "\n" + board[-1], choices), "Treasury %dG  •  %s  •  Esc leave" % [GameState.gold, ShipStats.hold_label()])
 
 
 func _buy(item_id: String) -> void:

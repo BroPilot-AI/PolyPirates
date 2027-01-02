@@ -179,10 +179,10 @@ func _carry_on(delta: float) -> void:
 		if man.global_position.distance_to(person.global_position) > TALK_RANGE:
 			_end_shakedown(man)
 			return
-		turf._say(man, talk.line)
+		turf._say(man, VoyageDialogue.line(talk.line).text)
 		_shakedown.answer = ANSWER_SECONDS
 	elif _shakedown.answer <= 0.0:
-		turf.world.town_population._show_street_bark(person, talk.answer)
+		turf.world.town_population._show_street_bark(person, VoyageDialogue.line(talk.answer).text)
 		if _shakedown.street.holder != TurfLedger.PLAYER:
 			turf.world.town_population.send_away(person, man.global_position)
 		_end_shakedown(man)
@@ -194,4 +194,4 @@ func _end_shakedown(man: StreetCutlassPirate) -> void:
 
 
 func _any_of(lines: Array) -> String:
-	return lines[_rng.randi_range(0, lines.size() - 1)]
+	return VoyageDialogue.line(lines[_rng.randi_range(0, lines.size() - 1)]).text

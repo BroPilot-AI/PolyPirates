@@ -4,6 +4,7 @@ class_name HowToPlay extends InfoScreen
 
 const FIRST_STEPS: Array[String] = [
 	"Find Mara on the beach. Decide who gets the medicine.",
+	"Face the blade. Hold block on PARRY until impact. Attack on COUNTER.",
 	"Defeat the raiders, return to Mara and choose a patron.",
 	"Take the launch at the pier to your sloop. Help Rooke unlock repairs and refits.",
 	"Sail to reveal new islands.",
@@ -20,8 +21,8 @@ const CONTROLS := {
 		["Sell catch, see supplies", [&"sell_catch"]],
 		["Change weapon", [&"switch_weapon"]],
 		["Shoot", [&"shoot"]],
-		["Cutlass attack", [&"melee_attack"]],
-		["Cutlass block (hold)", [&"block"]],
+		["Attack on COUNTER", [&"melee_attack"]],
+		["Hold on PARRY", [&"block"]],
 		["Reload", [&"reload"]],
 	],
 	"AT SEA": [

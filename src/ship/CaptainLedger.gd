@@ -12,17 +12,17 @@ const TACTICS := {
 	"Resolute": {"label": "pressing the broadside", "range": 45.0, "sail": 0.9, "astern": false, "close_below": 0.0},
 }
 const HIT_LINES := {
-	"Daring": "That one stings. I'll come close and answer it myself.",
-	"Disciplined": "A fair hit. Hold the line and answer broadside for broadside.",
-	"Elusive": "You found me once. You won't find me there again.",
-	"Opportunistic": "Spend your powder. I only need your hull to tire before mine.",
-	"Resolute": "We have taken worse. The chase goes on.",
+	"Daring": &"captain_daring",
+	"Disciplined": &"captain_disciplined",
+	"Elusive": &"captain_elusive",
+	"Opportunistic": &"captain_opportunistic",
+	"Resolute": &"captain_resolute",
 }
-const PURSUIT_LINES := {&"crimson_albatross": "Hold your course. I will close before your guns can answer.",
-	&"kings_ransom": "Bring her about in formation. We chase by measured broadsides.",
-	&"mourning_star": "I'll take the quiet water behind you. You won't see me coming.",
-	&"jade_corsair": "Your wake is a trail I mean to follow until the prize is mine.",
-	&"iron_penance": "No gap, no quarter. We will chase until one hull gives way."}
+const PURSUIT_LINES := {&"crimson_albatross": &"captain_crimson_albatross",
+	&"kings_ransom": &"captain_kings_ransom",
+	&"mourning_star": &"captain_mourning_star",
+	&"jade_corsair": &"captain_jade_corsair",
+	&"iron_penance": &"captain_iron_penance"}
 
 
 static func read(id: StringName) -> Dictionary:
@@ -61,7 +61,7 @@ static func pursue(id: StringName, ship: String) -> void:
 	row.activity = "Pursuing"
 	_write(id, row, "Gave chase")
 	var def := LegendaryShipCatalog.get_ship(id)
-	Events.toast_requested.emit(String(def.captain_name).to_upper(), PURSUIT_LINES.get(id, "%s is chasing you." % def.captain_name))
+	Events.toast_requested.emit(String(def.captain_name).to_upper(), VoyageDialogue.line(PURSUIT_LINES[id]).text if PURSUIT_LINES.has(id) else "%s is chasing you." % def.captain_name)
 
 
 static func recover(id: StringName) -> void:

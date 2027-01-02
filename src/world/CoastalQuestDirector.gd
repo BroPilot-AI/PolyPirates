@@ -388,6 +388,7 @@ func try_interact(after_story := false) -> bool:
 			if not _advance(REEF, &"cut_nets"):
 				GameState.story_state.set_flag(CUT, bits)
 				return false
+			Scenery.release_net(nets[i])
 			_clear_net(i)
 			_mark_net()
 			var count := GameState.campaign_state.get_quest_objective_progress(REEF, 0)
@@ -421,13 +422,12 @@ func try_interact(after_story := false) -> bool:
 
 
 func _show(mode: StringName, cue: StringName, body := "") -> void:
-	var entry := VoyageDialogue.line(cue)
-	var choices := VoyageDialogue.labels(cue)
+	var entry := VoyageDialogue.line(cue) if body.is_empty() else VoyageDialogue.render(cue, {"body": body})
 	dialogue_mode = mode
 	dialogue_open = true
 	_previous_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	panel.show_message(entry.character, entry.text if body.is_empty() else body, "1 / 2 choose   •   Esc leave" if choices else "Enter to continue", choices)
+	panel.present(entry, "1 / 2 choose   •   Esc leave" if entry.responses else "Enter to continue")
 
 
 func _close() -> void:

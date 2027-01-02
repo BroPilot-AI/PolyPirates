@@ -306,7 +306,7 @@ func _interact_site(site_id: StringName) -> void:
 		&"bottle_message":
 			_resolve_bottle(site_id, entry)
 		_:
-			_show(String(entry.get("display_name", site_id)), String(entry.get("flavor", "")), "Nothing more to take.")
+			_show(VoyageDialogue.line(entry.cue), "Nothing more to take.")
 
 
 func _resolve_cache(site_id: StringName, entry: Dictionary) -> void:
@@ -315,11 +315,11 @@ func _resolve_cache(site_id: StringName, entry: Dictionary) -> void:
 		world.coastal_director.sync_leads()
 		GameState.gold += 55
 		Events.gold_changed.emit(55)
-		_show(String(entry.display_name), "Inside the tin lies a bellfounder's sketch. An amber lantern hangs at the north end of Fog Ladder.", "+55G  •  Chart lead recorded")
+		_show(VoyageDialogue.render(&"minor_site_resolve_cache", {"speaker": String(entry.display_name)}), "+55G  •  Chart lead recorded")
 		return
 	GameState.gold += 55
 	Events.gold_changed.emit(55)
-	_show(String(entry.display_name), "You dig under the lee of a rock. A tin box of coin and a dry plug of tobacco.", "+55G  •  cache claimed")
+	_show(VoyageDialogue.render(&"minor_site_resolve_cache_2", {"speaker": String(entry.display_name)}), "+55G  •  cache claimed")
 
 
 func _can_salvage(site_id: StringName) -> bool:
@@ -341,18 +341,18 @@ func _resolve_wreck(site_id: StringName, entry: Dictionary) -> void:
 	GameState.add_item("timber", 2)
 	Events.gold_changed.emit(70)
 	Events.item_collected.emit("timber", 2)
-	var message := "You dive the wreck's ribs and cut free a strongbox and sound timber."
+	var message := VoyageDialogue.line(&"wreck_dive").text
 	if site_id == &"broken_keel_yard" and world.coastal_director:
 		world.coastal_director.sync_leads()
-		message += " A builder's mark points to the green lantern south of Widow's Cave."
-	_show(String(entry.display_name), message, "+70G  •  timber x2")
+		message += " " + VoyageDialogue.line(&"wreck_dive_2").text
+	_show(VoyageDialogue.live(String(entry.display_name), message), "+70G  •  timber x2")
 
 
 func _resolve_hermit(site_id: StringName, entry: Dictionary) -> void:
 	GameState.story_state.set_flag(StringName("minor_hook_done_%s" % String(site_id)), true)
 	GameState.story_state.set_flag(&"hermit_cay_spoken", true)
 	GameState.story_state.adjust_morality(2, "Shared water with the hermit of the cay")
-	_show("THE HERMIT", "He will not take your name. He takes a cask of water and gives one true thing: 'The black-sail wreck was not the first time they left you for dead.'", "Morality +2")
+	_show(VoyageDialogue.line(&"minor_site_resolve_hermit"), "Morality +2")
 
 
 func _resolve_bottle(site_id: StringName, entry: Dictionary) -> void:
@@ -368,12 +368,12 @@ func _resolve_bottle(site_id: StringName, entry: Dictionary) -> void:
 			lead = "Wreck  " + world.coastal_director.chart_course(world.player.global_position, wreck.global_position)
 	GameState.gold += 12
 	Events.gold_changed.emit(12)
-	_show(String(entry.display_name), "A sealed bottle holds a scrap chart and a single line: 'East of Glass Sandbar, under the third rib.'", "+12G  •  " + lead)
+	_show(VoyageDialogue.render(&"minor_site_resolve_bottle", {"speaker": String(entry.display_name)}), "+12G  •  " + lead)
 
 
-func _show(title: String, body: String, hint: String) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

@@ -126,6 +126,9 @@ func close() -> void:
 ## No screen opens over a talk: its number keys would still pick answers.
 ## The death screen counts as one.
 static func someone_talks(screen: Node) -> bool:
+	var place := screen.get_parent() as WorldGame
+	if place and is_instance_valid(place.player):
+		return place.voyage_chart.sync(place) in [&"Dialogue", &"Prize", &"Down", &"Pause"]
 	var death_panel := screen.get_parent().get("_death_panel") as Control
 	if death_panel != null and death_panel.visible:
 		return true
@@ -305,7 +308,7 @@ func _draw() -> void:
 			draw_circle(mark, 14.0 if on_course else 9.0, ink, false, 2.0)
 			draw_circle(mark, 2.5, ink)
 			if legend_visible and not (indexed and on_course):
-				var title: String = world.coastal_director.QUESTS[id].title
+				var title: String = world.coastal_director.manager.get_quest_data(id).title
 				var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 				var left := mark.x + 16 if mark.x + width + 20 < _map_rect.end.x else mark.x - width - 16
 				# The course title is already in the margin. Never cross the frame to repeat it.

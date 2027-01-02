@@ -130,25 +130,17 @@ func _open(island_id: StringName) -> void:
 	if not bool(result.get("ok", false)):
 		if result.get("reason") == "hold":
 			var space := "one free space" if result.qty == 1 else "%d free spaces" % result.qty
-			dialogue_panel.show_message(title.to_upper(), "You need %s in the hold. The cargo is still here." % space, "[Enter] Leave")
+			dialogue_panel.present(VoyageDialogue.render(&"minor_landing_open", {"speaker": title.to_upper(), "values": space}), "[Enter] Leave")
 			return
-		dialogue_panel.show_message(title.to_upper(), "Picked clean. The tide restocks with the next day.", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.render(&"minor_landing_open_2", {"speaker": title.to_upper()}), "[Enter] Leave")
 		return
 	if StringName(result.get("kind", &"")) == &"hide":
-		dialogue_panel.show_message(
-			title.to_upper(),
-			"Crown glass cannot see this spit. Heat falls while you wait.",
-			"Heat -%d  •  [Enter] leave" % int(result.get("heat", 0)),
-		)
+		dialogue_panel.present(VoyageDialogue.render(&"minor_landing_open_3", {"speaker": title.to_upper()}), "Heat -%d  •  [Enter] leave" % int(result.get("heat", 0)))
 		return
 	var extra := ""
 	if String(result.get("item", "")) != "":
 		extra = "  •  %s x%d" % [ItemDatabase.get_item_name(String(result.item)), int(result.get("qty", 1))]
-	dialogue_panel.show_message(
-		title.to_upper(),
-		"The landing pays. Come back after midnight and the cache will have grown a new layer.",
-		"+%dG%s  •  [Enter] leave" % [int(result.get("gold", 0)), extra],
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"minor_landing_open_4", {"speaker": title.to_upper()}), "+%dG%s  •  [Enter] leave" % [int(result.get("gold", 0)), extra])
 
 
 func _close() -> void:

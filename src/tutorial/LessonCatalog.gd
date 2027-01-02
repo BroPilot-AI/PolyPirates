@@ -26,8 +26,8 @@ const LESSONS: Dictionary = {
 		"skin": "res://Assets/PolygonPirates/Models/Characters/extracted/Character_Pirate_Seaman_01_skin.tres",
 		"position_offset": Vector3(-35.0, 1.35, 10.0),
 		"pages": [
-			{"speaker": "BOSUN GULLIVER PIKE", "body": "Fresh boots, are ye? WASD gets you walking, and holding Shift breaks that into a proper sprint.", "hint": "[Enter] Continue"},
-			{"speaker": "BOSUN GULLIVER PIKE", "body": "Space puts a jump in your step, and mind the E key — that's how you talk to folk like me, or open whatever you're standing near.", "hint": "[Enter] Go stretch your legs"},
+			{"cue": &"lesson_move", "hint": "[Enter] Continue"},
+			{"cue": &"lesson_move_2", "hint": "[Enter] Go stretch your legs"},
 		],
 		"completion": &"velocity_jump",
 		"reward_gold": 15,
@@ -40,8 +40,8 @@ const LESSONS: Dictionary = {
 		"position_offset": Vector3(-32.0, 1.35, -14.0),
 		"dummy_offset": Vector3(-30.0, 1.35, -18.0),
 		"pages": [
-			{"speaker": "SGT. \"IRONSIDES\" VANE", "body": "Press Q and you'll cycle through cutlass, pistol, and bare knuckles. Left-click puts a ball downrange, right-click swings steel or pistol-whips. With the cutlass out, hold left-click to block a blade in front of you. It costs wind, and it won't stop a bullet.", "hint": "[Enter] Continue"},
-			{"speaker": "SGT. \"IRONSIDES\" VANE", "body": "R reloads your pistol when it runs dry. Raise your block just as a blow lands and you'll parry it. He staggers, and you cut. Now put some steel into that dummy — teach it some manners.", "hint": "[Enter] Face the dummy"},
+			{"cue": &"lesson_combat", "hint": "[Enter] Continue"},
+			{"cue": &"lesson_combat_2", "hint": "[Enter] Face the dummy"},
 		],
 		"completion": &"enemy_damaged",
 		"reward_gold": 20,
@@ -54,8 +54,8 @@ const LESSONS: Dictionary = {
 		"dock_island": "tortuga",
 		"position_offset": Vector3(7.0, 1.35, 5.0),
 		"pages": [
-			{"speaker": "\"OLD SALT\" FINN", "body": "Mara sent you, did she? Then I owe you a lesson. E casts your line off this Tortuga dock. Wait for the splash, then press E again quick to set the hook.", "hint": "[Enter] Continue"},
-			{"speaker": "\"OLD SALT\" FINN", "body": "Once you've a catch in your bag, F sells it right here for gold. Go on, give it a try.", "hint": "[Enter] Try the dock"},
+			{"cue": &"lesson_fishing", "hint": "[Enter] Continue"},
+			{"cue": &"lesson_fishing_2", "hint": "[Enter] Try the dock"},
 		],
 		"completion": &"fish_caught",
 		"reward_gold": 10,
@@ -68,8 +68,8 @@ const LESSONS: Dictionary = {
 		"position_offset": Vector3(-30.0, 1.0, 2.0),
 		"look": &"pearl",
 		"pages": [
-			{"speaker": "DIVER \"PEARL\" NERISSA", "body": "Wade in past the shallows and you'll start swimming automatic. WASD strokes you through the water. Space rises, and at a nearby dock or shore it climbs you out.", "hint": "[Enter] Continue"},
-			{"speaker": "DIVER \"PEARL\" NERISSA", "body": "C takes you under. Mind the deep water past the reef — something bigger than fish patrols out there.", "hint": "[Enter] Get your feet wet"},
+			{"cue": &"lesson_swimming", "hint": "[Enter] Continue"},
+			{"cue": &"lesson_swimming_2", "hint": "[Enter] Get your feet wet"},
 		],
 		"completion": &"underwater_depth",
 		"reward_gold": 15,
@@ -81,8 +81,8 @@ const LESSONS: Dictionary = {
 		"skin": "res://Assets/PolygonPirates/Models/Characters/extracted/Character_Pirate_Captain_01_skin.tres",
 		"position_offset": Vector3(-26.0, 1.35, -3.0),
 		"pages": [
-			{"speaker": "SAILING MASTER \"TACK\" BOONE", "body": "Walk to the end of the pier and press E to take the harbor launch out to your ship. W raises sail, S lowers it, and A/D put the helm over.", "hint": "[Enter] Continue"},
-			{"speaker": "SAILING MASTER \"TACK\" BOONE", "body": "Press E again at the helm to step back ashore. Now take her out and feel the wind.", "hint": "[Enter] Board your ship"},
+			{"cue": &"lesson_sailing", "hint": "[Enter] Continue"},
+			{"cue": &"lesson_sailing_2", "hint": "[Enter] Board your ship"},
 		],
 		"completion": &"ship_moving",
 		"reward_gold": 20,
@@ -94,8 +94,8 @@ const LESSONS: Dictionary = {
 		"skin": "res://Assets/PolygonPirates/Models/Characters/extracted/Character_Governors_Daughter_01_skin.tres",
 		"position_offset": Vector3(-35.0, 1.35, 16.0),
 		"pages": [
-			{"speaker": "CARTOGRAPHER CELESTE MARROW", "body": "A chart is more than islands and ink. Press M to read it; your blue mark shows where you stand, and gold anchors mark fishing grounds.", "hint": "[Enter] Continue"},
-			{"speaker": "CARTOGRAPHER CELESTE MARROW", "body": "Take this riddle to Isla Perdita. Follow the red X when you draw close, then press E to dig. Bring back whatever the sand has kept.", "hint": "[Enter] Accept the treasure chart"},
+			{"cue": &"lesson_treasure", "hint": "[Enter] Continue"},
+			{"cue": &"lesson_treasure_2", "hint": "[Enter] Accept the treasure chart"},
 		],
 		"completion": &"treasure_found",
 		"reward_gold": 25,
@@ -106,7 +106,7 @@ const LESSONS: Dictionary = {
 		"skin": "",
 		"position_offset": Vector3.ZERO,
 		"pages": [
-			{"speaker": "MASTER SHIPWRIGHT ELIZA ROOKE", "body": "E talks to me at the yard, and once you're in my books, 1 through 5 buys a module straight onto your ship.", "hint": "[Enter] Visit the shipyard"},
+			{"cue": &"lesson_upgrades", "hint": "[Enter] Visit the shipyard"},
 		],
 		"completion": &"ship_upgraded",
 		"reward_gold": 0,
@@ -115,7 +115,12 @@ const LESSONS: Dictionary = {
 
 
 static func get_lesson(lesson_id: StringName) -> Dictionary:
-	return LESSONS.get(lesson_id, {})
+	var lesson: Dictionary = LESSONS.get(lesson_id, {}).duplicate(true)
+	for page: Dictionary in lesson.get("pages", []):
+		var entry := VoyageDialogue.line(page.cue)
+		page.speaker = entry.character
+		page.body = entry.text
+	return lesson
 
 
 static func get_lesson_ids() -> Array[StringName]:

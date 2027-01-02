@@ -542,7 +542,12 @@ static func reading_warning(game: WorldGame) -> String:
 func _campaign_status(campaign: CampaignDirector) -> String:
 	if world.player_aboard and is_instance_valid(world.player_ship):
 		var ship := world.player_ship
-		return "Hull %d/%d  •  %s" % [ship.stats.current_hp, ship.stats.max_hp, ship.get_sail_status_text()]
+		# The lower-left instruments already show hull and trim.
+		if ship.is_anchored:
+			return "E launch dinghy  •  X weigh anchor"
+		if ship.current_sail <= 0.0:
+			return "W fill sails  •  X anchor"
+		return ship.get_broadside_status_text()
 	if world.player.is_in_water():
 		return _swim_controls()
 	if GameState.campaign_state.get_quest_stage(&"letters_of_marque") == &"choose_patron":
@@ -558,17 +563,34 @@ func _sail_bundle(objective: String, action: String, prize_line: String, tier: S
 	var ship: Ship = world.player_ship
 	if action == "E leave" and ship.is_anchored:
 		action = "E launch dinghy"
-	var sail := ship.get_sail_status_text() if ship.has_method("get_sail_status_text") else ""
-	var wind := ship.get_wind_status_text() if ship.has_method("get_wind_status_text") else "—"
-	var crew := "No named crew"
-	if world.crew_duty_system and world.crew_duty_system.has_method("get_payroll_status_text"):
-		crew = String(world.crew_duty_system.get_payroll_status_text())
-	var status := _format_sailing(
-		ship.stats.current_hp, ship.stats.max_hp,
-		ship.breach_count, roundi(ship.flood_level),
-		ship.is_anchored, ship.get_broadside_status_text(),
-		crew, action, "", sail, wind
-	)
+	var screen := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2.INF
+	var compact := screen.x < 1080 or screen.y < 600
+	var intact := ship.stats.current_hp == ship.stats.max_hp and ship.breach_count == 0 \
+			and ship.flood_level <= 0.0 and ship.get_fire_intensity() <= 0.0
+	var wind := ship.get_wind_status_text()
+	var guns := ship.get_broadside_status_text()
+	var status: String
+	# Put controls first on small screens. Gauges already carry hull and trim.
+	# Damage always restores the full repair readout.
+	if compact and intact:
+		var controls := PackedStringArray()
+		if not action.is_empty():
+			controls.append(action)
+		controls.append("X weigh anchor" if ship.is_anchored else "X anchor")
+		if not ship.is_anchored and ship.current_sail < 0.05:
+			controls.append("W fill sails")
+		if not guns.is_empty():
+			controls.append(_compact_broadside(guns))
+		status = "  •  ".join(controls) + "\n" + wind
+	else:
+		var crew := "No named crew"
+		if world.crew_duty_system and world.crew_duty_system.has_method("get_payroll_status_text"):
+			crew = String(world.crew_duty_system.get_payroll_status_text())
+		status = _format_sailing(
+			ship.stats.current_hp, ship.stats.max_hp,
+			ship.breach_count, roundi(ship.flood_level),
+			ship.is_anchored, guns, crew, action, "", ship.get_sail_status_text(), wind
+		)
 	if not prize_line.is_empty():
 		status = prize_line + "\n" + status
 	return {"objective": objective, "status": status, "tier": tier}

@@ -2,7 +2,7 @@ class_name LedgerLostDirector
 extends Node
 
 const QUEST_ID: StringName = &"the_ledger_of_the_lost"
-const QUEST_DATA := preload("res://src/quests/data/the_ledger_of_the_lost.tres")
+static var QUEST_DATA := QuestManager.authored(&"the_ledger_of_the_lost")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const INTERACT_RANGE := 4.0
 const TOKEN_ITEMS: Array[String] = ["relic", "gem_sapphire"]
@@ -127,7 +127,7 @@ func _is_near_celeste() -> bool:
 func _open_offer() -> void:
 	dialogue_open = true
 	dialogue_mode = &"offer"
-	dialogue_panel.show_message("CARTOGRAPHER CELESTE MARROW", "I know this mark. The Mourning Star was declared lost with all hands—but she still sails. My sister Nyx commands her now, and some of your scattered crew believe you abandoned them.", "[Enter] Recover Memory Fragment IV")
+	dialogue_panel.present(VoyageDialogue.line(&"ledger_lost_offer"), "[Enter] Recover Memory Fragment IV")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _accept_quest() -> void:
@@ -140,7 +140,7 @@ func _accept_quest() -> void:
 func _open_choice() -> void:
 	dialogue_open = true
 	dialogue_mode = &"choice"
-	dialogue_panel.show_message("MEMORY FRAGMENT IV — THE FLAGSHIP AND CREW", "The storm returns with a face: someone shouting your old name, reaching for a line that snapped before either hand closed. Nyx and the Mourning Star are the surviving edge of that memory.", "What you choose changes how you meet her in the end.", ["1  BRING HER HOME", "2  BETWEEN US", "3  LEAVE THE GHOST LOST"])
+	dialogue_panel.present(VoyageDialogue.line(&"ledger_lost_choice"), "What you choose changes how you meet her in the end.")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _resolve_stance(index: int) -> void:

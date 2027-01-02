@@ -1,0 +1,331 @@
+~ campaign_interact_with_shipwright
+MASTER SHIPWRIGHT ELIZA ROOKE: I build for captains with a patron. Speak to Mara Vane first.
+=> END
+
+~ campaign_interact_with_shipwright_2
+MASTER SHIPWRIGHT ELIZA ROOKE: No favors, no berth. Settle my stolen-hardwood problem first.
+=> END
+
+~ campaign_patron_choice
+MARA VANE: Two powers want the survivor of the black-sail wreck. A Crown letter grants legal prey and Navy favor. The Free Captains offer no law but their own—and they remember your old flag.
+- SIGN WITH THE NAVY [#slot=1] => END
+- JOIN THE FREE CAPTAINS [#slot=2] => END
+
+~ campaign_shipwright_intro
+MASTER SHIPWRIGHT ELIZA ROOKE: Raiders stole my seasoned hardwood before dawn. Bring it back and I will open this yard to your ship. Your patron does not matter here; your word does.
+- ACCEPT [#slot=1] => END
+
+~ campaign_shipwright_resolution
+MASTER SHIPWRIGHT ELIZA ROOKE: The hardwood is yours to return—or fence. I can work with either sort of captain, but the Merchant Compact keeps its ledgers.
+- RETURN IT [#slot=1] => END
+- FENCE IT [#slot=2] => END
+
+~ campaign_shop
+ROOKE'S MODULAR SHIPYARD: %s
+=> END
+
+~ campaign_fleet_anchorage
+ROOKE'S FLEET ANCHORAGE: %s
+=> END
+
+~ pirate_haven_claim
+DERELICT COVE — SKULL COVE: A broken pier, a cold firepit, and a staff without colors. Free Captains respect captains who plant a flag and keep it.
+=> END
+
+~ pirate_haven_do_claim
+HAVEN CLAIMED: Your flag flies at Skull Cove. Rest, stash gold, and dispatch idle fleet ships from the board. Growth unlocks by deed — prizes, officers, verdicts.
+=> END
+
+~ pirate_haven_rest
+HAVEN REST: You sleep under your own flag. Health and breath restored.
+=> END
+
+~ pirate_haven_stash
+HAVEN STASH: Stashed: %dG  •  Purse: %dG
+=> END
+
+~ pirate_haven_refresh_workbench_dialogue
+HAVEN WORKBENCH: %s
+=> END
+
+~ pirate_haven_workbench_workshop
+REPAIR WORKSHOP: Salvage the keel clamps from The Widow's Keel before building the repair workshop.
+=> END
+
+~ pirate_haven_workbench_workshop_2
+REPAIR WORKSHOP BUILT: %s
+=> END
+
+~ pirate_haven_workbench_bell_tower
+BELL TOWER: %s
+=> END
+
+~ pirate_haven_workbench_bell_tower_2
+BELL TOWER BUILT: The bronze bell hangs over Skull Cove. Future fleet dispatches take 25% less time.
+=> END
+
+~ pirate_haven_repair_active_ship_with_timber
+REPAIR WORKSHOP: No registered active ship at anchor.
+=> END
+
+~ pirate_haven_repair_active_ship_with_timber_2
+REPAIR WORKSHOP: The active ship's hull is already sound.
+=> END
+
+~ pirate_haven_repair_active_ship_with_timber_3
+REPAIR WORKSHOP: Repairing the hull needs 1 timber.
+=> END
+
+~ pirate_haven_repair_active_ship_with_timber_4
+HULL REPAIRED: Spent 1 timber. Active ship restored to full hull.
+=> END
+
+~ pirate_haven_dispatch
+DISPATCH RETURNS: %s
+=> END
+
+~ pirate_haven_dispatch_2
+FLEET DISPATCH: %s
+=> END
+
+~ pirate_haven_dispatch_3
+FLEET DISPATCH — PICK SHIP: %s
+=> END
+
+~ pirate_haven_dispatch_pick_route
+Speaker: Where does this hull sail?
+=> END
+
+~ pirate_haven_send_dispatch
+SHIP SENT: %s sails the %s. Return when the board shows ready.
+=> END
+
+~ pirate_haven_collect_ready
+DISPATCH COLLECTED: %s
+=> END
+
+~ crew_duty_system_hear_quarrel
+GUNS OR COMMAND: Nell wants to answer a Crown patrol's warning shot. Nyx orders discipline: save powder, protect the fleet, and let the insult pass. Both insist this is about what kind of crew you are building.
+- 1  BACK NELL — ANSWER THE SHOT [#slot=1] => END
+- 2  BACK NYX — HOLD FORMATION [#slot=2] => END
+
+~ crew_duty_system_hear_quarrel_2
+STORES OR MERCY: Coop wants to feed castaways found on a broken launch. Nyx warns that the next crossing is long and every ration belongs first to this crew.
+- 1  FEED THE CASTAWAYS [#slot=1] => END
+- 2  HOLD THE STORES [#slot=2] => END
+
+~ crew_duty_system_resolve_loyalty_event
+THE WATCH SETTLES: You back %s. The matter ends, but the other watch remembers it.
+=> END
+
+~ deck_dice_round
+Speaker: %s
+- 1  CALL LIAR [#slot=1] => END
+- 2  RAISE [#slot=2] => END
+- 3  EXACT [#slot=3] => END
+
+~ deck_dice_result
+DECK DICE: Ten gold buys a cup. Your purse is thin as hardtack.
+=> END
+
+~ deck_dice_result_2
+DECK DICE: %s has left the company. The cups stay down, and your gold stays with you.
+=> END
+
+~ deck_dice_result_3
+DECK DICE: %s\nCrew dice: %s\n\n%s
+=> END
+
+~ earned_marks_offer
+A MARK EARNED: Near death leaves a story on the body.\n\n%s\n\n%s
+- 1  KEEP THE MARK [#slot=1] => END
+- 2  REFUSE [#slot=2] => END
+
+~ earned_marks_accept
+MARK KEPT: %s is yours. Ports will notice.
+=> END
+
+~ justice_hanging_choices
+PUBLIC HANGING: %s stands for %s. The rope is ready. Pay the bounty (%dG), cut them free by force, or watch.
+=> END
+
+~ justice_resolve_hanging
+HANGING: The crowd is quiet. %s swings.
+=> END
+
+~ justice_resolve_hanging_2
+NO COIN: The Crown wants gold, not promises.
+=> END
+
+~ justice_resolve_hanging_3
+PARDON BOUGHT: %s walks free and loses no time about it.
+=> END
+
+~ justice_resolve_hanging_4
+RESCUE: Steel and chaos. %s flees into the alleys. Crown heat rises hard.
+=> END
+
+~ justice_rescue_prisoner
+CAGE OPENED: A half-starved sailor stumbles free. Word will travel of your mercy — or your mutiny.
+=> END
+
+~ pirate_hunter_showdown
+Speaker: %s
+- 1  SPARE [#slot=1] => END
+- 2  KILL [#slot=2] => END
+- 3  TURN TO CROWN [#slot=3] => END
+
+~ sandbox_reaction_system_try_interact
+STORM SALVAGE: You gaff a broken crate from the chop. Wet timber and coin for the risk.
+=> END
+
+~ sandbox_reaction_system_customs
+PORT ROYAL CUSTOMS OFFICE: %s
+- 1  SURRENDER CARGO [#slot=1] => END
+- 2  PAY BOUNTY [#slot=2] => END
+- 3  BRIBE THE OFFICER %dG [#slot=3] => END
+- 4  LEAVE [#slot=4] => END
+
+~ sandbox_reaction_system_mutiny
+MUTINY ON DECK: The unpaid watch blocks the gangway. This is no longer a warning: settle the debt, stake your honor on a parley, or make an example of a ringleader.
+- 1  PAY ARREARS [#slot=1] => END
+- 2  PARLEY [#slot=2] => END
+- 3  MAROON RINGLEADER [#slot=3] => END
+
+~ sandbox_reaction_system_resolve_customs
+CUSTOMS SEARCH COMPLETE: Confiscated %d illegal goods.
+=> END
+
+~ sandbox_reaction_system_resolve_customs_2
+BOUNTY OFFICE: There is no bounty on your head.
+=> END
+
+~ sandbox_reaction_system_resolve_mutiny
+SHIP'S COMPANY: %s
+=> END
+
+~ sandbox_toys_drinking
+TANKARD TESS: ‘You drank me off my own stool. Let a girl sleep it off and try me tomorrow.’
+=> END
+
+~ sandbox_toys_drink_offer
+TANKARD TESS: Four rounds. I shout SLAM, SWIG or TOAST and you answer before the cup lands. Three right of four takes 45 gold. Ten to sit down, and they stay down if you leave early.
+=> END
+
+~ sandbox_toys_start_drinking
+NO STAKE: Ten gold buys the first cup.
+=> END
+
+~ sandbox_toys_show_drink_round
+Speaker: The room tilts. The table yells %s!
+- 1  SLAM [#slot=1] => END
+- 2  SWIG [#slot=2] => END
+- 3  TOAST [#slot=3] => END
+
+~ sandbox_toys_finish_drinking
+DRINKING CONTEST: %s
+=> END
+
+~ sandbox_toys_race_offer
+BUOY RINA: %s
+- 1  RACE REDWAKE [#slot=1] => END
+- 2  TIME TRIAL [#slot=2] => END
+- 3  BUY PARROT 80G [#slot=3] => END
+
+~ sandbox_toys_buy_parrot
+TOO POOR: Eighty gold. The bird knows its price.
+=> END
+
+~ sandbox_toys_buy_parrot_2
+PARROT: It perches. It judges. It will squawk rumors unprompted.
+=> END
+
+~ wanted_poster_poster
+WANTED POSTER: %s
+- 1  TEAR IT DOWN [#slot=1] => END
+- 2  LEAVE IT [#slot=2] => END
+
+~ wanted_poster_tear_poster
+POSTER TORN: The paper rips clean. A guard's eyes mark the act.\n\n+5 Crown heat.
+=> END
+
+~ wanted_poster_tear_poster_2
+POSTER TORN: No one important was watching.
+=> END
+
+~ hidden_cove_talk_smuggler
+RIVER SMUGGLER: Ilo's people leave this creek alone if you leave the nursery alone.\n\n%s
+=> END
+
+~ interior_refresh_shop
+SHOP COUNTER: %s
+=> END
+
+~ interior_tavern
+TAVERN: The keeper pours. Warm rum, cheap wood, a room that knows your name.
+=> END
+
+~ interior_tavern_2
+TAVERN: Five gold for a cup. Come back when the purse rattles.
+=> END
+
+~ minor_landing_open
+Speaker: You need %s in the hold. The cargo is still here.
+=> END
+
+~ minor_landing_open_2
+Speaker: Picked clean. The tide restocks with the next day.
+=> END
+
+~ minor_landing_open_3
+Speaker: Crown glass cannot see this spit. Heat falls while you wait.
+=> END
+
+~ minor_landing_open_4
+Speaker: The landing pays. Come back after midnight and the cache will have grown a new layer.
+=> END
+
+~ minor_site_resolve_cache
+Speaker: Inside the tin lies a bellfounder's sketch. An amber lantern hangs at the north end of Fog Ladder.
+=> END
+
+~ minor_site_resolve_cache_2
+Speaker: You dig under the lee of a rock. A tin box of coin and a dry plug of tobacco.
+=> END
+
+~ minor_site_resolve_hermit
+THE HERMIT: He will not take your name. He takes a cask of water and gives one true thing: 'The black-sail wreck was not the first time they left you for dead.'
+=> END
+
+~ minor_site_resolve_bottle
+Speaker: A sealed bottle holds a scrap chart and a single line: 'East of Glass Sandbar, under the third rib.'
+=> END
+
+~ perdita_skeleton_try_interact
+SKELETON VAULT: The chest is empty bone-dust and silence.
+=> END
+
+~ perdita_skeleton_try_interact_2
+SKELETON VAULT: The Skeleton Lord holds this vault. He walks at night, and it stays shut until he falls.
+=> END
+
+~ perdita_skeleton_loot_vault
+SKELETON VAULT: Bone dust and old gold. +%dG, and a relic wrapped in sailcloth.
+=> END
+
+~ ships_dog_offer_dog
+TAVERN DOG: The husky thumps its tail. Your own dog already claims the deck.
+=> END
+
+~ ships_dog_offer
+A DOG BY THE HEARTH: A shiba-eyed mutt has been living off kitchen scraps. Forty gold buys loyalty, a deck patrol and company.
+- 1  TAKE THE DOG 40G [#slot=1] => END
+- 2  LEAVE IT [#slot=2] => END
+
+~ ships_dog_take_dog
+TOO POOR: The dog knows cheap captains.
+=> END
+
+~ ships_dog_take_dog_2
+SHIP'S DOG: It bounds for the pier. The deck just got less lonely.
+=> END

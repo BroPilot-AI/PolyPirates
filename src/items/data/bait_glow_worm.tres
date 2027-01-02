@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://c2lf7arwplnrm"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_et4sp"]
+
+[resource]
+script = ExtResource("1_et4sp")
+item_id = &"bait_glow_worm"
+sort_order = 67
+item_type = &"fishing_gear"
+stats = {
+"base_price": 28,
+"category": "bait",
+"name": "Glow Worms",
+"value": 28
+}

@@ -1,8 +1,8 @@
 extends StateChart
-## One interaction owner for the HUD and coastal quests. Saves restore the
+## Route input for the captain, vessels, interactions and HUD. Saves restore the
 ## captain and boats, then the next query derives the matching state.
 const MODES := [&"Shore", &"Helm", &"Anchor", &"Tender", &"Launch", &"Swim",
-	&"Dive", &"Reading", &"Dialogue", &"Down"]
+	&"Dive", &"Reading", &"Dialogue", &"Prize", &"Pause", &"Down"]
 
 var mode: StringName = &""
 var _voyage := CompoundState.new()
@@ -44,10 +44,13 @@ func sync(world: WorldGame) -> StringName:
 func _owner_for(world: WorldGame) -> StringName:
 	if not is_instance_valid(world.player) or world.captain_down():
 		return &"Down"
-	if world.prize_confrontation_open or (world.coastal_director and world.coastal_director.dialogue_open) \
-			or (world.story_director and world.story_director.dialogue_open):
+	if world.pause_menu and world.pause_menu.is_open():
+		return &"Pause"
+	if world.prize_confrontation_open:
+		return &"Prize"
+	if world.talking():
 		return &"Dialogue"
-	if world.player.is_reading():
+	if world.player.is_inside_tree() and world.player.is_reading():
 		return &"Reading"
 	if world.player_aboard:
 		return &"Anchor" if is_instance_valid(world.player_ship) and world.player_ship.is_anchored else &"Helm"

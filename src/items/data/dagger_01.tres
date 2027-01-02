@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://dp2ojad0stiis"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_ec4r5"]
+
+[resource]
+script = ExtResource("1_ec4r5")
+item_id = &"dagger_01"
+sort_order = 5
+item_type = &"weapon"
+stats = {
+"category": "melee",
+"damage": 5,
+"name": "Dagger",
+"speed": 1.8,
+"value": 30
+}

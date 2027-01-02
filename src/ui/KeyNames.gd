@@ -125,6 +125,23 @@ func show_keys(changed: Array, key_name: Callable) -> void:
 			_rules.append([_patterns[action], hold.call([action])])
 
 
+static func combat_key(action: StringName) -> String:
+	if not InputBindings.using_pad:
+		return SettingsService.get_binding_text(action)
+	# Keep timing-critical button names legible at the smallest HUD size.
+	var key := pad_text([action])
+	match key:
+		PAD_BUTTONS[JOY_BUTTON_A]: return "A"
+		PAD_BUTTONS[JOY_BUTTON_B]: return "B"
+		PAD_BUTTONS[JOY_BUTTON_X]: return "X"
+		PAD_BUTTONS[JOY_BUTTON_Y]: return "Y"
+		PAD_BUTTONS[JOY_BUTTON_LEFT_SHOULDER]: return "LB"
+		PAD_BUTTONS[JOY_BUTTON_RIGHT_SHOULDER]: return "RB"
+		PAD_TRIGGERS[JOY_AXIS_TRIGGER_LEFT]: return "LT"
+		PAD_TRIGGERS[JOY_AXIS_TRIGGER_RIGHT]: return "RT"
+	return key
+
+
 ## Cancel always closes the chart. If a swap puts Switch Weapon there,
 ## Interact is a separate action with its own controller binding.
 static func chart_pad_action() -> StringName:

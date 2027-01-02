@@ -36,7 +36,7 @@ const TAKE_RANGE := 3.0
 const TAKE_REPUTATION := -6
 ## Taking streets alone never makes a gang hate you more than this.
 const TURF_REPUTATION_FLOOR := -25
-const EASY_LINE := "Easy, Captain! It's us."
+const EASY_LINE := &"street_friendly_fire"
 
 ## Off, the streets are empty.
 var enabled := true
@@ -353,7 +353,7 @@ func _hail(street: Dictionary) -> void:
 		if not man.combat_enabled and man.global_position.distance_to(world.player.global_position) <= HAIL_RANGE:
 			street.hail = _clock + HAIL_AGAIN_SECONDS
 			var lines: Array = TurfCatalog.GANGS[street.holder].lines
-			_say(man, lines[_rng.randi_range(0, lines.size() - 1)])
+			_say(man, VoyageDialogue.line(lines[_rng.randi_range(0, lines.size() - 1)]).text)
 			return
 
 
@@ -396,7 +396,7 @@ func _say(man: StreetCutlassPirate, line: String) -> void:
 ## Hit one and every man on that street comes for you.
 func _on_struck(man: StreetCutlassPirate, street: Dictionary) -> void:
 	if man.garrison_owner == TurfLedger.PLAYER:
-		_say(man, EASY_LINE)
+		_say(man, VoyageDialogue.line(EASY_LINE).text)
 		return
 	if fight and fight.street.id == street.id:
 		fight.join(man)

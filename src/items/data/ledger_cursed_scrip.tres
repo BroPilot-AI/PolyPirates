@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://dleipchtq1dbc"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_fmgq4"]
+
+[resource]
+script = ExtResource("1_fmgq4")
+item_id = &"ledger_cursed_scrip"
+sort_order = 78
+item_type = &"treasure"
+stats = {
+"name": "Ledger Cursed Scrip",
+"value": 250
+}

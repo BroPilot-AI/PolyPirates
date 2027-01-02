@@ -4,9 +4,9 @@ extends Node
 const VOSS_ID: StringName = &"voss_convoy_duty"
 const VALE_ID: StringName = &"vales_salvage_judgment"
 const KANE_ID: StringName = &"kanes_price_of_order"
-const VOSS_DATA := preload("res://src/quests/data/voss_convoy_duty.tres")
-const VALE_DATA := preload("res://src/quests/data/vales_salvage_judgment.tres")
-const KANE_DATA := preload("res://src/quests/data/kanes_price_of_order.tres")
+static var VOSS_DATA := QuestManager.authored(&"voss_convoy_duty")
+static var VALE_DATA := QuestManager.authored(&"vales_salvage_judgment")
+static var KANE_DATA := QuestManager.authored(&"kanes_price_of_order")
 const CharacterFactory := preload("res://src/story/StoryCharacterFactory.gd")
 const DialoguePanelScript := preload("res://src/ui/DialoguePanel.gd")
 const TRAFFIC_SHIP_SCENE := preload("res://src/ship/SeaTrafficShip.tscn")
@@ -271,33 +271,33 @@ func headquarters_have_clear_approaches() -> bool:
 func _interact_with_voss() -> void:
 	if _can_offer(VOSS_DATA):
 		dialogue_mode = &"voss_offer"
-		_show("GOVERNOR-GENERAL ADAIR VOSS", "Piracy calls every tax theft. Administration calls it grain, powder and wages. Protect the Resolute Ledger from Fortaleza to Port Royal. Keep her crew alive, and I will know whether your oath survives beyond a signature.", "[Enter] Accept THE CROWN'S DUE")
+		_show(VoyageDialogue.line(&"faction_leader_voss_offer"), "[Enter] Accept THE CROWN'S DUE")
 	else:
-		_show_message("GOVERNOR-GENERAL ADAIR VOSS", "Order is not kindness. It is the promise that tomorrow's rules will resemble today's.")
+		_show_message(VoyageDialogue.line(&"faction_leader_interact_with_voss"))
 
 
 func _interact_with_vale() -> void:
 	var stage := GameState.campaign_state.get_quest_stage(VALE_ID)
 	if _can_offer(VALE_DATA):
 		dialogue_mode = &"vale_offer"
-		_show("CAPTAIN ISOLDE ‘RED WAKE’ VALE", "Harker and Sable found one wreck and two versions of the truth. Inspect the bell, cargo marks and papers. Bring me a judgment before pride turns salvage into a funeral.", "[Enter] Accept LAW OF THE WRECK")
+		_show(VoyageDialogue.line(&"faction_leader_vale_offer"), "[Enter] Accept LAW OF THE WRECK")
 	elif stage == &"salvage_verdict":
 		dialogue_mode = &"salvage_verdict"
-		_show("CAPTAIN ISOLDE ‘RED WAKE’ VALE", "The bell names Sable's find. The cargo marks support Harker's labor. The papers are false. How does a Free Captain divide one truth between two crews?", "Judgment changes morality and Free Captain standing.", ["1  SPLIT THE SALVAGE BY LABOR", "2  FAVOR THE FIRST CLAIMANT"])
+		_show(VoyageDialogue.line(&"faction_leader_salvage_verdict"), "Judgment changes morality and Free Captain standing.")
 	else:
-		_show_message("CAPTAIN ISOLDE ‘RED WAKE’ VALE", "Freedom without judgment is only the strongest voice winning twice.")
+		_show_message(VoyageDialogue.line(&"faction_leader_interact_with_vale"))
 
 
 func _interact_with_kane() -> void:
 	var stage := GameState.campaign_state.get_quest_stage(KANE_ID)
 	if _can_offer(KANE_DATA):
 		dialogue_mode = &"kane_offer"
-		_show("CHIEF FACTOR ODALYS KANE", "The Ring fixed medicine and sailcloth prices in three ports. I require their matching ledgers, not outrage. Bring proof and choose whether the market learns the truth—or whether you purchase a seat at their table.", "[Enter] Accept THE PRICE OF ORDER")
+		_show(VoyageDialogue.line(&"faction_leader_kane_offer"), "[Enter] Accept THE PRICE OF ORDER")
 	elif stage == &"pricing_verdict":
 		dialogue_mode = &"pricing_verdict"
-		_show("CHIEF FACTOR ODALYS KANE", "Three ledgers. One hand. We can publish them and break the price ring, or buy their position cheaply and become what we proved. Legal is not the same word as good.", "This choice changes morality, Merchant and Smuggler standing.", ["1  EXPOSE THE PRICE RING", "2  BUY INTO THE SCHEME"])
+		_show(VoyageDialogue.line(&"faction_leader_pricing_verdict"), "This choice changes morality, Merchant and Smuggler standing.")
 	else:
-		_show_message("CHIEF FACTOR ODALYS KANE", "Rooke speaks well of you. Rooke does not speak well of many.")
+		_show_message(VoyageDialogue.line(&"faction_leader_interact_with_kane"))
 
 
 func _accept_offer() -> void:
@@ -935,15 +935,15 @@ func _disable_collision(node: Node) -> void:
 		_disable_collision(child)
 
 
-func _show(title: String, body: String, hint: String, choices: Array[String] = []) -> void:
+func _show(entry: DialogueLine, hint: String) -> void:
 	dialogue_open = true
-	dialogue_panel.show_message(title, body, hint, choices)
+	dialogue_panel.present(entry, hint)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _show_message(title: String, body: String) -> void:
+func _show_message(entry: DialogueLine) -> void:
 	dialogue_mode = &"message"
-	_show(title, body, "[Enter] Close")
+	_show(entry, "[Enter] Close")
 
 
 func _close_dialogue() -> void:

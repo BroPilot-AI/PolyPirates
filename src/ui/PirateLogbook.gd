@@ -701,6 +701,21 @@ func _stage_description(quest_id: StringName, stage: StringName) -> String:
 	return String(stage).capitalize()
 
 
+## Reconstruct the two branches from saved decisions. Old saves without a
+## recorded choice keep their plain quest title.
+func _coastal_outcome(id: StringName) -> String:
+	match id:
+		&"under_the_third_rib":
+			match GameState.story_state.get_flag(&"quays_receipts", ""):
+				"posted": return "I posted the list. The Navy now patrols King's Quays."
+				"quiet": return "I kept the list quiet. Jocelyn's pilot offers free passage to Glass Sandbar."
+		&"the_quiet_nursery":
+			match GameState.story_state.get_flag(&"nursery_netters_fate", ""):
+				"spared": return "I let the netter go. He named the Ring's factor."
+				"seized": return "I seized the nets. The buyer is still unknown."
+	return ""
+
+
 func _journal_text() -> String:
 	var lines: Array[String] = []
 	var warning := preload("res://src/turf/DistrictWatch.gd").warning()
@@ -730,6 +745,9 @@ func _journal_text() -> String:
 		for completed_value in GameState.campaign_state.completed_quests:
 			var completed_id := StringName(completed_value)
 			lines.append("• %s" % _quest_title(completed_id))
+			var outcome := _coastal_outcome(completed_id)
+			if not outcome.is_empty():
+				lines.append("  " + outcome)
 	var captains := preload("res://src/ship/CaptainLedger.gd").journal()
 	lines.append_array(preload("res://src/ship/VoyageJournal.gd").current())
 	if not captains.is_empty():

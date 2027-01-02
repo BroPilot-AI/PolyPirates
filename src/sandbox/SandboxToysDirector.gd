@@ -11,7 +11,6 @@ const PARROT_SCENE := preload("res://Assets/PolygonPirates/Prefabs/Props/SM_Prop
 const DIVE_HEIGHT := 4.2
 const INTERACT_RANGE := 4.0
 const DRINK_CALLS: Array[String] = ["SLAM", "SWIG", "TOAST"]
-const DRINK_CHOICES: Array[String] = ["1  SLAM", "2  SWIG", "3  TOAST"]
 const TESS_BEATEN_DAY := &"tess_beaten_day"
 const DRINK_STAKE := 10
 
@@ -150,20 +149,16 @@ func _open_drinking() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if int(GameState.story_state.get_flag(TESS_BEATEN_DAY, -1)) == world.day_night.completed_cycles:
 		dialogue_mode = &"message"
-		dialogue_panel.show_message("TANKARD TESS", "‘You drank me off my own stool. Let a girl sleep it off and try me tomorrow.’", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.line(&"sandbox_toys_drinking"), "[Enter] Leave")
 		return
 	dialogue_mode = &"drink_offer"
-	dialogue_panel.show_message(
-		"TANKARD TESS",
-		"Four rounds. I shout SLAM, SWIG or TOAST and you answer before the cup lands. Three right of four takes 45 gold. Ten to sit down, and they stay down if you leave early.",
-		"[Enter] Drink  •  [Esc] Walk away",
-	)
+	dialogue_panel.present(VoyageDialogue.line(&"sandbox_toys_drink_offer"), "[Enter] Drink  •  [Esc] Walk away")
 
 
 func _start_drinking() -> void:
 	if GameState.gold < DRINK_STAKE:
 		dialogue_mode = &"message"
-		dialogue_panel.show_message("NO STAKE", "Ten gold buys the first cup.", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.line(&"sandbox_toys_start_drinking"), "[Enter] Leave")
 		return
 	GameState.gold -= DRINK_STAKE
 	Events.gold_changed.emit(-DRINK_STAKE)
@@ -185,12 +180,7 @@ func _show_drink_round() -> void:
 	dialogue_mode = &"drink_round"
 	_call = _rng.randi_range(0, DRINK_CALLS.size() - 1)
 	_round_time_left = Catalog.drink_time_limit(_drinks)
-	dialogue_panel.show_message(
-		"ROUND %d" % (_drinks + 1),
-		"The room tilts. The table yells %s!" % DRINK_CALLS[_call],
-		"Quick now. Every cup leaves you less time.",
-		DRINK_CHOICES,
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"sandbox_toys_show_drink_round", {"speaker": "ROUND %d" % (_drinks + 1), "values": DRINK_CALLS[_call]}), "Quick now. Every cup leaves you less time.")
 
 
 func _answer_drink_call(answer: int) -> void:
@@ -215,11 +205,7 @@ func _finish_drinking() -> void:
 	GameState.story_state.set_flag(&"drinking_contests", int(GameState.story_state.get_flag(&"drinking_contests", 0)) + 1)
 	GameState.story_state.set_flag(&"last_drinking_won", won)
 	dialogue_mode = &"message"
-	dialogue_panel.show_message(
-		"DRINKING CONTEST",
-		("You win! +%dG. The table cheers your name." % pay) if won else "You lose the stake and the horizon. Legs disagree with the deck.",
-		"[Enter] Stagger out",
-	)
+	dialogue_panel.present(VoyageDialogue.render(&"sandbox_toys_finish_drinking", {"body": (VoyageDialogue.line(&"drinking_result").text % pay) if won else VoyageDialogue.line(&"drinking_result_2").text}), "[Enter] Stagger out")
 
 
 func _apply_drunk_wobble() -> void:
@@ -242,28 +228,28 @@ func _clear_drunk_wobble() -> void:
 
 func _open_race() -> void:
 	var best := float(GameState.story_state.get_flag(&"buoy_best", 0.0))
-	var pitch := "The Narrows. Sail east through gold, then three blue gates within 100 seconds. Beat Redwake for a gold pennant. X retires a run. Reloading resets the clock and gates."
+	var pitch := VoyageDialogue.line(&"narrows_start").text
 	if best > 0:
 		pitch += "\nPersonal best %.2f s." % best
-	var choices: Array[String] = ["1  RACE REDWAKE", "2  TIME TRIAL"]
-	if not world.player_aboard and not GameState.story_state.get_flag(&"has_parrot", false):
-		choices.append("3  BUY PARROT 80G")
+	var choices := VoyageDialogue.labels(&"sandbox_toys_race_offer")
+	if world.player_aboard or GameState.story_state.get_flag(&"has_parrot", false):
+		choices.pop_back()
 	dialogue_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_mode = &"race_offer"
-	dialogue_panel.show_message("BUOY RINA", pitch, "Free entry  •  Esc close", choices)
+	dialogue_panel.present(VoyageDialogue.render(&"sandbox_toys_race_offer", {"body": pitch, "choices": choices}), "Free entry  •  Esc close")
 
 func _buy_parrot() -> void:
 	if GameState.gold < 80:
 		dialogue_mode = &"message"
-		dialogue_panel.show_message("TOO POOR", "Eighty gold. The bird knows its price.", "[Enter] Leave")
+		dialogue_panel.present(VoyageDialogue.line(&"sandbox_toys_buy_parrot"), "[Enter] Leave")
 		return
 	GameState.gold -= 80
 	Events.gold_changed.emit(-80)
 	GameState.story_state.set_flag(&"has_parrot", true)
 	_spawn_parrot()
 	dialogue_mode = &"message"
-	dialogue_panel.show_message("PARROT", "It perches. It judges. It will squawk rumors unprompted.", "[Enter] Leave")
+	dialogue_panel.present(VoyageDialogue.line(&"sandbox_toys_buy_parrot_2"), "[Enter] Leave")
 
 
 func _spawn_parrot() -> void:

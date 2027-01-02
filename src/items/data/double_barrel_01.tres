@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://exmi5bngakib"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_jl4pu"]
+
+[resource]
+script = ExtResource("1_jl4pu")
+item_id = &"double_barrel_01"
+sort_order = 10
+item_type = &"weapon"
+stats = {
+"category": "ranged",
+"damage": 18,
+"name": "Double-Barrel Pistol",
+"range": 12.0,
+"reload_time": 2.5,
+"value": 160
+}

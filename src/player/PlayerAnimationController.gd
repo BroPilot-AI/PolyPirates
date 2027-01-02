@@ -101,6 +101,9 @@ var _reload_motion: ReloadMotion
 var held_tool: HeldTool
 ## The clip he is working at, or empty: moving off, a fight or water ends it.
 var activity: String = ""
+var _before_drink: Transform3D
+var _tankard: SkeletonModifier3D
+var _stool_pose: Transform3D
 var _activity_toward := Vector3.ZERO
 var _activity_settle: float = 0.0
 var weapon_mode: StringName = &"unarmed"
@@ -132,6 +135,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	_configure_animations()
+	preload("res://src/player/DeckActions.gd").install(animation_player)
 	_apply_character_material(player.get_node_or_null("Model"))
 	_attach_pistol()
 	_attach_sword()
@@ -181,7 +185,7 @@ func _physics_process(delta: float) -> void:
 	if not activity.is_empty():
 		_was_grounded = grounded
 		return
-	if player.is_blocking():
+	if player.is_blocking() and current_animation != "deck/parry":
 		# The guard may cut a swing's follow-through short, but never its hit.
 		_action_lock = 0.0
 	if is_shooting() and animation_player.current_animation_position > SHOT_SECONDS \
@@ -603,6 +607,14 @@ func play_pistol_melee() -> void:
 		gun_bash_hit_requested.emit(&"pistol_whip")
 
 
+## Only the contact gets a deflection. The next strike can interrupt it immediately.
+func play_parry() -> void:
+	if sword_equipped and animation_player.has_animation("deck/parry") and not is_sword_hit_pending():
+		_play_action("deck/parry", 2.2)
+		animation_player.seek(0.24, true)
+		_action_lock = 0.30
+
+
 func play_sword_attack() -> void:
 	if not sword_equipped or is_sword_hit_pending():
 		return
@@ -611,7 +623,7 @@ func play_sword_attack() -> void:
 	_play_action(attack_name, 1.4)
 	_sword_attack_index = (_sword_attack_index + 1) % attacks.size()
 	_pending_sword_hits += 1
-	await get_tree().create_timer(0.24).timeout
+	await get_tree().create_timer(0.24, false, true).timeout
 	_pending_sword_hits -= 1
 	if sword_equipped and current_animation == attack_name:
 		sword_hit_requested.emit()
@@ -961,9 +973,42 @@ func play_activity(animation_name: String, toward: Vector3, speed: float = 1.0) 
 	animation_player.play(animation_name, ACTIVITY_BLEND, speed)
 
 
+func drinking() -> bool:
+	return activity == "deck/drink" or activity == "deck/sit_drink"
+
+
+func take_drink(seat: Transform3D, seated: bool) -> void:
+	var clip := "deck/sit_drink" if seated else "deck/drink"
+	if not animation_player.has_animation(clip) or player._is_dead or player.is_in_water():
+		return
+	var model := player.get_node("Model") as Node3D
+	play_activity(clip, player.global_position, 1.35)
+	player.velocity.x = 0.0
+	player.velocity.z = 0.0
+	player.step_lag = Vector3.ZERO
+	model.position = Vector3.ZERO
+	_before_drink = model.transform
+	_stool_pose = seat
+	if seated:
+		model.global_transform = seat
+	_set_weapon_models_visible(false)
+	_tankard = preload("res://src/player/Tankard.gd").attach(model, animation_player, seated)
+	animation_player.seek(0.65 if seated else 2.0, true)
+
+
+func finish_drink() -> void:
+	if drinking():
+		stop_activity()
+
+
 func stop_activity() -> void:
 	if activity.is_empty():
 		return
+	if drinking():
+		(player.get_node("Model") as Node3D).transform = _before_drink
+		if _tankard:
+			_tankard.free()
+			_tankard = null
 	activity = ""
 	current_animation = ""
 	held_tool.drop()
@@ -975,6 +1020,17 @@ func _update_activity(delta: float) -> void:
 	var moving := Vector2(player.velocity.x, player.velocity.z).length() >= 0.15
 	if player._is_dead or player.is_in_water() or player.is_blocking() or (moving and _activity_settle <= 0.0):
 		stop_activity()
+		return
+	if drinking():
+		# The capsule stays on walkable ground so exiting, saving and falling
+		# never strand the player in solid furniture.
+		if activity == "deck/sit_drink":
+			(player.get_node("Model") as Node3D).global_transform = _stool_pose
+		if not animation_player.is_playing():
+			if _tankard:
+				_tankard.free()
+				_tankard = null
+			_play("deck/sit" if activity == "deck/sit_drink" else "idle", ACTIVITY_BLEND)
 		return
 	var toward := _activity_toward - player.global_position
 	player._face_movement(Vector3(toward.x, 0.0, toward.z), delta, ACTIVITY_TURN_SPEED)

@@ -289,6 +289,11 @@ func get_status_text() -> String:
 		STAGE_MEET:
 			return "Decide who gets the medicine." if dialogue_open else "Press E to discuss the medicine with Mara."
 		STAGE_DEFEAT:
+			if is_instance_valid(world) and _is_starter_threat_down(world.starter_enemy):
+				if is_instance_valid(world.player) and not world.player.has_guard_weapon():
+					return "Press %s until you draw a blade to parry." % KeyNames.combat_key(&"switch_weapon")
+				return "Face the blade. Hold %s on PARRY. Strike %s on COUNTER." % [
+					KeyNames.combat_key(&"block"), KeyNames.combat_key(&"melee_attack")]
 			return "Q weapons  •  LMB fire/block  •  RMB cutlass/whip  •  R reload"
 		STAGE_RETURN:
 			if not is_instance_valid(mara) or not is_instance_valid(world) or not is_instance_valid(world.player) or not _is_in_earshot():

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="InventoryItem" format=3 uid="uid://cyghwky31dchn"]
+
+[ext_resource type="Script" path="res://src/items/InventoryItem.gd" id="1_ertit"]
+
+[resource]
+script = ExtResource("1_ertit")
+item_id = &"bomb_01"
+sort_order = 12
+item_type = &"weapon"
+stats = {
+"category": "thrown",
+"damage": 45,
+"name": "Powder Bomb",
+"range": 12.0,
+"reload_time": 2.2,
+"scene": "res://Assets/PolygonPirates/Prefabs/Items/SM_Item_Bomb_01.tscn",
+"value": 90
+}

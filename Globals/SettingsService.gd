@@ -547,8 +547,10 @@ func _event_label(event: InputEvent) -> String:
 	if event is InputEventKey:
 		var key_event := event as InputEventKey
 		var code: int = key_event.physical_keycode if key_event.physical_keycode != 0 else key_event.keycode
-		if code == KEY_ESCAPE:
-			return "Esc"
+		match code:
+			KEY_ESCAPE: return "Esc"
+			KEY_BRACKETLEFT: return "["
+			KEY_BRACKETRIGHT: return "]"
 		return OS.get_keycode_string(code)
 	if event is InputEventMouseButton:
 		match (event as InputEventMouseButton).button_index:

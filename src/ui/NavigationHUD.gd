@@ -73,6 +73,15 @@ func _update_heading() -> void:
 	)
 
 
+## Keep each destination with its distance and bearing at a wrap.
+static func waypoint_text(base: String, target: String, distance: float, direction: Vector3) -> String:
+	var waypoint := "%s %.0f m" % [target, distance]
+	if not direction.is_zero_approx():
+		var bearing := fposmod(rad_to_deg(atan2(direction.x, -direction.z)), 360.0)
+		waypoint += " @ %03d°" % (roundi(bearing) % 360)
+	return "%s  •  %s" % [base if not base.is_empty() else "At sea", waypoint.replace(" ", "\u00a0")]
+
+
 func _update_location() -> void:
 	var tracked: Node3D = world.player
 	if world.player_aboard and is_instance_valid(world.player_ship):
@@ -99,10 +108,7 @@ func _update_location() -> void:
 				var goal: String = world.guidance.get_objective_bundle().objective
 				if goal.contains("MARA VANE"):
 					target = "Mara"
-			var loc := "%s  •  %s %.0f m" % [base if not base.is_empty() else "At sea", target, dist]
-			if not to_wp.is_zero_approx():
-				var bearing := fposmod(rad_to_deg(atan2(to_wp.x, -to_wp.z)), 360.0)
-				loc += " @ %03d°" % (roundi(bearing) % 360)
+			var loc := waypoint_text(base, target, dist, to_wp)
 			if loc != _last_location:
 				_last_location = loc
 				location_label.text = loc
@@ -114,7 +120,7 @@ func _update_location() -> void:
 
 
 func _update_wind() -> void:
-	var text := "⚓ fish"
+	var text := ""
 	if world.player_aboard and is_instance_valid(world.player_ship):
 		var angle_degrees := rad_to_deg(world.player_ship.wind_angle)
 		var wind_name := SailingSystem.get_wind_name(angle_degrees)
@@ -132,14 +138,16 @@ func _update_wind() -> void:
 	if text != _last_wind:
 		_last_wind = text
 		wind_label.text = text
+		wind_label.visible = not text.is_empty()
 
 
 func _update_breath() -> void:
 	var percent := roundi(world.player.get_breath_fraction() * 100.0)
 	var next := "BREATH %d%%" % percent
-	var low_air := percent <= 25 and world.player.is_submerged()
+	var low_air := world.player.should_surface()
 	if low_air:
-		next += "  •  Space rise now"
+		var rise := KeyNames.pad_text([&"jump"]) if InputBindings.using_pad else SettingsService.get_binding_text(&"jump")
+		next += "  •  %s rise now" % rise
 	var show := world.player.is_in_water() or percent < 100
 	if next != _breath_text or breath_label.visible != show:
 		_breath_text = next
@@ -174,6 +182,7 @@ func _build_panel() -> void:
 	location_label.add_theme_constant_override("outline_size", 4)
 	box.add_child(location_label)
 	wind_label = Label.new()
+	wind_label.hide()
 	wind_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	wind_label.add_theme_font_size_override("font_size", 14)
 	wind_label.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
@@ -186,6 +195,9 @@ func _build_panel() -> void:
 	breath_label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.06, 0.9))
 	breath_label.add_theme_constant_override("outline_size", 4)
 	box.add_child(breath_label)
+	# An island, bearing and escort order can exceed the space left of the dial.
+	for label in [location_label, wind_label, breath_label]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var mission := get_parent().get_node_or_null("AlphaHUD/SafeArea/Panel/Margin/VBox")
 	if mission:
 		_compact_line = Label.new()
